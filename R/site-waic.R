@@ -51,7 +51,8 @@ site_waic_index <- function(x, size, upper, name) {
 #' model or change occupancy estimates.
 #'
 #' @param fitModel Output from [runOccJSDM()]. Only non-spatial `binary`,
-#'   `occupancy` and `two_stage` models are currently supported.
+#'   `occupancy`, `two_stage` and count (see [countModel]) models are currently
+#'   supported; a spatial count fit is refused.
 #' @param threshold Detection threshold used when fitting. New fits save it;
 #'   older occupancy/two-stage fits require it explicitly. A different threshold
 #'   cannot be used to rescore a new fit.

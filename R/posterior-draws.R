@@ -9,7 +9,8 @@
 #'   \code{"beta_theta"} (collection intercepts and covariate effects),
 #'   \code{"p"} (PCR true-positive probabilities), \code{"q"} (PCR
 #'   false-positive probabilities), or \code{"theta0"} (field-contamination
-#'   probabilities).
+#'   probabilities), or \code{"size"} (the negative binomial size of each
+#'   species; count fits only).
 #' @param species Optional character vector of species names. \code{NULL}
 #'   returns every species, in fitted order.
 #' @param covariate Optional character vector of fitted covariate names, for
@@ -30,7 +31,9 @@
 #' models they are on the log-odds scale, and for continuous models occupancy
 #' coefficients are on the response scale. Numeric covariates use the fitting
 #' function's standardization; factor coefficients use its fitted contrasts.
-#' The \code{p}, \code{q} and \code{theta0} draws are probabilities.
+#' The \code{p}, \code{q} and \code{theta0} draws are probabilities. In a count
+#' fit (see [countModel]) the coefficients are on the log scale of the expected
+#' count per unit of effort, and \code{"size"} draws are on the count scale.
 #'
 #' The iteration axis indexes saved draws after burn-in, from \code{1} to the
 #' number retained per chain. It does not give the original sampler iteration

@@ -2,6 +2,10 @@
 
 In development, not yet released.
 
+## New features
+
+-   `runOccJSDM()` can fit counts of individuals: set `countModel = list(occupancy = FALSE)`. The model is a negative binomial joint species distribution model with one size per species and the log of the expected count per unit of effort as its predictor; `countModel$offset` names an effort column of `data$info`. Missing counts are allowed. It is for counts of organisms, not sequence read counts. `returnPosteriorDraws()` reads the sizes, the new `returnZeroCheck()` compares observed and replicate zero counts, and `computeSiteWAIC()` scores non-spatial count fits. `listPriors$size_prior_sd` sets the prior on the sizes. See `?countModel`. Fits of the binary, continuous, occupancy and two-stage models are unchanged, draw for draw.
+
 ## Bug fixes
 
 -   The Polya-Gamma draws that `runOccJSDM()` makes in binary, occupancy and two-stage fits had half the correct variance in every cell whose linear predictor was beyond 12 in absolute value, which is a fitted probability below about 6 in a million or above about 0.999994. Their mean was correct. Such cells are species that the model is almost certain are absent from a site, or present at it. In the Quickstart fit they are 0.05% of the occupancy cells drawn, with at least one in 44% of iterations, and 15 of the 37 million collection cells drawn. The draw in those cells is now an inverse Gaussian, which is what the Polya-Gamma distribution tends to for a large predictor, in place of a normal with half the variance. Every beta from `v0.1.0-beta` to `v0.3.2-beta` has the defect. In the Quickstart example its effect is too small to see: refitted with five seeds before the fix and five after, no posterior mean moves by more than 0.07 posterior standard deviations, which is less than two seeds differ by. Its effect has not been measured on data in which a species is nearly absent or nearly everywhere. A fit that contains such a cell now gives different numbers from the same seed, from the first such cell onwards; a fit with none is unchanged, draw for draw. The continuous model makes no Polya-Gamma draws and is unaffected.

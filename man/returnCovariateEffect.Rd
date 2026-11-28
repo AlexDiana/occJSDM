@@ -44,4 +44,8 @@ logit. Continuous-response models retain the identity scale. Hidden site
 conditional environmental response curves, not predictions for particular
 sites or averages over unmeasured site conditions. They are not evidence
 of a causal effect of the covariate.
+
+In a count fit (see \code{\link{countModel}}) the link is the log, not the
+logit: the curve is the expected count per unit of effort, not an occupancy
+probability.
 }

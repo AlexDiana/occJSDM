@@ -18,6 +18,9 @@ Computes the posterior mean of the conditional occupancy probability
 }
 \details{
 Computes the posterior mean of the conditional occupancy probability
+
+Not defined for a count fit (see \code{\link{countModel}}), whose predictor
+is the log expected count; the function stops with an error.
 }
 \examples{
 \dontrun{

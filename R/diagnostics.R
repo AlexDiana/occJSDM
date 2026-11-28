@@ -247,7 +247,8 @@ plotTraceplot <- function(param_output, param_name = "parameter",
 #' tidy table across the main occupancy/detection coefficients of a fitted
 #' [runOccJSDM()] model: `beta0_psi`, `beta_psi`, `beta_theta`, `p`, `q`, and
 #' `theta0`, and `mu_b0`, the community mean of `beta0_psi`, when the fit
-#' estimated it (`listPriors$b0_prior = "community"`). Components not present
+#' estimated it (`listPriors$b0_prior = "community"`). A count fit (see
+#' [countModel]) adds a `size` block, one row per species. Components not present
 #' in `fitmodel$results_output` (e.g. `beta_theta`/`p`/`q` for a JSDM-only
 #' fit) are silently skipped.
 #'
@@ -475,7 +476,8 @@ blockRhatESS <- function(arr, n_params, niter, nchain) {
 #' the console for each block of parameters in a fitted model's
 #' `results_output` (e.g. `beta0_psi`, `beta_psi`, `beta_theta`, `p`, `q`,
 #' `theta0`), skipping latent-state components (`z_output`, `w_output`,
-#' `theta_output`, `idx_ls_output`, `varPart_output`) and any block that is
+#' `theta_output`, `idx_ls_output`, `varPart_output`, and, in a count fit,
+#' `zeros_output`) and any block that is
 #' entirely fixed/constant. Emits a warning for any parameter block whose
 #' max R-hat exceeds 1.1 or minimum ESS falls below 50. Called automatically
 #' at the end of \code{\link{runOccJSDM}}.

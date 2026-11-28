@@ -21,6 +21,9 @@ Baseline occupancy rate for each species.
 }
 \details{
 Plots the 95% credible interval of the baseline occupancy rates
+
+Not defined for a count fit (see \code{\link{countModel}}), whose predictor
+is the log expected count; the function stops with an error.
 }
 \examples{
 \dontrun{

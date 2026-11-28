@@ -36,6 +36,9 @@ and the lower/median/upper quantiles of predicted occupancy probability
 Predicted occupancy probability across a covariate gradient.
 }
 \details{
+Not defined for a count fit (see \code{\link{countModel}}), whose predictor
+is the log expected count; the function stops with an error.
+
 Returns, for a single occupancy covariate, the posterior credible
 interval of predicted occupancy probability across a grid of values
 of that covariate, for each species. All other occupancy covariates

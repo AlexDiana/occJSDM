@@ -126,3 +126,63 @@ returnZeroCheck <- function(fitModel) {
     p_more_zeros = rowMeans(replicates >= observed)
   )
 }
+
+#' Fit counts of individuals: the countModel argument
+#'
+#' The `countModel` argument of [runOccJSDM()] fits a negative binomial joint
+#' species distribution model to counts of individuals. This page describes
+#' what the list holds and what changes in the data and the output.
+#'
+#' `countModel` is a list. It is `NULL` by default, and a count model is fitted
+#' only when you supply it; it is never chosen from the data. Its entries are:
+#' \describe{
+#'   \item{`occupancy`}{`TRUE` or `FALSE`, with no default. `FALSE` fits the
+#'   plain count JSDM. `TRUE` is the shared-predictor model, which is not
+#'   available yet and stops with an error.}
+#'   \item{`family`}{The count distribution. `"negbin"` (the default) is the
+#'   only value.}
+#'   \item{`offset`}{The name of a column of `data$info` that holds the effort
+#'   of each sample, such as hours of survey, on the natural scale. The effort
+#'   must be finite and positive, and the model uses its log as an offset. The
+#'   default is an effort of 1 for every sample.}
+#' }
+#'
+#' With `occupancy = FALSE` the covariates in `occCovariates` act on the log of
+#' the expected count per unit of effort, despite the name of that argument.
+#' The intercepts are the log expected counts per unit of effort, and each
+#' species has its own negative binomial size, with a half-normal prior on
+#' `1 / sqrt(size)` whose standard deviation is `listPriors$size_prior_sd`
+#' (default 0.5; an error without `countModel`).
+#'
+#' Use the model for counts of individuals: animals seen, plants counted,
+#' specimens caught. Do not use it for sequence read counts, which are not
+#' counts of organisms.
+#'
+#' Without `countModel`, counts with repeated rows per site are fitted as an
+#' occupancy model and cut to detections at `threshold`, with no warning. With
+#' `countModel`, repeated rows per site are replicate samples, every row is its
+#' own sample and `threshold` is not applied. The response `data$OTU` must hold
+#' whole numbers of at least 0. `collCovariates` are not accepted and give an
+#' error.
+#'
+#' A missing count (`NA`) is allowed and is left out of the likelihood. Every
+#' species needs at least one count that is not missing.
+#'
+#' A count fit stores `size_output` (species by iterations by chains) and
+#' `zeros_output` (the zero counts of replicate data) in
+#' `results_output$jsdm_output`, and `infos$count` (the family, the offset, the
+#' counts and their site index, the size prior and the size move's step and
+#' acceptance rate). It has no `psi_output`. Read the size draws with
+#' `returnPosteriorDraws(fit, "size")`, compare the zero counts with
+#' [returnZeroCheck()], and score the fit with [computeSiteWAIC()], which
+#' accepts non-spatial count fits. [returnCovariateEffect()],
+#' [plotCovariateEffect()] and [predictNewSites()] give the expected count per
+#' unit of effort. The functions that return occupancy probabilities, such as
+#' [returnOccupancyRates()] and [computeConditionalOccupancyProbs()], stop with
+#' an error for a count fit.
+#'
+#' @name countModel
+#' @seealso [runOccJSDM()], [simulateOccJSDMData()] (with `model = "counts"`),
+#'   [returnZeroCheck()]
+#' @md
+NULL

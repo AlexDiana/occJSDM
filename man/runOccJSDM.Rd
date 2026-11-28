@@ -13,7 +13,8 @@ runOccJSDM(
   spatCovariates = c(),
   MCMCparams = list(nchain = 2, nburn = 5000, niter = 5000, nthin = 1),
   summarisedLatentPresences = T,
-  listPriors = list()
+  listPriors = list(),
+  countModel = NULL
 )
 }
 \arguments{
@@ -128,7 +129,10 @@ slopes, default \code{2}). The last of these is provisional: it exists so
 the slope prior can be varied without editing the source, and the default
 reproduces the previous hard-coded behaviour exactly. Its value is still
 under review, so treat a non-default setting as a diagnostic rather than a
-recommended configuration.
+recommended configuration. \code{size_prior_sd} (default \code{0.5}) is the
+standard deviation of the half-normal prior on \code{1 / sqrt(size)}, where
+\code{size} is each species' negative binomial size; it needs
+\code{countModel} and must be a finite positive number.
 
 For continuous responses, \code{tau_prior} selects the noise prior:
 \code{"inverse_gamma"} (current default) places an inverse-gamma prior on
@@ -214,7 +218,7 @@ proposal scale and acceptance rates of each chain are recorded in
 \code{nchain} array, and the applied prior is saved in
 \code{infos$intercept_prior}. \code{"fixed"} centres every \code{B0} on 0,
 the prior of earlier versions. The default is \code{"community"} for
-binary, occupancy and two-stage data with more than one species, where
+binary, occupancy, two-stage and count data with more than one species, where
 simulation studies showed that it removes most of the overestimation of
 rare species' occupancy at little cost in ordinary communities, and
 \code{"fixed"} for continuous data, which were not tested, and for a single
@@ -225,7 +229,14 @@ is weakly determined, and in occupancy and two-stage fits it can trade off
 against the collection intercepts, so check the convergence of
 \code{mu_b0} and \code{B0}; in the simulation studies \code{mu_b0} needed
 the default 5,000 burn-in and 5,000 kept iterations. Set
-\code{b0_prior = "fixed"} to reproduce fits made before this default.}
+\code{b0_prior = "fixed"} to reproduce fits made before this default.
+In a count fit the intercepts are the log expected counts per unit of
+effort, and the community prior is the default for the same reason.}
+
+\item{countModel}{(Optional) list that fits counts of individuals with a
+negative binomial model, for example \code{list(occupancy = FALSE)}. The
+default \code{NULL} fits the other models. See \code{\link{countModel}} for
+every entry and for what changes in the data and the output.}
 }
 \value{
 A list with:
