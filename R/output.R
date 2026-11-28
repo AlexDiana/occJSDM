@@ -347,6 +347,8 @@ returnOccupancyGradient <- function(fitModel,
                                      confidence = .95,
                                      quantile_range = c(.02, .98)){
 
+  stop_if_count_fit(fitModel, "returnOccupancyGradient")
+
   if(is.null(covName)){
     stop("No name provided")
   }
@@ -450,6 +452,8 @@ plotOccupancyGradient <- function(fitModel,
                                    idx_species = NULL,
                                    n_grid = 40,
                                    confidence = .95){
+
+  stop_if_count_fit(fitModel, "plotOccupancyGradient")
 
   speciesNames <- fitModel$infos$speciesNames
 
@@ -570,9 +574,16 @@ returnCovariateEffect <- function(fitModel, covName, idx_species = NULL,
     list_matrix = fitModel$infos$list_X_psi_mat,
     speciesNames = fitModel$infos$speciesNames,
     X0 = fitModel$infos$X0_psi, X = fitModel$X_psi,
-    link = if (fitModel$infos$jsdmModel == "continuous") "identity" else "logit",
+    link = covariate_effect_link(fitModel),
     confidence = confidence
   )
+}
+
+# The scale of a covariate effect: the response itself for a continuous fit,
+# the expected count per unit of effort for a count fit, and the occupancy
+# probability otherwise.
+covariate_effect_link <- function(fitModel) {
+  switch(fitModel$infos$jsdmModel, continuous = "identity", counts = "log", "logit")
 }
 
 # Validate shared public arguments before any posterior calculations.
@@ -621,7 +632,7 @@ plotCovariateEffect <- function(fitModel, covNames, idx_species = NULL,
     data <- returnCovariateEffect(fitModel, cov_name, idx_species, confidence)
     plot_covariate_response(
       data, cov_name, fitModel$infos$list_X_psi_mat$is_numeric[[cov_name]],
-      link = if (fitModel$infos$jsdmModel == "continuous") "identity" else "logit",
+      link = covariate_effect_link(fitModel),
       confidence = confidence
     )
   })
@@ -651,6 +662,8 @@ plotCovariateEffect <- function(fitModel, covNames, idx_species = NULL,
 #' @import ggplot2
 #'
 returnOccupancyRates <- function(fitModel){
+
+  stop_if_count_fit(fitModel, "returnOccupancyRates")
 
   speciesNames <- fitModel$infos$speciesNames
 
@@ -687,6 +700,8 @@ returnOccupancyRates <- function(fitModel){
 plotOccupancyRates <- function(fitModel,
                                idx_species = NULL,
                                confidence = .95){
+
+  stop_if_count_fit(fitModel, "plotOccupancyRates")
 
   confInt <- c((1 - confidence) / 2, (1 + confidence) / 2)
 
@@ -1760,6 +1775,8 @@ predictNewSites <- function(fitModel,
 #'
 computePredictiveOccupancyProbs <- function(fitModel){
 
+  stop_if_count_fit(fitModel, "computePredictiveOccupancyProbs")
+
   psi_output <- fitModel$results_output$psi_output
 
   if(length(dim(psi_output))== 4){
@@ -1827,6 +1844,8 @@ computeAverageCollectionProbs <- function(fitModel){
 #' @import ggplot2
 #'
 computeConditionalOccupancyProbs <- function(fitModel){
+
+  stop_if_count_fit(fitModel, "computeConditionalOccupancyProbs")
 
   z_output <- fitModel$results_output$z_output
 

@@ -373,7 +373,7 @@ returnCovariateEffect_base <- function(cov_name, idx_species,
                                       B0_output_vec, B_output_vec,
                                       list_matrix, speciesNames, X0, X,
                                       n_points = 200L,
-                                      link = c("logit", "identity"),
+                                      link = c("logit", "identity", "log"),
                                       confidence = .95) {
   link <- match.arg(link)
   grid <- covariate_response_grid(cov_name, X0, X, list_matrix, n_points)
@@ -383,7 +383,7 @@ returnCovariateEffect_base <- function(cov_name, idx_species,
   species_data <- lapply(idx_species, function(sp) {
     coefficients <- matrix(B_output_vec[, , sp, drop = FALSE], nrow = n_draws)
     eta <- sweep(grid$X %*% t(coefficients), 2L, B0_output_vec[, sp], FUN = "+")
-    response <- if (link == "logit") stats::plogis(eta) else eta
+    response <- if (link == "logit") stats::plogis(eta) else if (link == "log") exp(eta) else eta
 
     if (list_matrix$is_numeric[[cov_name]]) {
       interval <- t(apply(response, 1L, stats::quantile, probs = probabilities,
@@ -421,7 +421,8 @@ plot_covariate_response <- function(data, cov_name, is_numeric, link, confidence
   plot +
     facet_wrap(~ Species, scales = "free_y") +
     labs(title = paste("Response to", cov_name), x = cov_name,
-         y = if (link == "logit") "Occupancy probability" else "Expected response",
+         y = if (link == "logit") "Occupancy probability" else
+           if (link == "log") "Expected count per unit of effort" else "Expected response",
          subtitle = paste("Other numeric covariates at their medians; categorical covariates at their first levels.",
                           "Latent site and spatial contributions set to zero.", sep = "\n"),
          caption = paste0("Posterior median and ", 100 * confidence, "% credible interval.")) +

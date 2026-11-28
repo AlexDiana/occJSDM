@@ -330,6 +330,14 @@ returnConvergenceDiagnostics <- function(fitmodel) {
     )
   }
 
+  if (!is.null(results_output$jsdm_output$size_output)) {
+    pieces$size <- summarisePosterior(
+      results_output$jsdm_output$size_output,
+      param_name = "size",
+      dimnames1 = speciesNames
+    )
+  }
+
   dplyr::bind_rows(pieces)
 }
 
@@ -490,7 +498,8 @@ computeDiagnostics <- function(results_output){
   for (param_name in names(results_output_all)) {
 
     if(!(param_name %in% c("z_output","w_output","psi_output",
-                           "theta_output","idx_ls_output","varPart_output"))){
+                           "theta_output","idx_ls_output","varPart_output",
+                           "zeros_output"))){
 
       arr <- results_output_all[[param_name]]
       dims <- dim(arr)

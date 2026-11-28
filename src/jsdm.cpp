@@ -501,6 +501,11 @@ arma::cube computeNewOutputs(
         mcmc_output.col(iter) = linpred;
       } else if (model == "binary"){
         mcmc_output.col(iter) = logistic(linpred);
+      } else if (model == "counts"){
+        // the expected count per unit of effort
+        mcmc_output.col(iter) = arma::exp(linpred);
+      } else {
+        Rcpp::stop("Unknown model: " + model);
       }
 
 

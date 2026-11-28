@@ -1,9 +1,10 @@
 # Reading and validating the count model's inputs for runOccJSDM(): the
-# countModel argument, the count response and the size prior
+# countModel argument, the count response and the size prior; and the
+# post-fit pieces that only a count fit has
 # (dev/superpowers/specs/2026-11-12-count-model-design.md).
 #
-# Nothing here is exported. read_count_model() returns NULL when countModel is
-# NULL, so a fit without it takes no new path.
+# Only returnZeroCheck() is exported. read_count_model() returns NULL when
+# countModel is NULL, so a fit without it takes no new path.
 
 # The entries a countModel list may hold.
 count_model_entries <- c("family", "occupancy", "offset")
@@ -75,4 +76,48 @@ read_size_prior <- function(listPriors, counts) {
   if (!is.numeric(value) || length(value) != 1 || !is.finite(value) || value <= 0)
     stop("size_prior_sd must be a finite positive number", call. = FALSE)
   value
+}
+
+# Stop when fitModel is a count fit. `what` names the calling function. Called
+# first by the functions whose output is an occupancy probability; for any
+# other fit it does nothing.
+stop_if_count_fit <- function(fitModel, what) {
+  if (identical(fitModel$infos$jsdmModel, "counts"))
+    stop(what, " is not defined for a count fit: its predictor is the log of the ",
+         "expected count, not an occupancy probability", call. = FALSE)
+  invisible(NULL)
+}
+
+#' Check the zero counts of a count fit
+#'
+#' Compare the number of zero counts of each species with the numbers in
+#' replicate data drawn from the fitted count model.
+#'
+#' @param fitModel A count fit returned by [runOccJSDM()] with `countModel` set.
+#'
+#' @return A data frame with one row per species: `species`, `observed` (the
+#'   zero counts in the data), `predicted_mean`, `predicted_lower` and
+#'   `predicted_upper` (the mean and the 2.5% and 97.5% quantiles of the zero
+#'   counts in the replicates) and `p_more_zeros`, the share of replicates with
+#'   at least as many zeros as were observed.
+#'
+#' @md
+#' @export
+returnZeroCheck <- function(fitModel) {
+  zeros <- fitModel$results_output$jsdm_output$zeros_output
+  if (!identical(fitModel$infos$jsdmModel, "counts") || is.null(zeros))
+    stop("returnZeroCheck needs a count fit", call. = FALSE)
+  S <- fitModel$infos$S
+  # one row per species, one column per saved draw over all chains
+  replicates <- matrix(zeros, nrow = S)
+  observed <- fitModel$infos$count$observed_zeros
+  quantiles <- apply(replicates, 1L, stats::quantile, probs = c(.025, .975), names = FALSE)
+  data.frame(
+    species = as.character(fitModel$infos$speciesNames),
+    observed = observed,
+    predicted_mean = rowMeans(replicates),
+    predicted_lower = quantiles[1L, ],
+    predicted_upper = quantiles[2L, ],
+    p_more_zeros = rowMeans(replicates >= observed)
+  )
 }

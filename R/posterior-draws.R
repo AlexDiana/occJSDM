@@ -54,7 +54,7 @@
 #' @export
 returnPosteriorDraws <- function(fitmodel, parameter, species = NULL,
                                  covariate = NULL, primer = NULL) {
-  supported <- c("beta0_psi", "beta_psi", "beta_theta", "p", "q", "theta0")
+  supported <- c("beta0_psi", "beta_psi", "beta_theta", "p", "q", "theta0", "size")
   if (!is.character(parameter) || length(parameter) != 1L ||
       is.na(parameter) || !parameter %in% supported) {
     stop("'parameter' must be a single name from: ", paste(supported, collapse = ", "))
@@ -78,12 +78,13 @@ returnPosteriorDraws <- function(fitmodel, parameter, species = NULL,
     beta_theta = results$beta_theta_output,
     p = results$p_output,
     q = results$q_output,
-    theta0 = results$theta0_output
+    theta0 = results$theta0_output,
+    size = results$jsdm_output$size_output
   )
   if (is.null(draws) || length(draws) == 0L) {
     stop("Parameter '", parameter, "' has no saved draws in this fit")
   }
-  species_only <- parameter %in% c("beta0_psi", "theta0")
+  species_only <- parameter %in% c("beta0_psi", "theta0", "size")
   if (!is.numeric(draws) || length(dim(draws)) != if (species_only) 3L else 4L) {
     stop("Saved draws for '", parameter, "' have an unexpected array shape")
   }
