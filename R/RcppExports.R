@@ -113,3 +113,7 @@ site_loglik_cpp <- function(eta, log_g0, log_g1, loadings, nodes, log_weights) {
     .Call(`_occJSDM_site_loglik_cpp`, eta, log_g0, log_g1, loadings, nodes, log_weights)
 }
 
+site_loglik_count_cpp <- function(eta, y, row_site, log_effort, size, loadings, nodes, log_weights) {
+    .Call(`_occJSDM_site_loglik_count_cpp`, eta, y, row_site, log_effort, size, loadings, nodes, log_weights)
+}
+
