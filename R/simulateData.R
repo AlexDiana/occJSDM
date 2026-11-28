@@ -98,16 +98,24 @@ logistic <- function(x) 1 / (1 + exp(-x))
 #'   \item{tau}{A vector of length \code{S}: the residual standard deviation
 #'   of each species' response. Required by \code{"continuous"} and not
 #'   used by the other models.}
-#'   \item{rnb}{Accepted but has no effect: it would set the dispersion of
-#'   a count model, which this simulator does not offer.}
+#'   \item{rnb}{A vector of length \code{S}: the negative binomial size of
+#'   each species, all positive. Required by \code{"counts"} and ignored by
+#'   the other models.}
 #'   \item{useSpatField}{\code{TRUE} or \code{FALSE}; required. The spatial
 #'   field is added to the occupancy linear predictor only when it is
 #'   \code{TRUE}. When it is \code{FALSE}, \code{ds}, \code{sigma_s} and
 #'   \code{l_s} have no effect.}
 #' }
 #' @param model The kind of data to simulate: \code{"binary"},
-#'   \code{"continuous"}, \code{"occupancy"} or \code{"two_stage"}. See
-#'   Details.
+#'   \code{"continuous"}, \code{"occupancy"}, \code{"two_stage"} or
+#'   \code{"counts"}. See Details. For \code{"counts"}, \code{M} in
+#'   \code{list_datasettings} gives the samples per site, an optional
+#'   \code{effort} gives one positive value per sample row (default 1), and
+#'   \code{rnb} in \code{list_jsdmParams} gives the species' sizes. Each
+#'   count is negative binomial with mean \code{effort * exp(eta)}.
+#'   \code{data_list$info} then has the columns \code{Site}, \code{Effort}
+#'   and the site's covariates, and \code{true_params} gains
+#'   \code{size_true} and \code{effort}.
 #'
 #' @details
 #' General-purpose simulation function that supports multiple model types.
@@ -217,8 +225,22 @@ simulateOccJSDMData <- function(list_datasettings,
                                 list_jsdmParams,
                                 model){
 
-  if(!(model %in% c("binary","occupancy","continuous","two_stage"))){
+  if(!(model %in% c("binary","occupancy","continuous","two_stage","counts"))){
     stop("The model used is not supported")
+  }
+
+  if(model == "counts"){
+    rnb_in <- list_jsdmParams$rnb
+    if(!is.numeric(rnb_in) || length(rnb_in) != list_datasettings$S ||
+       any(!is.finite(rnb_in)) || any(rnb_in <= 0)){
+      stop("rnb must give one positive size per species")
+    }
+    effort_in <- list_datasettings$effort
+    if(!is.null(effort_in) &&
+       (!is.numeric(effort_in) || length(effort_in) != sum(list_datasettings$M) ||
+        any(!is.finite(effort_in)) || any(effort_in <= 0))){
+      stop("effort must give one positive value per sample row")
+    }
   }
 
   # read data settings
@@ -261,6 +283,8 @@ simulateOccJSDMData <- function(list_datasettings,
     jSDMsimModel <- "binary"
   } else if(model == "continuous"){
     jSDMsimModel <- "continuous"
+  } else if(model == "counts"){
+    jSDMsimModel <- "counts"
   }
 
   list_simjSDMData <- simulateData(
@@ -364,6 +388,14 @@ simulateOccJSDMData <- function(list_datasettings,
 
   if(model %in% c("continuous","binary")){
     y <- z
+  } else if(model == "counts"){
+    # drawn last, so that no other model's random draws move; the z that
+    # simulateData() returns for counts is ignored
+    site_idx <- rep(seq_len(n), times = M)
+    effort <- if(is.null(list_datasettings$effort)) rep(1, N) else list_datasettings$effort
+    mu_counts <- effort * exp(list_simjSDMData$trueParams$eta[site_idx, , drop = FALSE])
+    y <- matrix(stats::rnbinom(N * S, size = rep(rnb, each = N), mu = as.vector(mu_counts)),
+                N, S)
   } else if(model == "occupancy"){
     y <- w
   } else if(model == "two_stage"){
@@ -388,6 +420,13 @@ simulateOccJSDMData <- function(list_datasettings,
       Xs = Xs[idx_z_w,],
       X_theta = X_theta[,-1]
     )
+  } else if(model == "counts"){
+    data_info <- data.frame(
+      Site = site_idx,
+      Effort = effort,
+      X_psi = X_psi[site_idx,],
+      Xs = Xs[site_idx,]
+    )
   } else if (model == "two_stage"){
     data_info <- data.frame(
       Site = idx_z_k,
@@ -410,6 +449,11 @@ simulateOccJSDMData <- function(list_datasettings,
   if(model %in% c("occupancy","two_stage")){
     true_params$beta_theta_true <- beta_theta_true
     true_params$z_true <- z
+  }
+
+  if(model == "counts"){
+    true_params$size_true <- rnb
+    true_params$effort <- effort
   }
 
   if(model == "two_stage"){

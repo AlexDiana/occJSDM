@@ -40,7 +40,7 @@ simulate_fixture <- function(model = "two_stage",
 
   # M and K are only meaningful for the replicated designs; the simpler model
   # types collapse to one row per site.
-  M_vec <- if (model %in% c("occupancy", "two_stage")) rep(M, n) else rep(1L, n)
+  M_vec <- if (model %in% c("occupancy", "two_stage", "counts")) rep(M, n) else rep(1L, n)
   N     <- sum(M_vec)
   K_vec <- if (model == "two_stage") rep(K, N * P) else rep(1L, N * P)
 
@@ -57,6 +57,12 @@ simulate_fixture <- function(model = "two_stage",
                  q              = matrix(stats::runif(P * S, 0.01, 0.05), P, S),
                  theta0         = stats::runif(S, 0.02, 0.1),
                  theta_baseline = stats::runif(S, 0.2, 0.5))
+
+  if (model == "counts") {
+    jsdmParams$rnb <- rep(2, S)
+    # drawn after every other random draw so the other models are unchanged
+    datasettings$effort <- stats::runif(N, 0.5, 3)
+  }
 
   simulateOccJSDMData(datasettings, params, jsdmParams, model = model)
 }

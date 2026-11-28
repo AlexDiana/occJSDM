@@ -98,8 +98,9 @@ simulateOccJSDMData(list_datasettings, list_params, list_jsdmParams, model)
   \item{tau}{A vector of length \code{S}: the residual standard deviation
   of each species' response. Required by \code{"continuous"} and not
   used by the other models.}
-  \item{rnb}{Accepted but has no effect: it would set the dispersion of
-  a count model, which this simulator does not offer.}
+  \item{rnb}{A vector of length \code{S}: the negative binomial size of
+  each species, all positive. Required by \code{"counts"} and ignored by
+  the other models.}
   \item{useSpatField}{\code{TRUE} or \code{FALSE}; required. The spatial
   field is added to the occupancy linear predictor only when it is
   \code{TRUE}. When it is \code{FALSE}, \code{ds}, \code{sigma_s} and
@@ -107,8 +108,15 @@ simulateOccJSDMData(list_datasettings, list_params, list_jsdmParams, model)
 }}
 
 \item{model}{The kind of data to simulate: \code{"binary"},
-\code{"continuous"}, \code{"occupancy"} or \code{"two_stage"}. See
-Details.}
+\code{"continuous"}, \code{"occupancy"}, \code{"two_stage"} or
+\code{"counts"}. See Details. For \code{"counts"}, \code{M} in
+\code{list_datasettings} gives the samples per site, an optional
+\code{effort} gives one positive value per sample row (default 1), and
+\code{rnb} in \code{list_jsdmParams} gives the species' sizes. Each
+count is negative binomial with mean \code{effort * exp(eta)}.
+\code{data_list$info} then has the columns \code{Site}, \code{Effort}
+and the site's covariates, and \code{true_params} gains
+\code{size_true} and \code{effort}.}
 }
 \value{
 A list with two elements:

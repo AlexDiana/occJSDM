@@ -37,3 +37,25 @@ test_that("the size prior is a count-only setting", {
   expect_error(occJSDM:::read_size_prior(list(size_prior_sd = 1), FALSE), "requires countModel")
   expect_null(occJSDM:::read_size_prior(list(), FALSE))
 })
+
+test_that("the simulator draws counts per sample row with an effort column", {
+  sim <- simulate_fixture(model = "counts", n = 30, S = 3, M = 2, seed = 4)
+  info <- sim$data_list$info
+  y <- sim$data_list$OTU
+  expect_identical(nrow(y), 60L)
+  expect_identical(info$Site, rep(1:30, each = 2))
+  expect_true(all(info$Effort > 0))
+  expect_true(all(y >= 0 & y == round(y)))
+  expect_equal(sim$true_params$size_true, rep(2, 3))
+  expect_identical(simulate_fixture(model = "counts", n = 30, S = 3, M = 2, seed = 4), sim)
+  eta <- sim$true_params$jsdmParams_true$eta
+  expect_gt(stats::cor(as.vector(log1p(y)), as.vector(eta[info$Site, ] + log(info$Effort))), 0.5)
+})
+
+test_that("a count simulation needs one positive size per species", {
+  settings <- list(n = 5, S = 2, g = 1, M = rep(1, 5), P = 1, K = 1, ncov_psi = 1, ncov_theta = 1)
+  jsdm <- list(gt = 1, d = 0, ds = 0, sigma_b = 1, sigma_bs = 1, sigma_ts = 1, sigma_h = 1,
+               sigma_s = 1, l_s = 1, tau = rep(1, 2), rnb = c(1, -1), useSpatField = FALSE)
+  expect_error(simulateOccJSDMData(settings, list(), jsdm, "counts"),
+               "rnb must give one positive size per species")
+})
