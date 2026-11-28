@@ -248,7 +248,8 @@ plotTraceplot <- function(param_output, param_name = "parameter",
 #' [runOccJSDM()] model: `beta0_psi`, `beta_psi`, `beta_theta`, `p`, `q`, and
 #' `theta0`, and `mu_b0`, the community mean of `beta0_psi`, when the fit
 #' estimated it (`listPriors$b0_prior = "community"`). A count fit (see
-#' [countModel]) adds a `size` block, one row per species. Components not present
+#' [countModel]) adds a `log_size` block, the diagnostics of the log of each
+#' species' size, one row per species. Components not present
 #' in `fitmodel$results_output` (e.g. `beta_theta`/`p`/`q` for a JSDM-only
 #' fit) are silently skipped.
 #'
@@ -332,9 +333,9 @@ returnConvergenceDiagnostics <- function(fitmodel) {
   }
 
   if (!is.null(results_output$jsdm_output$size_output)) {
-    pieces$size <- summarisePosterior(
-      results_output$jsdm_output$size_output,
-      param_name = "size",
+    pieces$log_size <- summarisePosterior(
+      log(results_output$jsdm_output$size_output),
+      param_name = "log_size",
       dimnames1 = speciesNames
     )
   }
@@ -478,7 +479,9 @@ blockRhatESS <- function(arr, n_params, niter, nchain) {
 #' `theta0`), skipping latent-state components (`z_output`, `w_output`,
 #' `theta_output`, `idx_ls_output`, `varPart_output`, and, in a count fit,
 #' `zeros_output`) and any block that is
-#' entirely fixed/constant. Emits a warning for any parameter block whose
+#' entirely fixed/constant. In a count fit the size block (`size_output`) is
+#' checked on the log scale, as `log(size_output)`, because the raw draws have
+#' extreme right tails. Emits a warning for any parameter block whose
 #' max R-hat exceeds 1.1 or minimum ESS falls below 50. Called automatically
 #' at the end of \code{\link{runOccJSDM}}.
 #'
@@ -504,6 +507,12 @@ computeDiagnostics <- function(results_output){
                            "zeros_output"))){
 
       arr <- results_output_all[[param_name]]
+      # The size sampler works on log(size), and the raw draws have extreme
+      # right tails that inflate R-hat, so the check runs on the log scale.
+      if (param_name == "size_output" && is.numeric(arr)) {
+        arr <- log(arr)
+        param_name <- "log(size_output)"
+      }
       dims <- dim(arr)
 
       if (is.null(dims) || length(dims) < 2 || any(dims== 0 ) || anyNA(arr) ) {

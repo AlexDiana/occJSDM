@@ -309,7 +309,8 @@ mixing_block <- function(label, fit) {
   }))
   print(summary, row.names = FALSE, digits = 4)
 
-  size_d <- diag[diag$param == "size", ]
+  # The committed run (5b2ea8c) predates the log-scale size diagnostics: its size R-hats were on the raw scale.
+  size_d <- diag[diag$param %in% c("size", "log_size"), ]
   size_d <- size_d[match(species_names, size_d$label1), ]
   cat("\nSize by number of non-zero counts (ESS and R-hat):\n")
   print(do.call(rbind, lapply(band_labels, function(b) {

@@ -28,11 +28,20 @@ test_that("the size is a named posterior parameter", {
   expect_true(any(grepl("size", unlist(returnConvergenceDiagnostics(count_fit_obj)))))
 })
 
+test_that("the size diagnostics are on the log scale", {
+  diag <- returnConvergenceDiagnostics(count_fit_obj)
+  size_rows <- diag[diag$param == "log_size", ]
+  expect_false(any(diag$param == "size"))
+  expect_identical(nrow(size_rows), as.integer(count_fit_obj$infos$S))
+  size_out <- count_fit_obj$results_output$jsdm_output$size_output
+  expect_equal(size_rows$mean[1], mean(log(size_out[1, , ])), tolerance = 1e-8)
+})
+
 test_that("the replicate zeros are not reported as a parameter", {
   messages <- testthat::capture_messages(
     suppressWarnings(computeDiagnostics(count_fit_obj$results_output)))
   expect_false(any(grepl("Parameter Set: zeros", messages, fixed = TRUE)))
-  expect_true(any(grepl("Parameter Set: size", messages, fixed = TRUE)))
+  expect_true(any(grepl("Parameter Set: log(size)", messages, fixed = TRUE)))
 })
 
 test_that("covariate effects of a count fit are expected counts", {
@@ -71,5 +80,8 @@ test_that("returnZeroCheck compares observed zeros with replicates", {
   expect_identical(check$observed, count_fit_obj$infos$count$observed_zeros)
   expect_true(all(check$predicted_lower <= check$predicted_upper))
   expect_true(all(check$p_more_zeros >= 0 & check$p_more_zeros <= 1))
+  zeros <- count_fit_obj$results_output$jsdm_output$zeros_output
+  by_species <- vapply(seq_len(dim(zeros)[1]), function(s) mean(zeros[s, , ]), numeric(1))
+  expect_equal(check$predicted_mean, by_species)
   expect_error(returnZeroCheck(binary_fit_obj), "count fit")
 })

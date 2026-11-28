@@ -35,7 +35,8 @@ specimens caught. Do not use it for sequence read counts, which are not
 counts of organisms.
 
 Without \code{countModel}, counts with repeated rows per site are fitted as an
-occupancy model and cut to detections at \code{threshold}, with no warning. With
+occupancy or two-stage model and cut to detections at \code{threshold}, with no
+warning. With
 \code{countModel}, repeated rows per site are replicate samples, every row is its
 own sample and \code{threshold} is not applied. The response \code{data$OTU} must hold
 whole numbers of at least 0. \code{collCovariates} are not accepted and give an
@@ -46,9 +47,14 @@ species needs at least one count that is not missing.
 
 A count fit stores \code{size_output} (species by iterations by chains) and
 \code{zeros_output} (the zero counts of replicate data) in
-\code{results_output$jsdm_output}, and \code{infos$count} (the family, the offset, the
-counts and their site index, the size prior and the size move's step and
-acceptance rate). It has no \code{psi_output}. Read the size draws with
+\code{results_output$jsdm_output}, and \code{infos$count}, a list of \code{family}, \code{occupancy},
+\code{offset} (the column name, or \code{NULL}), \code{y} (the counts, rows sorted by
+site), \code{site_index} (each row's site), \code{log_effort} (the log effort of each
+row), \code{size_prior_sd}, \code{observed_zeros} (each species' zero counts, missing
+counts left out), \code{size_step} (the size move's step) and \code{size_acceptance}
+(its acceptance rate, species by chains). A count fit is always sorted by
+\code{Site}, with any number of rows per site, so per-site results follow
+\code{infos$siteNames}. It has no \code{psi_output}. Read the size draws with
 \code{returnPosteriorDraws(fit, "size")}, compare the zero counts with
 \code{\link[=returnZeroCheck]{returnZeroCheck()}}, and score the fit with \code{\link[=computeSiteWAIC]{computeSiteWAIC()}}, which
 accepts non-spatial count fits. \code{\link[=returnCovariateEffect]{returnCovariateEffect()}},

@@ -18,7 +18,7 @@ logistic <- function(x) 1 / (1 + exp(-x))
 #'   \item{M}{Number of samples at each site: a vector of length \code{n},
 #'   one entry per site. A single number is not recycled; use
 #'   \code{rep(m, n)} for the same number everywhere. Used by the
-#'   \code{"occupancy"} and \code{"two_stage"} models.}
+#'   \code{"occupancy"}, \code{"two_stage"} and \code{"counts"} models.}
 #'   \item{P}{Number of primers, a single number. Every sample is analysed
 #'   with all \code{P} primers. Used by \code{"two_stage"} only.}
 #'   \item{K}{Number of PCR replicates for each sample and primer: a vector
@@ -124,7 +124,7 @@ logistic <- function(x) 1 / (1 + exp(-x))
 #' \code{B0} (standard normal), plus the site's covariates times the
 #' species' coefficients \code{B}, plus the hidden-factor term
 #' \code{U \%*\% L}, plus the spatial field when \code{useSpatField = TRUE}.
-#' The four models then differ in what they return as \code{OTU}:
+#' The five models then differ in what they return as \code{OTU}:
 #' \describe{
 #'   \item{\code{"binary"}}{One row per site: the true occupancy state
 #'   \code{z}, drawn as Bernoulli with probability \code{plogis(eta)}.}
@@ -140,6 +140,9 @@ logistic <- function(x) 1 / (1 + exp(-x))
 #'   replicate detects the species with probability \code{p} when
 #'   \code{w = 1}, and gives a false positive with probability \code{q}
 #'   when \code{w = 0}.}
+#'   \item{\code{"counts"}}{One row per sample: a count of individuals,
+#'   negative binomial with mean \code{effort * exp(eta)} and the species'
+#'   size from \code{rnb}; \code{M} gives the samples per site.}
 #' }
 #'
 #' Read counts (\code{"two_stage"} only). Given a true detection,

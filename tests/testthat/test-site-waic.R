@@ -314,6 +314,13 @@ test_that("a real count fit can be scored and a spatial one is refused as before
   expect_error(computeSiteWAIC(fit_spatial), "non-spatial")
 })
 
+test_that("a count fit refuses a threshold", {
+  y <- matrix(c(3, 0, 5, 1, 2, 2), 3, 2)
+  fit <- waic_count_fit(y, site_index = c(1L, 1L, 2L), effort = c(1, 2, 0.5), factors = 0)
+  expect_error(computeSiteWAIC(fit, threshold = 1), "threshold does not apply to a count fit")
+  expect_null(computeSiteWAIC(fit)$observations$threshold)
+})
+
 test_that("a missing count drops out of the count site likelihood", {
   y <- matrix(c(3, NA, 5, 1, 2, 2), 3, 2)
   fit <- waic_count_fit(y, site_index = c(1L, 1L, 2L), effort = c(1, 2, 0.5), factors = 0)

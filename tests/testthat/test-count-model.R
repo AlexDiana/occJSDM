@@ -83,6 +83,7 @@ test_that("count rows are tied to their own site whatever their order", {
   expect_equal(unname(got$count$y[, "s1"]), c(0, 1, 5, 7, 2))
   expect_equal(got$count$log_effort, log(c(2, 5, 1, 3, 4)))
   expect_identical(nrow(got$X_psi), 3L)
+  expect_identical(order(got$X_psi[, 1]), 1:3)
   expect_identical(got$intercept_prior$type, "community")
 })
 

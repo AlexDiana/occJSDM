@@ -159,7 +159,8 @@ returnZeroCheck <- function(fitModel) {
 #' counts of organisms.
 #'
 #' Without `countModel`, counts with repeated rows per site are fitted as an
-#' occupancy model and cut to detections at `threshold`, with no warning. With
+#' occupancy or two-stage model and cut to detections at `threshold`, with no
+#' warning. With
 #' `countModel`, repeated rows per site are replicate samples, every row is its
 #' own sample and `threshold` is not applied. The response `data$OTU` must hold
 #' whole numbers of at least 0. `collCovariates` are not accepted and give an
@@ -170,9 +171,14 @@ returnZeroCheck <- function(fitModel) {
 #'
 #' A count fit stores `size_output` (species by iterations by chains) and
 #' `zeros_output` (the zero counts of replicate data) in
-#' `results_output$jsdm_output`, and `infos$count` (the family, the offset, the
-#' counts and their site index, the size prior and the size move's step and
-#' acceptance rate). It has no `psi_output`. Read the size draws with
+#' `results_output$jsdm_output`, and `infos$count`, a list of `family`, `occupancy`,
+#' `offset` (the column name, or `NULL`), `y` (the counts, rows sorted by
+#' site), `site_index` (each row's site), `log_effort` (the log effort of each
+#' row), `size_prior_sd`, `observed_zeros` (each species' zero counts, missing
+#' counts left out), `size_step` (the size move's step) and `size_acceptance`
+#' (its acceptance rate, species by chains). A count fit is always sorted by
+#' `Site`, with any number of rows per site, so per-site results follow
+#' `infos$siteNames`. It has no `psi_output`. Read the size draws with
 #' `returnPosteriorDraws(fit, "size")`, compare the zero counts with
 #' [returnZeroCheck()], and score the fit with [computeSiteWAIC()], which
 #' accepts non-spatial count fits. [returnCovariateEffect()],

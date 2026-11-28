@@ -132,6 +132,9 @@ computeSiteWAIC <- function(fitModel, threshold = NULL, draws = NULL,
     stop("tolerance and max_nodes must be positive finite numbers.", call. = FALSE)
   }
   counts <- info$model == "counts"
+  if (counts && !is.null(threshold)) {
+    stop("threshold does not apply to a count fit", call. = FALSE)
+  }
   # A count fit keeps its counts, sample rows sorted by site, in infos$count.
   y <- as.matrix(if (counts) info$count$y else info$OTU)
   n <- info$n

@@ -78,6 +78,7 @@ From `returnConvergenceDiagnostics()` (R-hat is the package's classic Gelman-Rub
   - The rank-normalised split R-hat of the posterior package on log size is at most 1.010 (default) and 1.021 (`sigma_b0 = 2`), and none is over 1.05. Bulk ESS on log size is at least 221 and 179.
   - The raw draws have single values up to 985,000. In the classic statistic, a few such values make the chain means differ and inflate the degrees-of-freedom correction, which together give R-hats near 1.29 for species whose chains agree.
   - So the size chains mix. The warning is false, and every count fit in which a size is weakly identified will give it as the package stands.
+- After this run, the package's size diagnostics were moved to the log scale (fix wave commit); the numbers above are from the raw scale.
 
 ## Zero check
 

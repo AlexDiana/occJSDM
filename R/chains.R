@@ -637,14 +637,13 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
 
       # The negative-binomial size of a count fit, one per species
       # (R/count_pieces.R). Its random-walk step adapts during burn-in; the
-      # accepted proposals are counted for burn-in and after it.
+      # accepted proposals are counted after burn-in.
       if (model == "counts") {
         count_data <- list_data$count
         count_include <- matrix(TRUE, nrow(count_data$y), S)
         list_jSDMparams$size <- rep(1, S)
         size_step <- rep(count_size_initial_step, S)
         size_t <- 0L
-        size_accepted_burnin <- integer(S)
         size_accepted_kept <- integer(S)
       }
 
@@ -732,11 +731,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         list_jSDMparams$size <- st_size$r
         size_step <- st_size$step
         size_t <- st_size$t
-        if (iter <= nburn) {
-          size_accepted_burnin <- size_accepted_burnin + st_size$accepted
-        } else {
-          size_accepted_kept <- size_accepted_kept + st_size$accepted
-        }
+        if (iter > nburn) size_accepted_kept <- size_accepted_kept + st_size$accepted
       }
 
       # sample w
@@ -910,7 +905,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
                 y = if (is.null(list_waic_y)) NULL else c(list_waic_y, list(n = n_waic))))
   if (model == "counts") {
     out$count <- list(size = size_output_chain, zeros = zeros_output_chain, step = size_step,
-                      accepted_burnin = size_accepted_burnin, accepted_kept = size_accepted_kept)
+                      accepted_kept = size_accepted_kept)
   }
   out
 }

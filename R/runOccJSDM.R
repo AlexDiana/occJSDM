@@ -514,7 +514,8 @@ create_waic_quantities <- function(n_obs){
 #'   \code{infos$siteNames} holds the \code{Site} values in that order, or
 #'   the row number \code{1:n} when \code{data$info} has no \code{Site}
 #'   column. (Up to 0.3.0 it was always \code{1:n} for these fits.)
-#'   \item With repeated rows per site (an occupancy or two-stage fit) the
+#'   \item With repeated rows per site (an occupancy or two-stage fit), or
+#'   in a count fit with any number of rows per site, the
 #'   rows of \code{data$info} and \code{data$OTU} are first sorted together by
 #'   \code{Site}, then \code{Sample}, then \code{Primer}, and the sites are in
 #'   that sorted order: increasing for numbers, by level for factors, and for
