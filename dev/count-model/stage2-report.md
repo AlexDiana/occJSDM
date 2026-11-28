@@ -7,7 +7,7 @@ Run 28 November 2026, 20:14 to 20:39 GMT, by `dev/count-model/stage2-checks.R` (
 - Intercepts and coefficients are recovered in every rarity band, and their chains converge.
 - The sizes of rare species are not recovered: this fails. Below 150 non-zero counts out of 250, the posterior of the log size sits on average 0.8 to 2.0 above the truth, with intervals 2 to 8 units wide on the log scale. Only the five commonest species have their size recovered.
 - `sigma_b0 = 1` costs nothing here. The default gives smaller errors than `sigma_b0 = 2` in the rarest band. The realised spread of the true intercepts was 1.63, not 2, so this is a weaker test than the plan asked for.
-- The package's own convergence check fails for the size: it warns, with R-hat above 1.1 for 21 of 40 species. The follow-up shows that the chains agree on the log scale (rank-normalised R-hat at most 1.02), and that the warning comes from computing the classic R-hat on raw size draws with an extremely heavy right tail. The check `sigmah` also fails (ESS below 50) in both count fits, and this was not investigated.
+- The package's own convergence check fails for the size: it warns, with R-hat above 1.1 for 21 of 40 species. The follow-up shows that the chains agree on the log scale (rank-normalised R-hat at most 1.02), and that the warning comes from computing the classic R-hat on raw size draws with an extremely heavy right tail. The latent-factor scale `sigmah` also fails its effective-sample-size check (ESS below 50) in both count fits; this was not investigated.
 - The zero check flags no species.
 - A count fit costs 9.3 times a binary fit of the same data per iteration.
 
