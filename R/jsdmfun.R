@@ -1307,13 +1307,15 @@ update_jSDMcoef <- function(list_data,
     ps <- nrow(Bs)
   }
 
+  # A count fit reuses the Gaussian updates of the binary model, given its
+  # own k and Omega.
+  gaussian_model <- if (model == "counts") "binary" else model
+
   # define transformed target variables
   if(model == "continuous"){
     k <- z
   } else if(model == "binary"){
     k <- z - .5
-  } else if(model == "counts"){
-    # k <- k / w
   }
 
   # compute linear predictor
@@ -1342,6 +1344,12 @@ update_jSDMcoef <- function(list_data,
   } else if(model == "binary"){
     Omega <- samplePGvariables_parallel(psiCoef)
     # Omega <- samplePGvariables(psiCoef)
+  } else if(model == "counts"){
+    working <- count_working_response(list_data$count$y, psiCoef, list_params$size,
+                                      list_data$count$site_index,
+                                      list_data$count$log_effort)
+    k <- working$k
+    Omega <- working$Omega
   }
 
   # Choose range after integrating the coefficient block, then immediately
@@ -1366,7 +1374,7 @@ update_jSDMcoef <- function(list_data,
                            G, A, C, sigma_b,
                            Gs, As, Cs, sigma_bs,
                            Ks, list_Xs$Xs_centers,
-                           Omega, model,
+                           Omega, gaussian_model,
                            sigma_b0 = sigma_b0, mu_b0 = mu_b0)
   # list_BBsL <- sample_BBsL_parallel(k, X, Tr, U,
   #                          G, A, C, sigma_b,
@@ -1433,7 +1441,7 @@ update_jSDMcoef <- function(list_data,
     U, L)
   XB <- list_psiCoef$XB
   SE <- list_psiCoef$SE
-  U <- sample_U_cpp(k, L, XB, SE, Omega, sigma_h, model)
+  U <- sample_U_cpp(k, L, XB, SE, Omega, sigma_h, gaussian_model)
 
   # update variance of factor scores
   sigma_h <- sample_sigmah(U, a_sigmah, b_sigmah)
@@ -1460,6 +1468,8 @@ update_jSDMcoef <- function(list_data,
       psi <- NULL
     } else if (model == "binary"){
       psi <- logistic(eta)
+    } else if (model == "counts"){
+      psi <- NULL
     }
   }
 
@@ -1487,7 +1497,8 @@ update_jSDMcoef <- function(list_data,
    "mu_b0" = mu_b0,
    "eta" = eta,
    "psi" = psi,
-   "variancePartitioning" = variancePartitioning
+   "variancePartitioning" = variancePartitioning,
+   "size" = list_params$size
   )
 
   list_params

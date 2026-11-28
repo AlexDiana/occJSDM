@@ -41,6 +41,25 @@ count_log_mean <- function(eta, idx_site, log_effort) {
   eta[idx_site, , drop = FALSE] + log_effort
 }
 
+# The working response of a count fit, which lets the Gaussian coefficient
+# updates of the binary model fit counts. For sample row m at site i and
+# species j the offset is o = log_effort[m] - log(size[j]), the predictor is
+# phi = eta[i, j] + o, and the weight is one Polya-Gamma draw of shape
+# y + size[j] at phi. The row adds the weight to Omega[i, j] and
+# (y - size[j]) / 2 - weight * o to k[i, j]. y is sample rows by species,
+# eta is sites by species, site_index maps each row to its site, and
+# log_effort has one value per row. Returns k and Omega, sites by species.
+count_working_response <- function(y, eta, size, site_index, log_effort) {
+  o <- outer(log_effort, log(size), "-")
+  shape <- sweep(y, 2, size, "+")
+  omega <- samplePGcount_cpp(shape, eta[site_index, , drop = FALSE] + o)
+  k_rows <- sweep(y, 2, size, "-") / 2 - omega * o
+  list(
+    k = unname(rowsum(k_rows, site_index, reorder = TRUE)),
+    Omega = unname(rowsum(omega, site_index, reorder = TRUE))
+  )
+}
+
 # The log prior density of log(r), up to a constant, when 1 / sqrt(r) is
 # half-normal with standard deviation prior_sd. The second term is the
 # Jacobian of the change from 1 / sqrt(r) to log(r).

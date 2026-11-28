@@ -120,3 +120,21 @@ test_that("every count row is a sample and size_prior_sd needs countModel", {
                                            listPriors = list(size_prior_sd = 1))),
                "size_prior_sd requires countModel")
 })
+
+test_that("count_working_response sums the Polya-Gamma terms of a site's samples", {
+  set.seed(3)
+  site_index <- c(1L, 1L, 2L, 3L, 3L, 3L)
+  y <- matrix(stats::rnbinom(12, size = 2, mu = 4), 6, 2)
+  eta <- matrix(stats::rnorm(6), 3, 2)
+  size <- c(0.7, 3)
+  log_effort <- log(c(1, 2, 1, 0.5, 1, 4))
+  setOccJSDMSeed(5L)
+  got <- occJSDM:::count_working_response(y, eta, size, site_index, log_effort)
+  o <- outer(log_effort, log(size), "-")
+  setOccJSDMSeed(5L)
+  omega <- samplePGcount_cpp(sweep(y, 2, size, "+"), eta[site_index, ] + o)
+  expect_equal(got$Omega, unname(rowsum(omega, site_index)))
+  expect_equal(got$k, unname(rowsum(sweep(y, 2, size, "-") / 2 - omega * o, site_index)))
+  expect_identical(dim(got$k), c(3L, 2L))
+  expect_true(all(got$Omega > 0))
+})
