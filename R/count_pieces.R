@@ -48,12 +48,18 @@ count_log_mean <- function(eta, idx_site, log_effort) {
 # y + size[j] at phi. The row adds the weight to Omega[i, j] and
 # (y - size[j]) / 2 - weight * o to k[i, j]. y is sample rows by species,
 # eta is sites by species, site_index maps each row to its site, and
-# log_effort has one value per row. Returns k and Omega, sites by species.
+# log_effort has one value per row. A missing count (NA) is set to 0 for the
+# draw only, so that every cell gets one draw whatever is missing, and then
+# adds nothing to k or Omega. Returns k and Omega, sites by species.
 count_working_response <- function(y, eta, size, site_index, log_effort) {
+  seen <- !is.na(y)
+  y[!seen] <- 0
   o <- outer(log_effort, log(size), "-")
   shape <- sweep(y, 2, size, "+")
   omega <- samplePGcount_cpp(shape, eta[site_index, , drop = FALSE] + o)
+  omega[!seen] <- 0
   k_rows <- sweep(y, 2, size, "-") / 2 - omega * o
+  k_rows[!seen] <- 0
   list(
     k = unname(rowsum(k_rows, site_index, reorder = TRUE)),
     Omega = unname(rowsum(omega, site_index, reorder = TRUE))

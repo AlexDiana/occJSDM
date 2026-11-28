@@ -26,8 +26,13 @@ test_that("countModel fails with a message that says what to change", {
 
 test_that("the count response must be whole numbers of at least zero", {
   expect_silent(occJSDM:::check_count_response(matrix(c(0, 3, 250, 1), 2)))
-  for (bad in list(c(0, 1.5), c(0, -1), c(0, NA)))
+  for (bad in list(c(0, 1.5), c(0, -1)))
     expect_error(occJSDM:::check_count_response(matrix(bad, 2)), "whole numbers of at least 0")
+})
+
+test_that("a missing count is allowed and a species with no counts is not", {
+  expect_silent(occJSDM:::check_count_response(matrix(c(0, NA, 4, 1), 2)))
+  expect_error(occJSDM:::check_count_response(matrix(c(NA, NA, 4, 1), 2)), "at least one count")
 })
 
 test_that("the size prior is a count-only setting", {
@@ -142,6 +147,28 @@ test_that("count_working_response sums the Polya-Gamma terms of a site's samples
 count_fit <- function(sim, ...) fit_fixture(sim, spatial = FALSE,
   countModel = list(occupancy = FALSE, offset = "Effort"), ...)
 
+test_that("a missing count adds nothing to the working response", {
+  set.seed(3)
+  site_index <- c(1L, 1L, 2L, 3L, 3L, 3L)
+  y <- matrix(stats::rnbinom(12, size = 2, mu = 4), 6, 2)
+  y[2, 1] <- NA   # one of the two rows of site 1
+  y[3, 2] <- NA   # the only row of site 2
+  eta <- matrix(stats::rnorm(6), 3, 2)
+  size <- c(0.7, 3)
+  log_effort <- log(c(1, 2, 1, 0.5, 1, 4))
+  setOccJSDMSeed(5L)
+  got <- occJSDM:::count_working_response(y, eta, size, site_index, log_effort)
+  o <- outer(log_effort, log(size), "-")
+  seen <- !is.na(y)
+  y0 <- replace(y, !seen, 0)
+  setOccJSDMSeed(5L)
+  omega <- samplePGcount_cpp(sweep(y0, 2, size, "+"), eta[site_index, ] + o) * seen
+  expect_equal(got$Omega, unname(rowsum(omega, site_index)))
+  expect_equal(got$k, unname(rowsum((sweep(y0, 2, size, "-") / 2 - omega * o) * seen, site_index)))
+  expect_identical(got$Omega[2, 2], 0)
+  expect_identical(got$k[2, 2], 0)
+})
+
 test_that("a count fit runs, stores the size and reproduces from its seed", {
   sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 2, useSpatField = FALSE, seed = 8)
   sim$data_list$OTU[, 1] <- 0
@@ -180,4 +207,25 @@ test_that("a count fit with one species uses the fixed intercept prior", {
     countModel = list(occupancy = FALSE), MCMCparams = FIXTURE_MCMC)))
   expect_null(fit$infos$intercept_prior$type)
   expect_true(all(is.finite(fit$results_output$jsdm_output$size_output)))
+})
+
+test_that("a count fit with missing counts runs, with and without a spatial field", {
+  for (spatial in c(FALSE, TRUE)) {
+    sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 2, useSpatField = spatial, seed = 8)
+    y <- sim$data_list$OTU
+    sites <- unique(sim$data_list$info$Site)
+    set.seed(4); y[sample(length(y), 60)] <- NA
+    y[sim$data_list$info$Site %in% sites[1:5], 1] <- NA   # species 1 not counted at five sites
+    y[sim$data_list$info$Site == sites[6], ] <- NA        # one site with no counts at all
+    sim$data_list$OTU <- y
+    set.seed(21)
+    fit <- fit_fixture(sim, spatial = spatial, countModel = list(occupancy = FALSE, offset = "Effort"))
+    jsdm <- fit$results_output$jsdm_output
+    expect_true(all(is.finite(jsdm$size_output)) && all(jsdm$size_output > 0))
+    expect_true(all(is.finite(jsdm$B0_output)))
+    expect_true(is.finite(fit$results_output$WAIC))
+    expect_true(anyNA(fit$infos$count$y))
+    expect_identical(fit$infos$count$observed_zeros, as.integer(colSums(y == 0, na.rm = TRUE)))
+    expect_true(all(jsdm$zeros_output <= colSums(!is.na(y))))
+  }
 })

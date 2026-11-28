@@ -513,8 +513,10 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       theta_sum <- matrix(0, N, S)
     }
     if (model == "two_stage") w_sum <- matrix(0, N, S)
-    # A count fit has one WAIC term per sample row and species.
-    list_waic_jsdm <- create_waic_quantities(if (model == "counts") N * S else n * S)
+    # A count fit has one WAIC term per observed cell (sample row and species),
+    # at the same places in every iteration; a missing count has none.
+    count_observed <- if (model == "counts") which(!is.na(as.vector(list_data$count$y))) else NULL
+    list_waic_jsdm <- create_waic_quantities(if (model == "counts") length(count_observed) else n * S)
     list_waic_w <- if (model %in% c("occupancy", "two_stage")) create_waic_quantities(N * S) else NULL
     list_waic_y <- if (model == "two_stage") create_waic_quantities(N3 * S) else NULL
     currentWAICiter <- 1
@@ -826,7 +828,9 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
             if(community_b0) mu_b0_output_chain[currentIter] <- list_jSDMparams$mu_b0
             if (model == "counts") {
               size_output_chain[, currentIter] <- list_jSDMparams$size
+              # Drawn for every cell, with probability 0 at a missing count.
               zero_prob <- exp(nbLogPmf_cpp(0 * count_data$y, log_mean, list_jSDMparams$size))
+              zero_prob[is.na(count_data$y)] <- 0
               zero_prob[] <- stats::rbinom(length(zero_prob), 1L, zero_prob)
               zeros_output_chain[, currentIter] <- colSums(zero_prob)
             }
@@ -839,7 +843,8 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
           {
 
             if (model == "counts") {
-              loglik_jsdm <- as.vector(nbLogPmf_cpp(count_data$y, log_mean, list_jSDMparams$size))
+              loglik_jsdm <- as.vector(nbLogPmf_cpp(count_data$y, log_mean,
+                                                    list_jSDMparams$size))[count_observed]
             } else {
               loglik_jsdm <- computeModelLoglikJSDM_cpp(z, eta, jsdmModel, tau)
             }

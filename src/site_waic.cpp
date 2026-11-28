@@ -55,7 +55,8 @@ arma::vec site_loglik_cpp(const arma::mat& eta,
 // and its factor scores, so the factor is integrated once over the product of
 // the negative-binomial probabilities of all the site's rows and species. Row
 // r belongs to site row_site(r) (1-based row of eta) and has log mean
-// eta + shift + log_effort(r); size holds one size per species.
+// eta + shift + log_effort(r); size holds one size per species. A missing
+// count (NA) gives a factor of 1, so a site with none observed scores 0.
 // [[Rcpp::export]]
 arma::vec site_loglik_count_cpp(const arma::mat& eta,
                                const arma::mat& y,
@@ -90,6 +91,7 @@ arma::vec site_loglik_count_cpp(const arma::mat& eta,
       for (arma::uword j = 0; j < eta.n_cols; ++j) {
         const double predictor = eta(i, j) + shifts(k, j);
         for (arma::uword r : rows[i]) {
+          if (ISNAN(y(r, j))) continue;
           conditional += nb_logpmf(y(r, j), predictor + log_effort(r), size(j));
         }
       }

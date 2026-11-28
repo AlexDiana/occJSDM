@@ -53,13 +53,18 @@ read_count_model <- function(countModel, data_info) {
   list(family = "negbin", occupancy = FALSE, offset = offset, log_effort = log_effort)
 }
 
-# Stop unless the response is whole numbers of at least 0 with none missing.
+# Stop unless the response is whole numbers of at least 0. A count may be
+# missing (NA), but every species needs at least one that is not.
 check_count_response <- function(OTU) {
   y <- as.matrix(OTU)
-  if (!is.numeric(y) || anyNA(y) || any(!is.finite(y)) || any(y < 0) ||
-      any(y != floor(y)))
-    stop("With countModel set, data$OTU must hold whole numbers of at least 0, ",
-         "with no missing values", call. = FALSE)
+  seen <- y[!is.na(y)]
+  if (!is.numeric(y) || any(!is.finite(seen)) || any(seen < 0) ||
+      any(seen != floor(seen)))
+    stop("With countModel set, data$OTU must hold whole numbers of at least 0",
+         call. = FALSE)
+  if (any(colSums(!is.na(y)) == 0))
+    stop("With countModel set, every species in data$OTU needs at least one ",
+         "count that is not missing", call. = FALSE)
   invisible(TRUE)
 }
 

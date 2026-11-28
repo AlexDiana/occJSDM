@@ -313,3 +313,12 @@ test_that("a real count fit can be scored and a spatial one is refused as before
                              countModel = list(occupancy = FALSE, offset = "Effort"))
   expect_error(computeSiteWAIC(fit_spatial), "non-spatial")
 })
+
+test_that("a missing count drops out of the count site likelihood", {
+  y <- matrix(c(3, NA, 5, 1, 2, 2), 3, 2)
+  fit <- waic_count_fit(y, site_index = c(1L, 1L, 2L), effort = c(1, 2, 0.5), factors = 0)
+  score <- computeSiteWAIC(fit)
+  want <- c(sum(stats::dnbinom(y[1:2, ], size = 2, mu = c(1, 2), log = TRUE), na.rm = TRUE),
+            sum(stats::dnbinom(y[3, ], size = 2, mu = 0.5, log = TRUE)))
+  expect_equal(unname(score$log_lik[1, ]), want, tolerance = 1e-10)
+})

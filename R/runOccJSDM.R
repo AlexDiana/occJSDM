@@ -790,7 +790,8 @@ runOccJSDM <- function(data,
       y_NA <- is.na(y)
       mode(y_NA) <- "integer"
 
-      if(sum(y_NA) > 0 & model != "two_stage"){
+      # A count fit leaves a missing count out of the likelihood.
+      if(sum(y_NA) > 0 & !model %in% c("two_stage", "counts")){
         stop("NAs are allowed only in the two-stage model. ",
              "If a whole row is missing, delete the row instead.",
              call. = FALSE)
@@ -1154,11 +1155,12 @@ runOccJSDM <- function(data,
     size_prior_sd <- read_size_prior(listPriors, !is.null(countModel))
 
     # Count data: the sample rows, sorted by site, and the site of each row.
-    # z holds the site totals and is used only for its dimensions.
+    # z holds the site totals, without missing counts, and is used only for
+    # its dimensions.
     if (model == "counts") {
       count_y <- as.matrix(y)
       site_index <- as.integer(idx_z_w)
-      z <- rowsum(count_y, site_index)
+      z <- rowsum(count_y, site_index, na.rm = TRUE)
       rownames(z) <- NULL
       list_data$count <- list(
         "y" = count_y,
@@ -1504,7 +1506,8 @@ runOccJSDM <- function(data,
   infos$spatial_sd_prior <- spatial_sd_prior
   infos$intercept_prior <- intercept_prior
   # Present only in a count fit. observed_zeros counts the zero counts of
-  # each species over the sample rows, to set beside zeros_output.
+  # each species over the sample rows, missing counts left out, to set beside
+  # zeros_output.
   if (model == "counts") {
     infos$count <- list(
       family = count_model$family,
@@ -1514,7 +1517,7 @@ runOccJSDM <- function(data,
       site_index = list_data$count$site_index,
       log_effort = list_data$count$log_effort,
       size_prior_sd = list_data$count$size_prior_sd,
-      observed_zeros = as.integer(colSums(list_data$count$y == 0)),
+      observed_zeros = as.integer(colSums(list_data$count$y == 0, na.rm = TRUE)),
       size_step = size_step,
       size_acceptance = size_acceptance)
   }
