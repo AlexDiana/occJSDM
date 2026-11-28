@@ -1193,13 +1193,6 @@ NumericVector computeModelLoglikJSDM_cpp(NumericMatrix z,
         logliks[idx++] = R::dbinom(z(i, j), 1, psi, 1);
       }
     }
-  } else if (model == "counts") {
-    for (int i = 0; i < n; ++i) {
-      for (int j = 0; j < S; ++j) {
-        double mu = std::exp(eta(i, j));
-        logliks[idx++] = R::dpois(z(i, j), mu, 1);
-      }
-    }
   } else {
     stop("Unknown model type");
   }

@@ -72,7 +72,8 @@ fit_fixture <- function(sim,
                         spatial = TRUE,
                         d = 2L,
                         traits = TRUE,
-                        MCMCparams = FIXTURE_MCMC) {
+                        MCMCparams = FIXTURE_MCMC,
+                        countModel = NULL) {
   dat <- sim$data_list
   if (!traits) dat$traits <- NULL
 
@@ -88,7 +89,8 @@ fit_fixture <- function(sim,
                listParams      = listParams,
                occCovariates   = fixture_occ_covariates(),
                spatCovariates  = spatCovariates,
-               MCMCparams      = MCMCparams)
+               MCMCparams      = MCMCparams,
+               countModel      = countModel)
   ))
 }
 

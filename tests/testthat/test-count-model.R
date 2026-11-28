@@ -138,3 +138,46 @@ test_that("count_working_response sums the Polya-Gamma terms of a site's samples
   expect_identical(dim(got$k), c(3L, 2L))
   expect_true(all(got$Omega > 0))
 })
+
+count_fit <- function(sim, ...) fit_fixture(sim, spatial = FALSE,
+  countModel = list(occupancy = FALSE, offset = "Effort"), ...)
+
+test_that("a count fit runs, stores the size and reproduces from its seed", {
+  sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 2, useSpatField = FALSE, seed = 8)
+  sim$data_list$OTU[, 1] <- 0
+  sim$data_list$OTU[, 2] <- sim$data_list$OTU[, 2] + 400
+  set.seed(21); fit <- count_fit(sim)
+  jsdm <- fit$results_output$jsdm_output
+  expect_identical(fit$infos$model, "counts")
+  expect_equal(dim(jsdm$size_output), c(4L, FIXTURE_MCMC$niter, FIXTURE_MCMC$nchain))
+  expect_true(all(is.finite(jsdm$size_output)) && all(jsdm$size_output > 0))
+  expect_true(all(is.finite(jsdm$B0_output)))
+  expect_true(is.finite(fit$results_output$WAIC))
+  expect_null(fit$results_output$psi_output)
+  expect_identical(fit$infos$count$observed_zeros[1], 80L)
+  expect_equal(dim(fit$infos$count$size_acceptance), c(4L, FIXTURE_MCMC$nchain))
+  set.seed(21); again <- count_fit(sim)
+  expect_identical(again$results_output, fit$results_output)
+})
+
+test_that("the effort offset changes a count fit and other models gain nothing", {
+  sim <- simulate_fixture(model = "counts", n = 40, S = 3, M = 1, useSpatField = FALSE, seed = 9)
+  set.seed(5); with_effort <- count_fit(sim)
+  set.seed(5); without <- fit_fixture(sim, spatial = FALSE, countModel = list(occupancy = FALSE))
+  expect_false(identical(with_effort$results_output$jsdm_output$B0_output,
+                         without$results_output$jsdm_output$B0_output))
+  binary <- fit_fixture(simulate_fixture(model = "binary", seed = 2))
+  expect_null(binary$results_output$jsdm_output$size_output)
+  expect_null(binary$results_output$jsdm_output$zeros_output)
+  expect_null(binary$infos$count)
+})
+
+test_that("a count fit with one species uses the fixed intercept prior", {
+  set.seed(3)
+  info <- data.frame(Site = 1:30, elev = stats::rnorm(30))
+  y <- matrix(stats::rnbinom(30, size = 2, mu = 5), 30, 1, dimnames = list(NULL, "s1"))
+  fit <- suppressMessages(suppressWarnings(runOccJSDM(list(info = info, OTU = y), occCovariates = "elev",
+    countModel = list(occupancy = FALSE), MCMCparams = FIXTURE_MCMC)))
+  expect_null(fit$infos$intercept_prior$type)
+  expect_true(all(is.finite(fit$results_output$jsdm_output$size_output)))
+})

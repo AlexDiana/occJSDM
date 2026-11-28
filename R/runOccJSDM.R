@@ -1239,6 +1239,14 @@ runOccJSDM <- function(data,
       varPart_output <- array(NA, dim = c(S, 4, niter, nchain))
       mu_b0_output <- if (identical(intercept_prior$type, "community"))
         array(NA, dim = c(niter, nchain)) else NULL
+      # Count fits only: the size draws, the replicate zeros and, per species
+      # and chain, the final step and the acceptance rate after burn-in.
+      if (model == "counts") {
+        size_output <- array(NA, dim = c(S, niter, nchain))
+        zeros_output <- array(NA, dim = c(S, niter, nchain))
+        size_step <- matrix(NA, S, nchain)
+        size_acceptance <- matrix(NA, S, nchain)
+      }
     }
 
   }
@@ -1249,7 +1257,6 @@ runOccJSDM <- function(data,
       return(list(count = list_data$count, X_psi = X_psi, siteNames = siteNames,
                   model = model, intercept_prior = intercept_prior))
     }
-    stop("count sampler not wired yet")
   }
 
   # run MCMC
@@ -1334,6 +1341,12 @@ runOccJSDM <- function(data,
         varPart_output[,,,chain] <- dr$varPart
         tau_output[,,chain] <- dr$tau
         if (!is.null(mu_b0_output)) mu_b0_output[,chain] <- dr$mu_b0
+        if (model == "counts") {
+          size_output[,,chain] <- res$count$size
+          zeros_output[,,chain] <- res$count$zeros
+          size_step[,chain] <- res$count$step
+          size_acceptance[,chain] <- res$count$accepted_kept / (niter * nthin)
+        }
       }
 
       latent_sums <- add_latent_sums(latent_sums, res$latent_sums)
@@ -1432,6 +1445,11 @@ runOccJSDM <- function(data,
   )
   # Present only when b0_prior = "community", so fixed-prior fits keep their shape.
   jsdm_results_output$mu_b0_output <- mu_b0_output
+  # Present only in a count fit.
+  if (model == "counts") {
+    jsdm_results_output$size_output <- size_output
+    jsdm_results_output$zeros_output <- zeros_output
+  }
 
   results_output <- list(
     "jsdm_output" = jsdm_results_output,
@@ -1485,6 +1503,21 @@ runOccJSDM <- function(data,
   infos$noise_prior <- noise_prior
   infos$spatial_sd_prior <- spatial_sd_prior
   infos$intercept_prior <- intercept_prior
+  # Present only in a count fit. observed_zeros counts the zero counts of
+  # each species over the sample rows, to set beside zeros_output.
+  if (model == "counts") {
+    infos$count <- list(
+      family = count_model$family,
+      occupancy = count_model$occupancy,
+      offset = count_model$offset,
+      y = list_data$count$y,
+      site_index = list_data$count$site_index,
+      log_effort = list_data$count$log_effort,
+      size_prior_sd = list_data$count$size_prior_sd,
+      observed_zeros = as.integer(colSums(list_data$count$y == 0)),
+      size_step = size_step,
+      size_acceptance = size_acceptance)
+  }
   # Present only when the community prior is on in an occupancy or two-stage
   # fit, so default fits keep their shape.
   infos$b0_shift <- b0_shift_record(b0_shift, shift_parts)

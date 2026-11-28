@@ -15,9 +15,9 @@
 # (dev/count-model/stage1-report.md). The step size of each species is
 # adapted during burn-in, as in b0_shift_step().
 #
-# This is stage 1 of the count model: nothing here is called by the sampler
-# loop yet. Stage 2 calls count_log_mean() to form the log mean of every
-# sample and count_size_step() once per iteration.
+# The chain (run_one_chain() in R/chains.R) calls count_log_mean() to form
+# the log mean of every sample and count_size_step() once per iteration, and
+# update_jSDMcoef() calls count_working_response().
 
 # The acceptance rate a one-dimensional random walk is tuned to.
 count_size_target_acceptance <- 0.44
