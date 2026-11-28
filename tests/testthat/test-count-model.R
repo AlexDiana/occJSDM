@@ -59,3 +59,64 @@ test_that("a count simulation needs one positive size per species", {
   expect_error(simulateOccJSDMData(settings, list(), jsdm, "counts"),
                "rnb must give one positive size per species")
 })
+
+count_setup <- function(data, ...) {
+  old <- options(occJSDM.return_count_setup = TRUE)
+  on.exit(options(old))
+  suppressMessages(runOccJSDM(data, ...))
+}
+
+test_that("count rows are tied to their own site whatever their order", {
+  info <- data.frame(Site = c("b", "a", "b", "c", "a"), elev = c(20, 10, 20, 30, 10),
+                     days = c(1, 2, 3, 4, 5))
+  y <- matrix(c(5, 0, 7, 2, 1, 0, 0, 3, 9, 4), 5, 2, dimnames = list(NULL, c("s1", "s2")))
+  got <- count_setup(list(info = info, OTU = y), occCovariates = "elev",
+                     countModel = list(occupancy = FALSE, offset = "days"))
+  expect_identical(got$model, "counts")
+  expect_identical(as.character(got$siteNames), c("a", "b", "c"))
+  expect_identical(got$count$site_index, c(1L, 1L, 2L, 2L, 3L))
+  expect_equal(unname(got$count$y[, "s1"]), c(0, 1, 5, 7, 2))
+  expect_equal(got$count$log_effort, log(c(2, 5, 1, 3, 4)))
+  expect_identical(nrow(got$X_psi), 3L)
+  expect_identical(got$intercept_prior$type, "community")
+})
+
+test_that("count data without a Site column are one sample per site", {
+  y <- matrix(c(3, 0, 12, 1), 4, 1, dimnames = list(NULL, "s1"))
+  got <- count_setup(list(info = data.frame(elev = 1:4), OTU = y), occCovariates = "elev",
+                     countModel = list(occupancy = FALSE))
+  expect_identical(got$count$site_index, 1:4)
+  expect_equal(got$count$log_effort, rep(0, 4))
+  expect_null(got$intercept_prior$type)
+})
+
+test_that("a count model is fitted only when asked for", {
+  info <- data.frame(Site = 1:6, elev = 1:6)
+  counts <- matrix(c(3, 0, 12, 1, 0, 7), 6, 1, dimnames = list(NULL, "s1"))
+  expect_error(suppressMessages(runOccJSDM(list(info = info, OTU = counts))),
+               "fits counts only when asked")
+  zero_one <- matrix(c(1, 0, 1, 1, 0, 0), 6, 1, dimnames = list(NULL, "s1"))
+  expect_identical(suppressMessages(occJSDM:::inferDataModel(list(info = info, OTU = zero_one))), "binary")
+  expect_identical(count_setup(list(info = info, OTU = zero_one),
+                               countModel = list(occupancy = FALSE))$model, "counts")
+})
+
+test_that("count fits refuse what they cannot use", {
+  info <- data.frame(Site = 1:4, elev = 1:4)
+  y <- matrix(c(3, 0, 12, 1), 4, 1, dimnames = list(NULL, "s1"))
+  expect_error(count_setup(list(info = info, OTU = y), collCovariates = "elev",
+                           countModel = list(occupancy = FALSE)), "collCovariates are not used")
+  expect_error(count_setup(list(info = info, OTU = y + 0.5), countModel = list(occupancy = FALSE)),
+               "whole numbers of at least 0")
+})
+
+test_that("every count row is a sample and size_prior_sd needs countModel", {
+  info <- data.frame(Site = c(2, 1, 2, 1), Sample = c(1, 1, 1, 1))
+  y <- matrix(c(4, 1, 6, 0), 4, 1, dimnames = list(NULL, "s1"))
+  got <- count_setup(list(info = info, OTU = y), countModel = list(occupancy = FALSE))
+  expect_identical(got$count$site_index, c(1L, 1L, 2L, 2L))
+  expect_equal(unname(got$count$y[, "s1"]), c(1, 0, 4, 6))
+  expect_error(suppressMessages(runOccJSDM(list(info = data.frame(Site = 1:4), OTU = (y > 0) * 1),
+                                           listPriors = list(size_prior_sd = 1))),
+               "size_prior_sd requires countModel")
+})
