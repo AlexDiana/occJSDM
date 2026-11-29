@@ -1,11 +1,11 @@
 # Count model stage 2: recovery, mixing and cost of the plain count JSDM
 
-Run 28 November 2026, 20:14 to 20:39 GMT, by `dev/count-model/stage2-checks.R` (one process, `ncores` 1, R 4.6.1, Accelerate BLAS). A follow-up on the saved fits, `dev/count-model/stage2-size-rhat.R`, explains the size block's convergence warnings. Both scripts are in this folder; the logs were kept in the session scratchpad only.
+Run 28 November 2026, 20:14 to 20:39 GMT, by `dev/count-model/stage2-checks.R` (one process, `ncores` 1, R 4.6.1, Accelerate BLAS). A follow-up on the saved fits, `dev/count-model/stage2-size-rhat.R`, explains the size block's convergence warnings. A second follow-up, `dev/count-model/stage2-size-prior.R` (29 November 2026), refits the same data with a wider size prior; see the last section. All three scripts are in this folder; the logs were kept in the session scratchpad only.
 
 ## Summary
 
 - Intercepts and coefficients are recovered in every rarity band, and their chains converge.
-- The sizes of rare species are not recovered: this fails. Below 150 non-zero counts out of 250, the posterior of the log size sits on average 0.8 to 2.0 above the truth, with intervals 2 to 8 units wide on the log scale. Only the five commonest species have their size recovered.
+- The sizes of rare species are not recovered: this fails. Below 150 non-zero counts out of 250, the posterior of the log size sits on average 0.8 to 2.0 above the truth, with intervals 2 to 8 units wide on the log scale. The number of non-zero counts is a poor guide to which species fail, though: the follow-up at the end of this report shows that every species with a mean count of 0.5 or more (17 of 40, including 12 with fewer than 150 non-zero counts) has its size recovered, and that every failure is among the 23 species with mean counts below 0.5. A wider size prior removes part of the error for those species but does not recover their sizes.
 - `sigma_b0 = 1` costs nothing here. The default gives smaller errors than `sigma_b0 = 2` in the rarest band. The realised spread of the true intercepts was 1.63, not 2, so this is a weaker test than the plan asked for.
 - The package's own convergence check fails for the size: it warns, with R-hat above 1.1 for 21 of 40 species. The follow-up shows that the chains agree on the log scale (rank-normalised R-hat at most 1.02), and that the warning comes from computing the classic R-hat on raw size draws with an extremely heavy right tail. The latent-factor scale `sigmah` also fails its effective-sample-size check (ESS below 50) in both count fits; this was not investigated.
 - The zero check flags no species.
@@ -101,3 +101,31 @@ From `returnConvergenceDiagnostics()` (R-hat is the package's classic Gelman-Rub
 - Only two true sizes, 0.8 and 3. No spatial field, no missing counts, no community-level structure on the size.
 - The cost is for two chains run in sequence in one process on this laptop. Parallel chains and other machines are not timed.
 - Why `sigmah` mixes poorly in the count fits (ESS below 50) was not looked into.
+
+## Follow-up: how much of the size error comes from the prior
+
+- Run 29 November 2026, 09:53 to 10:04 GMT, by `dev/count-model/stage2-size-prior.R`. It rebuilds the same data (it checks that the counts are identical), refits the default count fit with the same seed and settings but `size_prior_sd = 1`, the stage 1 prior, instead of the default 0.5, and compares the two. AC power, Low Power Mode off, no other R process. The fit took 654 s, with a peak memory footprint of 805 MB.
+- The two priors on the size: with sd 0.5 the median is 8.8 (95% interval 0.80 to 4,070); with sd 1 it is 2.2 (0.20 to 1,020).
+- Mean count, as used here: a species' total count over the 250 sites, zeros included, divided by 250. Every site has one sample with effort 1, so it is the average count per sample. Bands: under 0.1 (7 species), 0.1 to 0.5 (16), 0.5 to 1.5 (7), 1.5 and over (10). No species falls between 0.42 and 0.77.
+
+### Which species fail
+
+- Every species with a mean count of 0.5 or more has its size recovered with the default prior: log-size mean error +0.08 (0.5 to 1.5) and +0.09 (1.5 and over), coverage 1.000 in both.
+- In the band with 50 to 149 non-zero counts, the 12 species with mean counts of 0.77 or more have posterior medians of 0.83 to 1.04 (true 0.8) and 2.2 to 4.1 (true 3). The 8 with mean counts of 0.30 to 0.42 carry the band's error: medians 5.0 (OTU_7, true 0.8), and 3.1, 4.0, 6.7, 10.5, 12.1, 24.5 and 34.5 (true 3).
+- Among species below a mean count of 0.5, those with a true size of 0.8 are recovered more often than those with a true size of 3 (for example OTU_9, OTU_15, OTU_19 and OTU_39, at mean counts of 0.21 to 0.42, have medians of 0.88 to 1.28), because stronger overdispersion is easier to detect at a given mean.
+- Spearman correlation of the absolute log-size error with mean count is -0.76, with the number of non-zero counts -0.69. Mean count sorts the species only slightly better.
+- A third index was tried, the excess variance over a Poisson as a share of the Poisson variance, from the true expected counts: the sum over sites of mu² / size, divided by the sum of mu. It needs the truth, so it exists only in simulations. Its correlation is -0.65, weaker than either, so it is not a sharper guide.
+
+### What the wider prior changes
+
+- Log-size mean error, sd 0.5 against sd 1, by mean count:
+  - Under 0.1: +1.79 against +0.27.
+  - 0.1 to 0.5: +1.37 against +0.92; coverage 0.81 against 0.94.
+  - 0.5 to 1.5: +0.08 against +0.01.
+  - 1.5 and over: +0.09 against +0.07.
+- Under a mean count of 0.1 the prior decides in both fits. The posterior medians move from near the sd 0.5 prior's median to near the sd 1 prior's (0.29 to 2.9 with sd 1), and the intervals stay wide (median width 8.0 units on the log scale with sd 0.5, 7.1 with sd 1). The smaller error comes from the sd 1 prior's median, 2.2, lying between the two true sizes, not from the data. On the scale of 1/size the error changes sign, from -0.53 (too little overdispersion) to +0.82 (too much).
+- Between 0.1 and 0.5 the wider prior removes about a third of the error and the rest stays. With sd 1 the species with a true size of 3 still sit +1.13 above the truth on the log scale, with medians of 24.7 (OTU_20), 18.1 (OTU_4), 7.6 (OTU_22) and 7.4 (OTU_24), far above the new prior's median. So the data themselves pull these species towards the Poisson. For true size 0.8 the error falls from +1.13 to +0.65; OTU_7 still misses (median 3.8).
+- Why the data pull these species towards the Poisson is not known. Two candidates: the latent-factor term absorbs the extra variation (with one sample per site both are site-by-species noise), or chance, in data that carry very little information about the size. Neither was tested.
+- Intercepts and coefficients do not change: intercept RMSE 0.223 against 0.215, coefficient RMSE 0.145 against 0.150.
+- Mixing with sd 1: the package warned "Convergence issue in 'log(size_output)'. Max R-hat \> 1.1", now on the log scale. The largest classic R-hat is 1.124, for OTU_28, a species whose size is recovered (median 3.27, true 3). The rank-normalised R-hat is at most 1.015 and the bulk ESS at least 195. So with two chains the classic statistic can still flag a size on the log scale. The `sigmah` ESS warning did not appear in this fit.
+- Neither fixed prior recovers the sizes of species with mean counts below 0.5. The wider prior only moves where they land.
