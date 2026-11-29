@@ -55,8 +55,10 @@ counts left out), \code{size_step} (the size move's step) and \code{size_accepta
 (its acceptance rate, species by chains). A count fit is always sorted by
 \code{Site}, with any number of rows per site, so per-site results follow
 \code{infos$siteNames}. It has no \code{psi_output}. Read the size draws with
-\code{returnPosteriorDraws(fit, "size")}, compare the zero counts with
-\code{\link[=returnZeroCheck]{returnZeroCheck()}}, and score the fit with \code{\link[=computeSiteWAIC]{computeSiteWAIC()}}, which
+\code{returnPosteriorDraws(fit, "size")}, summarise them with
+\code{\link[=returnSizeSummary]{returnSizeSummary()}}, which flags the species whose size is set mostly by
+its prior (a count fit says how many at the end of the run), compare the
+zero counts with \code{\link[=returnZeroCheck]{returnZeroCheck()}}, and score the fit with \code{\link[=computeSiteWAIC]{computeSiteWAIC()}}, which
 accepts non-spatial count fits. \code{\link[=returnCovariateEffect]{returnCovariateEffect()}},
 \code{\link[=plotCovariateEffect]{plotCovariateEffect()}} and \code{\link[=predictNewSites]{predictNewSites()}} give the expected count per
 unit of effort. The functions that return occupancy probabilities, such as
@@ -65,5 +67,5 @@ an error for a count fit.
 }
 \seealso{
 \code{\link[=runOccJSDM]{runOccJSDM()}}, \code{\link[=simulateOccJSDMData]{simulateOccJSDMData()}} (with \code{model = "counts"}),
-\code{\link[=returnZeroCheck]{returnZeroCheck()}}
+\code{\link[=returnZeroCheck]{returnZeroCheck()}}, \code{\link[=returnSizeSummary]{returnSizeSummary()}}
 }

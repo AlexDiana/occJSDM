@@ -37,6 +37,39 @@ test_that("the size diagnostics are on the log scale", {
   expect_equal(size_rows$mean[1], mean(log(size_out[1, , ])), tolerance = 1e-8)
 })
 
+test_that("returnSizeSummary summarises the sizes and flags prior-dominated ones", {
+  summary <- returnSizeSummary(count_fit_obj)
+  S <- count_fit_obj$infos$S
+  expect_named(summary, c("species", "median", "lower", "upper", "prior_share", "prior_dominated"))
+  expect_identical(nrow(summary), as.integer(S))
+  expect_identical(summary$species, as.character(count_fit_obj$infos$speciesNames))
+  size_out <- count_fit_obj$results_output$jsdm_output$size_output
+  log_first <- log(as.vector(size_out[1, , ]))
+  prior_width <- 2 * log(qnorm(0.9875) / qnorm(0.5125))
+  expect_equal(summary$prior_share[1],
+               unname(diff(quantile(log_first, c(0.025, 0.975)))) / prior_width, tolerance = 1e-10)
+  expect_equal(summary$median[1], median(as.vector(size_out[1, , ])), tolerance = 1e-10)
+  expect_true(all(summary$lower <= summary$median & summary$median <= summary$upper))
+  expect_identical(summary$prior_dominated, summary$prior_share > 0.5)
+  expect_identical(returnSizeSummary(count_fit_obj, threshold = 1e-6)$prior_dominated, rep(TRUE, S))
+  expect_error(returnSizeSummary(binary_fit_obj), "count fit")
+  expect_error(returnSizeSummary(count_fit_obj, threshold = 0), "threshold")
+})
+
+test_that("the prior share is near 1 for prior draws and small for tight draws", {
+  set.seed(4)
+  prior_draws <- 1 / (abs(rnorm(20000, 0, 0.5)))^2
+  tight_draws <- exp(rnorm(20000, log(2), 0.1))
+  size_output <- array(c(rbind(prior_draws, tight_draws)), c(2, 10000, 2))
+  share <- size_prior_share(size_output)
+  expect_equal(share[1], 1, tolerance = 0.05)
+  expect_lt(share[2], 0.1)
+  expect_message(n <- message_prior_dominated_sizes(size_output),
+                 "The size of 1 of 2 species is set mostly by its prior")
+  expect_identical(n, 1L)
+  expect_silent(message_prior_dominated_sizes(size_output[2, , , drop = FALSE]))
+})
+
 test_that("the replicate zeros are not reported as a parameter", {
   messages <- testthat::capture_messages(
     suppressWarnings(computeDiagnostics(count_fit_obj$results_output)))

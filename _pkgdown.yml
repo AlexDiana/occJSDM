@@ -20,6 +20,7 @@ reference:
   - returnConvergenceDiagnostics
   - returnPosteriorDraws
   - returnZeroCheck
+  - returnSizeSummary
   - plotTraceplot
   - extractWAIC
   - computeSiteWAIC

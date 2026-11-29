@@ -1484,6 +1484,8 @@ runOccJSDM <- function(data,
 
   # print diagnostics
   computeDiagnostics(results_output)
+  if (!is.null(results_output$jsdm_output$size_output))
+    message_prior_dominated_sizes(results_output$jsdm_output$size_output)
 
   infos <- list(
     "S" = S,

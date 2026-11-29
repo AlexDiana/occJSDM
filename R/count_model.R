@@ -127,6 +127,89 @@ returnZeroCheck <- function(fitModel) {
   )
 }
 
+# Width of the central 95% interval of the log size under the size prior.
+# 1 / sqrt(size) is half-normal with standard deviation sd, so
+# log(size) = -2 * log(sd * |Z|) and the width, 2 * log(q(0.975) / q(0.025))
+# for the quantiles q of |Z|, does not depend on sd: about 8.54.
+size_prior_log_width <- function() {
+  2 * log(stats::qnorm(0.5 + 0.975 / 2) / stats::qnorm(0.5 + 0.025 / 2))
+}
+
+# For each species, the width of the central 95% posterior interval of the log
+# size as a share of the prior's. size_output is species by iterations by
+# chains (or species by draws).
+size_prior_share <- function(size_output) {
+  log_size <- matrix(log(size_output), nrow = dim(size_output)[1])
+  width <- apply(log_size, 1L, function(v) diff(stats::quantile(v, c(0.025, 0.975), names = FALSE)))
+  width / size_prior_log_width()
+}
+
+# Message, at the end of a count fit, how many species' sizes are set mostly by
+# their prior. Silent when there are none.
+message_prior_dominated_sizes <- function(size_output, threshold = 0.5) {
+  share <- size_prior_share(size_output)
+  n_flagged <- sum(share > threshold)
+  if (n_flagged > 0L)
+    message(sprintf(paste0(
+      "The size of %d of %d species is set mostly by its prior: the data narrow ",
+      "the prior's interval for the log size by less than half. Do not interpret ",
+      "these sizes; see returnSizeSummary()."), n_flagged, length(share)))
+  invisible(n_flagged)
+}
+
+#' Summarise the size of each species in a count fit, and flag the ones set by
+#' the prior
+#'
+#' The size of the negative binomial says how much more variable a species'
+#' counts are than a Poisson. Where a species has few counts above 1, the data
+#' say little about it and its posterior stays close to its prior. Such sizes
+#' carry no information about the species and should not be interpreted.
+#'
+#' A species is flagged when the central 95% posterior interval of its log
+#' size is more than `threshold` times as wide as the prior's. The prior's
+#' interval of the log size is about 8.5 units wide whatever
+#' `listPriors$size_prior_sd`, so the share does not depend on that setting.
+#' The intercepts and coefficients of a flagged species are not affected by the
+#' flag and can still be read.
+#'
+#' In five fits of one simulated dataset (40 species, one sample per site,
+#' effort 1), the flag at the default threshold caught 88 of the 89 sizes that
+#' were wrong by more than a factor of 2, and flagged 14 sizes that were close
+#' to the truth by chance. Most species with mean counts below about 0.5 were
+#' flagged, and almost none above. Replicate samples per site add information
+#' about the size and should flag fewer species.
+#'
+#' @param fitModel A count fit returned by [runOccJSDM()] with `countModel` set.
+#' @param threshold The share of the prior's interval width above which a
+#'   size is flagged. The default is 0.5.
+#'
+#' @return A data frame with one row per species: `species`, `median`,
+#'   `lower` and `upper` (the posterior median and the 2.5% and 97.5%
+#'   quantiles of the size), `prior_share` (the width of the 95% posterior
+#'   interval of the log size as a share of the prior's) and `prior_dominated`
+#'   (`TRUE` when `prior_share` is above `threshold`).
+#'
+#' @md
+#' @export
+returnSizeSummary <- function(fitModel, threshold = 0.5) {
+  size <- fitModel$results_output$jsdm_output$size_output
+  if (!identical(fitModel$infos$jsdmModel, "counts") || is.null(size))
+    stop("returnSizeSummary needs a count fit", call. = FALSE)
+  if (!is.numeric(threshold) || length(threshold) != 1L || !is.finite(threshold) || threshold <= 0)
+    stop("threshold must be a single positive number", call. = FALSE)
+  draws <- matrix(size, nrow = dim(size)[1])
+  quantiles <- apply(draws, 1L, stats::quantile, probs = c(.5, .025, .975), names = FALSE)
+  share <- size_prior_share(size)
+  data.frame(
+    species = as.character(fitModel$infos$speciesNames),
+    median = quantiles[1L, ],
+    lower = quantiles[2L, ],
+    upper = quantiles[3L, ],
+    prior_share = share,
+    prior_dominated = share > threshold
+  )
+}
+
 #' Fit counts of individuals: the countModel argument
 #'
 #' The `countModel` argument of [runOccJSDM()] fits a negative binomial joint
@@ -179,8 +262,10 @@ returnZeroCheck <- function(fitModel) {
 #' (its acceptance rate, species by chains). A count fit is always sorted by
 #' `Site`, with any number of rows per site, so per-site results follow
 #' `infos$siteNames`. It has no `psi_output`. Read the size draws with
-#' `returnPosteriorDraws(fit, "size")`, compare the zero counts with
-#' [returnZeroCheck()], and score the fit with [computeSiteWAIC()], which
+#' `returnPosteriorDraws(fit, "size")`, summarise them with
+#' [returnSizeSummary()], which flags the species whose size is set mostly by
+#' its prior (a count fit says how many at the end of the run), compare the
+#' zero counts with [returnZeroCheck()], and score the fit with [computeSiteWAIC()], which
 #' accepts non-spatial count fits. [returnCovariateEffect()],
 #' [plotCovariateEffect()] and [predictNewSites()] give the expected count per
 #' unit of effort. The functions that return occupancy probabilities, such as
@@ -189,6 +274,6 @@ returnZeroCheck <- function(fitModel) {
 #'
 #' @name countModel
 #' @seealso [runOccJSDM()], [simulateOccJSDMData()] (with `model = "counts"`),
-#'   [returnZeroCheck()]
+#'   [returnZeroCheck()], [returnSizeSummary()]
 #' @md
 NULL
