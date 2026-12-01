@@ -461,6 +461,24 @@ axis_hold_note <- function(coef_prior, model, nburn) {
 }
 axis_hold_value <- function(coef_prior) 0.1 * coef_prior$sigma_emb_scale
 
+# The note runOccJSDM() prints for a grouped fit with occupancy covariates but
+# no embedding columns, or NULL. Such a fit gives sigma_b the half-Cauchy
+# prior, which has no floor, but axis_move_start() gives the sigma_b move only
+# to fits with embedding columns, so nothing helps a chain that drifts to
+# sigma_b near zero. Found by the review of 1 December 2026; whether the move
+# should run in these fits is undecided, so for now they are told.
+sigma_b_move_note <- function(coef_prior) {
+  if (!identical(coef_prior$type, "grouped") || length(coef_prior$is_emb) == 0L ||
+      any(coef_prior$is_emb))
+    return(NULL)
+  paste0("Grouped prior: this fit has no embedding columns, so the sampling step ",
+         "that keeps the measured-group scale (sigma_b) from sticking near zero ",
+         "does not run. A chain can then stay for thousands of iterations with ",
+         "sigma_b near zero and disagree with the others on the measured ",
+         "coefficients: check their R-hat, or leave out b_prior to use the fixed ",
+         "prior. See ?\"grouped-prior\".")
+}
+
 # The state of the three scale moves that a chain carries, or NULL when they
 # are off: they run only in a grouped fit with embedding columns of model type
 # "binary". Per embedding column: `step`, and `accepted`, the last sweep's
@@ -741,6 +759,13 @@ axis_move_record <- function(parts, columns) {
 #' The `occupancy`, `two_stage` and `continuous` model types do not have these
 #' steps yet. There the scales still mix slowly, and nothing guards against
 #' the leftovers taking the responses.
+#'
+#' A fit with `b_prior = "grouped"` and no `embeddingVars` has none of these
+#' steps either, whatever its model type, and [runOccJSDM()] prints a note.
+#' Its measured-group scale has the half-Cauchy prior, which has no floor, so
+#' a chain can stay for thousands of iterations with that scale near zero, as
+#' described above. Check the R-hat of the measured coefficients, or leave out
+#' `b_prior` to use the fixed prior.
 #'
 #' @section Checking convergence:
 #' The usual test, R-hat on every coefficient, misleads for these fits. Single
