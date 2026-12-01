@@ -185,9 +185,27 @@ coef_scales_start <- function(coef_prior, p) {
 # scale to about gt / sqrt(S + g_b + gt) in the first sweep, whatever
 # axis_scale is, and the chains take thousands of sweeps to come back.
 # Measured columns, and every column under the fixed prior, are returned
-# untouched. No random numbers are drawn.
+# untouched. With separate latent traits (coef_prior$lattrait_free) the start
+# is first rebuilt block by block: the measured latent traits by the measured
+# columns, and the embedding's latent traits by the embedding columns, each
+# hold ones on and above that block's own diagonal and zeros below it, and
+# every entry outside the two blocks is 0. No random numbers are drawn.
 coef_C_start <- function(coef_prior, C, lambda) {
   if (!identical(coef_prior$type, "grouped") || !any(coef_prior$is_emb)) return(C)
+  free <- coef_prior$lattrait_free
+  if (!is.null(free)) {
+    if (nrow(C) != nrow(free) || ncol(C) != ncol(free))
+      stop("the starting C does not match the latent traits of the two blocks")
+    C <- matrix(0, nrow(free), ncol(free))
+    blocks <- list(list(rows = seq_len(coef_prior$q_meas), cols = which(!coef_prior$is_emb)),
+                   list(rows = coef_prior$q_meas + seq_len(coef_prior$q_emb),
+                        cols = which(coef_prior$is_emb)))
+    for (b in blocks) {
+      Cb <- matrix(1, length(b$rows), length(b$cols))
+      Cb[lower.tri(Cb)] <- 0
+      C[b$rows, b$cols] <- Cb
+    }
+  }
   emb <- which(coef_prior$is_emb)
   C[, emb] <- C[, emb, drop = FALSE] *
     rep(coef_prior$c_base[emb] * lambda[emb], each = nrow(C))
@@ -249,10 +267,14 @@ sample_coef_scales <- function(R, G, C, coef_prior, sigma_b, sigma_emb, lambda,
       sigma_emb <- sample_scale_half_cauchy(ss_emb, S * length(emb), sigma_emb,
                                             coef_prior$sigma_emb_scale)
     }
+    # The entries of C that an embedding column's scale multiplies: every row
+    # of C with one shared set of latent traits, and only the embedding's own
+    # latent traits with separate ones, since the rest are fixed at zero.
+    n_c <- if (is.null(coef_prior$lattrait_free)) nrow(C) else coef_prior$q_emb
     for (k in emb) {
       ss_k <- sum(R[, k]^2) / sigma_emb^2 + sum(G[, k]^2) +
         sum(C[, k]^2) / coef_prior$c_base[k]^2
-      lambda[k] <- sample_scale_half_cauchy(ss_k, S + nrow(G) + nrow(C),
+      lambda[k] <- sample_scale_half_cauchy(ss_k, S + nrow(G) + n_c,
                                             lambda[k], coef_prior$axis_scale)
     }
   }

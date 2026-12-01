@@ -107,8 +107,13 @@ test_that("read_coef_prior resolves defaults", {
   expect_equal(got$axis_scale, 0.7 / 3)                         # 0.7 / number of embedding columns
   expect_equal(rcp(list(), list(embeddingVars = "e1"))$axis_scale, 0.7)
   expect_identical(rcp(list(axis_scale = 0.2), list(embeddingVars = paste0("e", 1:3)))$axis_scale, 0.2)
-  expect_equal(got$c_base, c(1, 1, rep(1 / sqrt(2), 3)))
-  expect_equal(rcp(list(b_prior = "grouped"), list(embeddingVars = "e1"), gt = 0L)$c_base,
+  # The embedding's own latent traits set c_base, 1 / sqrt(q_emb): here
+  # floor(sqrt(min(10, 3))) = 1 by default, or as listParams$n_lattrait_emb
+  # sets it. The single number gt is not used in a fit with embedding columns.
+  expect_equal(got$c_base, c(1, 1, rep(1, 3)))
+  expect_equal(rcp(list(), list(embeddingVars = paste0("e", 1:3), n_lattrait_emb = 2L))$c_base,
+               c(1, 1, rep(1 / sqrt(2), 3)))
+  expect_equal(rcp(list(b_prior = "grouped"), list(embeddingVars = "e1", n_lattrait_emb = 0L))$c_base,
                rep(1, 5))
   none <- rcp(list(b_prior = "grouped"))
   expect_false(any(none$is_emb)); expect_true(is.na(none$axis_scale))
@@ -317,12 +322,15 @@ test_that("the scale updates leave the half-Cauchy priors of the scales unchange
   Tr_b <- cbind(1, rnorm(S))
   cp <- occJSDM:::read_coef_prior(
     list(sigma_b_scale = 0.8, sigma_emb_scale = 1.3, axis_scale = 0.5),
-    list(embeddingVars = c("e1", "e2")), S, gt,
+    list(embeddingVars = c("e1", "e2"), n_lattrait_emb = 2L), S, gt,
     data.frame(column = c("m1", "e1", "e2"), variable = c("m1", "e1", "e2"), kind = "numeric"))
   expect_equal(cp$c_base, c(1, rep(1 / sqrt(2), 2)))   # not 1, so the C term's divisor matters
   start <- occJSDM:::coef_scales_start(cp, p)
+  # Separate latent traits: 1 for the measured column and 2 for the
+  # embedding, and C is zero where a column does not respond.
+  gt <- cp$q_meas + cp$q_emb
   sigma_b <- cp$sigma_b_scale; sigma_emb <- start$sigma_emb; lambda <- start$lambda
-  G <- matrix(rnorm(g_b * p), g_b, p); C <- matrix(rnorm(gt * p), gt, p)
+  G <- matrix(rnorm(g_b * p), g_b, p); C <- matrix(rnorm(gt * p), gt, p) * cp$lattrait_free
   A <- matrix(rnorm(S * gt), S, gt)
   keep <- matrix(NA_real_, N + burn, 5L,
                  dimnames = list(NULL, c("sigma_b", "sigma_emb", "lambda_e1", "lambda_e2", "lambda_m1")))
@@ -334,7 +342,8 @@ test_that("the scale updates leave the half-Cauchy priors of the scales unchange
       sc <- occJSDM:::sample_coef_scales(t(B) - centre, G, C, cp, sigma_b, sigma_emb, lambda)
       sigma_b <- sc$sigma_b; sigma_emb <- sc$sigma_emb; lambda <- sc$lambda
       sds <- occJSDM:::coef_prior_sds(cp, sigma_b, sigma_emb, lambda, g_b, p)
-      gc <- occJSDM:::sample_GC(B, Tr_b, A, sds$b, sds$g, sds$c); G <- gc$G; C <- gc$C
+      gc <- occJSDM:::sample_GC(B, Tr_b, A, sds$b, sds$g, sds$c,
+                                 free = cp$lattrait_free); G <- gc$G; C <- gc$C
       A <- occJSDM:::sample_A(B, C, Tr_b, G, sds$b)$A
       keep[i, ] <- c(sigma_b / cp$sigma_b_scale, sigma_emb / cp$sigma_emb_scale,
                      lambda[2:3] / cp$axis_scale, lambda[1])
