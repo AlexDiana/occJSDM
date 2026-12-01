@@ -637,9 +637,11 @@ axis_move_record <- function(parts, columns) {
 #'
 #' A species' coefficient on a covariate is a centre plus a leftover. The
 #' centre is the community average, plus the effects of species traits, plus
-#' the effects of latent traits through blends. A latent trait is an unmeasured
-#' species trait that the model estimates, and a blend is a weighted
-#' combination of the embedding columns that the latent traits respond to. The
+#' the effects of latent traits. A latent trait is an unmeasured species trait
+#' that the model estimates. The embedding's latent traits act through blends:
+#' a blend is a weighted combination of the embedding columns that those
+#' latent traits respond to. The measured covariates' latent traits act on the
+#' measured covariates alone. The
 #' leftover is what the centre does not explain. Its standard deviation is the
 #' measured-group scale for a measured covariate, and the embedding leftover
 #' scale times that column's axis scale for an embedding column. Each embedding
@@ -672,7 +674,12 @@ axis_move_record <- function(parts, columns) {
 #' `G_output` gains a leading row, the community-average response.
 #' `infos$coef_prior` records the prior and its settings, and
 #' `infos$covariate_group` labels each occupancy design column `"measured"` or
-#' `"embedding"`. In a `binary` fit with embedding columns, `infos$axis_move`
+#' `"embedding"`. In a fit with embedding columns `A_output` holds the
+#' measured covariates' latent traits first and then the embedding's, and
+#' `infos$lattrait_group` labels each of them `"measured"` or `"embedding"`.
+#' `C_output` has one row per latent trait, and holds exact zeros where a
+#' column does not respond to a latent trait: the measured latent traits on
+#' the embedding columns, and the embedding's on the measured columns. In a `binary` fit with embedding columns, `infos$axis_move`
 #' records the sampler's extra steps for the scales (see Sampling and chain
 #' length): their step sizes and acceptance rates, and how many burn-in
 #' iterations the embedding leftover scale was held for.

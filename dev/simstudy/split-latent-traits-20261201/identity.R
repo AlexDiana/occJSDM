@@ -1,7 +1,9 @@
 # Checks that fits without embedding columns draw exactly the random numbers
 # they drew before the measured covariates and the embedding were given latent
 # traits of their own. Fits five small simulated data sets with the package
-# loaded from --lib and saves B_output, A_output and C_output of each:
+# loaded from --lib and saves the whole of results_output$jsdm_output of each
+# (B, A, C, the spatial Bs, As, Cs, the scales, the factors, everything the
+# fit keeps of the coefficient block) and infos$covariate_group:
 #   1. fixed_binary: a binary fit under the fixed prior (spatial, with traits,
 #      as the tier-1 fixture),
 #   2. grouped_occupancy: a grouped fit of model type "occupancy" with
@@ -11,9 +13,13 @@
 #   4. grouped_no_embedding: a grouped binary fit with no embedding columns:
 #      b_prior = "grouped", no embeddingVars, all six columns of a fixture
 #      with 4 measured and 2 embedding columns as ordinary covariates,
-#   5. fixed_lattrait: fit 1 with n_lattrait = 2 set by hand.
+#   5. fixed_lattrait: fit 1 with n_lattrait = 2 set by hand,
+#   6. grouped_no_embedding_spatial: fit 4 with a spatial term (the
+#      coordinates Xs.1 and Xs.2, 8 support points), added after the
+#      whole-branch review so that the spatial latent traits of a grouped fit
+#      without embedding columns are compared too.
 # Run against a library built from 140cf85 (before the split) and one built
-# from this branch, 1, 4 and 5 must be identical and 2 and 3 must differ: they
+# from this branch, 1, 4, 5 and 6 must be identical and 2 and 3 must differ: they
 # are the fits with embedding columns, which now have the split.
 #
 # Usage: Rscript --vanilla identity.R --lib PATH --out FILE
@@ -101,16 +107,19 @@ fit_grouped <- function(sim) {
 
 # The grouped prior with no embedding columns: every occupancy column of the
 # fixture, the embedding's included, is an ordinary measured covariate.
-fit_grouped_no_embedding <- function(sim) {
+fit_grouped_no_embedding <- function(sim, spatial = FALSE) {
   dat <- sim$data_list
   suppressMessages(suppressWarnings(runOccJSDM(dat,
-    listParams = list(n_factors = 1L), listPriors = list(b_prior = "grouped"),
-    occCovariates = grouped_occ_covariates(dat), MCMCparams = MCMC)))
+    listParams = c(list(n_factors = 1L), if (spatial) list(n_supportpoints = 8L)),
+    listPriors = list(b_prior = "grouped"),
+    occCovariates = grouped_occ_covariates(dat),
+    spatCovariates = if (spatial) c("Xs.1", "Xs.2") else NULL, MCMCparams = MCMC)))
 }
 
 seeded <- function(sim, fit) {
   set.seed(11L); occJSDM:::setOccJSDMSeed(11L)
-  fit(sim)$results_output$jsdm_output[c("B_output", "A_output", "C_output")]
+  f <- fit(sim)
+  c(f$results_output$jsdm_output, list(covariate_group = f$infos$covariate_group))
 }
 
 res <- list(
@@ -120,6 +129,8 @@ res <- list(
   grouped_no_embedding = seeded(simulate_grouped_fixture(p_meas = 4L, p_emb = 2L),
                                 fit_grouped_no_embedding),
   fixed_lattrait = seeded(simulate_fixture(model = "binary"),
-                          function(sim) fit_fixture(sim, list(n_lattrait = 2L))))
+                          function(sim) fit_fixture(sim, list(n_lattrait = 2L))),
+  grouped_no_embedding_spatial = seeded(simulate_grouped_fixture(p_meas = 4L, p_emb = 2L),
+                                        function(sim) fit_grouped_no_embedding(sim, spatial = TRUE)))
 saveRDS(res, out)
 cat("saved", out, "\n")
