@@ -304,3 +304,78 @@ gt2 d4: measured R-hat max 1.100 (1 over 1.1) at 5,000 kept; 1.031 (0 over 1.1) 
 gt2 d5: low share by chain 0.014 0.022 0.019 0.025; longest low stay 36 28 32 49; long stays 0; median sigma_b 0.105 0.106 0.104 0.105
 gt2 d5: measured R-hat max 1.066 (0 over 1.1) at 5,000 kept; 1.011 (0 over 1.1) at all 20000; verdict ok; RMSE embedding 0.4173, measured 0.1983; coverage 0.941, width 0.738; median sigma_emb by chain 0.22 0.24 0.23 0.24; 110 minutes
 ```
+
+## More measured covariates, 28 November 2026
+
+On 28 November Alex Diana asked on PR 46 whether the tests above still had 5 measured covariates. They did: only the number of latent traits and the truth had changed. So his first suggestion (fewer latent traits) was tested and his second (more covariates) was not. The reading "does not support the suggestion" in the section on the small truth was too strong for that reason. With 6 measured design columns the best fit of rank 2 still carries 48% of the sum of squares of independent leftovers for 48 species (32% at 11 columns, 22% at 21), so a low state with 2 latent traits is what his account predicts for a block that small.
+
+What is run: `lattrait.R --truth small --lattrait 2 --ncov 10` and the same with `--ncov 20`, without the move (library built from a2a64a1, as for the arm with 5), on data seeds 1000 + k and fit seeds 2000 + k as before, 4 chains of 5,000 + 20,000, 5 workers. The labels are `small-p10-gt2` and `small-p20-gt2`. The simulator makes one covariate in five categorical with three levels, so 10 covariates are 12 design columns and 20 are 24 (5 are 6). The comparison is with arm `small-gt2` above (5 covariates: 17 long stays in data sets 2, 3 and 5, and 8.8% of kept sweeps low). The data sets differ between arms, because the number of covariates is part of the truth. The library predates the Polya-Gamma fix that `main` gained on 28 November, as do all the arms it is compared with.
+
+Reading rules, fixed on 28 November 2026 before the run:
+
+1. Low stays, defined as before (a kept sweep is low when `sigma_b` is under 0.02, and a stay is long at 500 sweeps or more). "Supports the suggestion" if the arm with 20 covariates has no long stay in any chain and the arm with 10 has long stays in no more than 3 data sets. "Does not support the suggestion" if the arm with 20 has long stays in 3 or more data sets, as many as the arm with 5. "Partly supports the suggestion" otherwise.
+2. Measured coefficients. A fit fails if any measured coefficient has an R-hat over 1.1 at the first 5,000 kept sweeps. The number of failing fits is given per arm with no reading, because the arms have 288, 576 and 1,152 measured coefficients and so are not alike. The share of coefficients over 1.1 is given beside it.
+
+Beside the rules, with no reading: the share of kept sweeps that are low, the chain medians of `sigma_b` (truth 0.1), the coverage of the measured coefficients' 95% intervals, and the package's own verdict. Recovery is not compared, because the arms have different truths.
+
+What was run, as it happened:
+
+- The two arms were launched at 13:18 GMT on 28 November, one after the other, 5 workers each, on AC power with Low Power Mode off throughout. The arm with 10 ran 13:18 to 16:00 GMT at 161 minutes per fit, and the arm with 20 ran 16:02 to 19:17 GMT at 194 minutes per fit. Another session ran a test suite on the laptop during part of the first arm, so its fit times should not be compared with other runs.
+- Before the launch the script was run end to end with 100 + 200 sweeps at 5, 10 and 20 covariates, and it saved its files each time. It was not edited after the launch (its checksum at the end begins fe51bee0, as at the start). The reading rules above were not changed.
+
+The readings:
+
+1. Low stays: **partly supports the suggestion**. The arm with 20 covariates has long stays in 1 data set of 5, which is neither none nor 3 or more. The arm with 10 has them in 1 data set, within its limit of 3. By arm (5, 10 and 20 covariates): data sets with a long stay 3, 1 and 1; long stays 17, 5 and 15; the longest 7,778, 1,298 and 8,582 sweeps.
+2. Measured coefficients: 3, 1 and 5 fits of 5 fail, by arm. Coefficients over 1.1 by data set: 0, 222, 0, 2, 4 of 288 with 5 covariates (0%, 77%, 0%, 0.7%, 1.4%); 37, 0, 0, 0, 0 of 576 with 10 (6.4% in data set 1); 640, 1, 3, 3, 23 of 1,152 with 20 (56%, 0.09%, 0.26%, 0.26%, 2.0%). At all 20,000 kept sweeps: 13 in data set 2 with 5 covariates, none with 10, and 272 in data set 1 with 20.
+
+Beside the rules:
+
+- The low state becomes all or nothing as the block grows. Share of kept sweeps under 0.02 by data set: 0.000, 0.303, 0.098, 0.010, 0.030 with 5 covariates (mean 0.088); 0.119, 0.000, 0.000, 0.003, 0.004 with 10 (mean 0.025); 0.473, 0.000, 0.000, 0.000, 0.000 with 20 (mean 0.095). With 20 covariates four data sets have not one low sweep in 80,000 each, and the fifth is low in nearly half of its sweeps.
+- So the mean share does not fall from 5 covariates to 20. What falls is the number of data sets affected (4 with any low sweep, then 3, then 1), and the one affected at 20 is the worst of the fifteen fits.
+- Chain medians of `sigma_b` (truth 0.1). With 10: 0.05 to 0.08, 0.14, 0.12, 0.10 to 0.11, 0.10. With 20: 0.02 to 0.04, then 0.10 to 0.11 in the other four.
+- Coverage of the measured coefficients' 95% intervals, by data set: 0.965, 0.875, 0.920, 0.951, 0.944 with 5; 0.950, 0.976, 0.969, 0.957, 0.931 with 10; 0.948, 0.957, 0.938, 0.962, 0.972 with 20.
+- The package's own verdict is "ok" in 4, 4 and 2 fits of 5, by arm. With 20, data sets 3 and 5 read "review" without one low sweep (3 and 23 coefficients over 1.1), so the low state is not the cause there.
+
+Data set 1 of the arm with 20, the one with long stays:
+
+- All four chains are affected. The share of low sweeps is 0.57, 0.29, 0.58, 0.46 by chain, and it rises through the run in chains 1 and 3 (by quarter of the kept sweeps: 0.20, 0.56, 0.68, 0.82 and 0.35, 0.17, 0.92, 0.90). The chains have not settled at 20,000 kept sweeps.
+- The fit is poor in other ways. The median of `sigma_emb` is 2.4 to 3.7 by chain, against 0.20 to 0.55 in the other four data sets of this arm and 0.15 to 0.72 in the arms with 5 and 10. The posterior means of the embedding coefficients correlate 0.30 with the truth, against 0.74 to 0.86 in the other four. The error of the embedding's contribution is the largest of the arm (0.570).
+- The measured coefficients are recovered as well as elsewhere (error 0.182, coverage 0.948).
+- Within a chain the logs of `sigma_b` and `sigma_emb` correlate 0.01, 0.38, 0.44 and -0.10, so the two do not move together in any simple way. Which came first is not known.
+
+What this does not show:
+
+- Whether the move shortens the stays in data set 1 with 20 covariates. It was not run there.
+- Why that data set's `sigma_emb` is about ten times the others', or whether its low `sigma_b` is the same thing as the low state in the arm with 5.
+- How often a block of 12 or 24 design columns is affected. One data set of five in each arm cannot tell a rate of a few percent from one near a half.
+- Anything about the same data with more covariates. The data sets differ between arms, so "data set 1" in two arms is not the same data.
+
+The summary with 10 covariates in full:
+
+```
+gt2 d1: low share by chain 0.106 0.012 0.109 0.249; longest low stay 1002 67 854 1298; long stays 5; median sigma_b 0.061 0.080 0.076 0.050
+gt2 d1: measured R-hat max 1.316 (37 over 1.1) at 5,000 kept; 1.072 (0 over 1.1) at all 20000; verdict review; RMSE embedding 0.3773, measured 0.1710; coverage 0.950, width 0.703; median sigma_emb by chain 0.27 0.25 0.25 0.26; 161 minutes
+gt2 d2: low share by chain 0.000 0.000 0.000 0.000; longest low stay 0 0 0 0; long stays 0; median sigma_b 0.142 0.138 0.142 0.141
+gt2 d2: measured R-hat max 1.036 (0 over 1.1) at 5,000 kept; 1.007 (0 over 1.1) at all 20000; verdict ok; RMSE embedding 0.4520, measured 0.1844; coverage 0.976, width 0.811; median sigma_emb by chain 0.24 0.25 0.24 0.25; 160 minutes
+gt2 d3: low share by chain 0.000 0.000 0.000 0.000; longest low stay 0 0 0 0; long stays 0; median sigma_b 0.124 0.124 0.124 0.123
+gt2 d3: measured R-hat max 1.081 (0 over 1.1) at 5,000 kept; 1.013 (0 over 1.1) at all 20000; verdict ok; RMSE embedding 0.3793, measured 0.1876; coverage 0.969, width 0.755; median sigma_emb by chain 0.50 0.48 0.52 0.50; 161 minutes
+gt2 d4: low share by chain 0.001 0.000 0.012 0.000; longest low stay 10 0 205 0; long stays 0; median sigma_b 0.104 0.109 0.103 0.108
+gt2 d4: measured R-hat max 1.091 (0 over 1.1) at 5,000 kept; 1.017 (0 over 1.1) at all 20000; verdict ok; RMSE embedding 0.4800, measured 0.1940; coverage 0.957, width 0.760; median sigma_emb by chain 0.30 0.31 0.30 0.28; 161 minutes
+gt2 d5: low share by chain 0.000 0.000 0.000 0.014; longest low stay 0 0 0 282; long stays 0; median sigma_b 0.098 0.102 0.104 0.102
+gt2 d5: measured R-hat max 1.087 (0 over 1.1) at 5,000 kept; 1.013 (0 over 1.1) at all 20000; verdict ok; RMSE embedding 0.4424, measured 0.2249; coverage 0.931, width 0.744; median sigma_emb by chain 0.39 0.38 0.40 0.43; 161 minutes
+```
+
+The summary with 20 covariates in full:
+
+```
+gt2 d1: low share by chain 0.565 0.285 0.584 0.459; longest low stay 2091 3353 8582 5948; long stays 15; median sigma_b 0.018 0.036 0.015 0.022
+gt2 d1: measured R-hat max 2.025 (640 over 1.1) at 5,000 kept; 1.601 (272 over 1.1) at all 20000; verdict review; RMSE embedding 0.5704, measured 0.1822; coverage 0.948, width 0.746; median sigma_emb by chain 3.66 3.19 2.37 3.08; 194 minutes
+gt2 d2: low share by chain 0.000 0.000 0.000 0.000; longest low stay 0 0 0 0; long stays 0; median sigma_b 0.106 0.107 0.101 0.106
+gt2 d2: measured R-hat max 1.112 (1 over 1.1) at 5,000 kept; 1.016 (0 over 1.1) at all 20000; verdict ok; RMSE embedding 0.4947, measured 0.2163; coverage 0.957, width 0.780; median sigma_emb by chain 0.24 0.22 0.22 0.20; 195 minutes
+gt2 d3: low share by chain 0.000 0.000 0.000 0.000; longest low stay 0 0 0 0; long stays 0; median sigma_b 0.103 0.103 0.105 0.108
+gt2 d3: measured R-hat max 1.125 (3 over 1.1) at 5,000 kept; 1.064 (0 over 1.1) at all 20000; verdict review; RMSE embedding 0.4641, measured 0.2203; coverage 0.938, width 0.804; median sigma_emb by chain 0.55 0.46 0.48 0.44; 194 minutes
+gt2 d4: low share by chain 0.000 0.000 0.000 0.000; longest low stay 0 0 0 0; long stays 0; median sigma_b 0.105 0.102 0.105 0.104
+gt2 d4: measured R-hat max 1.151 (3 over 1.1) at 5,000 kept; 1.020 (0 over 1.1) at all 20000; verdict ok; RMSE embedding 0.4653, measured 0.1928; coverage 0.962, width 0.758; median sigma_emb by chain 0.25 0.27 0.27 0.28; 194 minutes
+gt2 d5: low share by chain 0.000 0.000 0.000 0.000; longest low stay 0 0 0 0; long stays 0; median sigma_b 0.109 0.111 0.107 0.114
+gt2 d5: measured R-hat max 1.258 (23 over 1.1) at 5,000 kept; 1.025 (0 over 1.1) at all 20000; verdict review; RMSE embedding 0.5067, measured 0.1957; coverage 0.972, width 0.789; median sigma_emb by chain 0.38 0.40 0.42 0.41; 193 minutes
+```

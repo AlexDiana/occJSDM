@@ -268,6 +268,13 @@ settle on different blends.
 The \code{occupancy}, \code{two_stage} and \code{continuous} model types do not have these
 steps yet. There the scales still mix slowly, and nothing guards against
 the leftovers taking the responses.
+
+A fit with \code{b_prior = "grouped"} and no \code{embeddingVars} has none of these
+steps either, whatever its model type, and \code{\link[=runOccJSDM]{runOccJSDM()}} prints a note.
+Its measured-group scale has the half-Cauchy prior, which has no floor, so
+a chain can stay for thousands of iterations with that scale near zero, as
+described above. Check the R-hat of the measured coefficients, or leave out
+\code{b_prior} to use the fixed prior.
 }
 
 \section{Checking convergence}{

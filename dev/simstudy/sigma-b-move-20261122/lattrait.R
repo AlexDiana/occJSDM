@@ -11,10 +11,16 @@
 #
 # Usage:
 #   Rscript --vanilla lattrait.R --lib PATH --lattrait 2|4 --datasets 1:5 --workers 5
-#     [--truth default|small] [--move no|yes] [--commit SHA] [--nburn 5000] [--niter 20000]
-#     [--outdir DIR]
+#     [--truth default|small] [--move no|yes] [--ncov 5|10|20] [--commit SHA]
+#     [--nburn 5000] [--niter 20000] [--outdir DIR]
 # --nburn and --niter exist for the short check of the script only. --outdir is
 # for that check and for the run with the move, below.
+#
+# --ncov 10 or 20, added on 28 November 2026 for the test of Alex Diana's second
+# suggestion, more measured covariates (its reading rules are in RECORD.md). It
+# sets the number of measured covariates that are simulated and fitted; the
+# default, 5, is what every earlier run used. The label gains "p10-" or "p20-"
+# before "gt", so the files of the earlier runs are not overwritten.
 #
 # --move yes, added on 26 November 2026 for the run of the move on the small
 # truth (its reading rules are in RECORD.md). It says that the library given
@@ -81,7 +87,10 @@ gt_fit <- as.integer(arg("lattrait"))
 if (!gt_fit %in% c(2L, 4L)) stop("--lattrait must be 2 or 4")
 truth <- arg("truth", "default")
 if (!truth %in% c("default", "small")) stop("--truth must be default or small")
-label <- paste0(if (truth == "small") "small-" else "", "gt", gt_fit)
+ncov <- as.integer(arg("ncov", "5"))
+if (!ncov %in% c(5L, 10L, 20L)) stop("--ncov must be 5, 10 or 20")
+label <- paste0(if (truth == "small") "small-" else "",
+                if (ncov != 5L) paste0("p", ncov, "-") else "", "gt", gt_fit)
 move <- arg("move", "no")
 if (!move %in% c("no", "yes")) stop("--move must be no or yes")
 # "1:5" or "1,3,5"; parsed without evaluating code.
@@ -125,7 +134,7 @@ power_state <- function() {
 
 S <- 48L; n <- 256L
 datasettings <- list(n = n, S = S, g = 2L, M = rep(1L, n), P = 1L,
-                     K = rep(1L, n), ncov_psi = 5L, ncov_theta = 1L)
+                     K = rep(1L, n), ncov_psi = ncov, ncov_theta = 1L)
 jsdmParams <- list(gt = 4L, d = 2L, ds = 0, sigma_b = 0.1, sigma_bs = 0.5, sigma_ts = 0.5,
                    sigma_h = 1, sigma_s = 0.5, l_s = 0.3, tau = rep(1, S),
                    useSpatField = FALSE, embedding = list(n_emb = 64L))
@@ -194,8 +203,9 @@ fit_one <- function(k) {
   is_emb <- cp$is_emb
   if (!identical(colnames(fit$X_psi)[is_emb], emb))
     stop("the embedding columns of X_psi are not the simulated ones in order")
-  # The measured block is 6 design columns: 4 numeric covariates and the 2
-  # indicator columns of the categorical one. The true B has one row per design
+  # With 5 measured covariates the measured block is 6 design columns: 4
+  # numeric covariates and the 2 indicator columns of the categorical one. The
+  # number of design columns is saved as n_measured. The true B has one row per design
   # column. With the fit's own design matrix, eta - B0 - X B must be the two
   # residual factors alone, so of rank 2; this checks rows, scaling and coding.
   if (!identical(is_emb, is_emb_true)) stop("the fit's columns are not the truth's rows in order")
@@ -228,7 +238,7 @@ fit_one <- function(k) {
   conv <- tryCatch(returnGroupedConvergence(fit), error = function(e) conditionMessage(e))
 
   res <- list(
-    label = label, dataset = k, n_lattrait = gt_fit, truth = truth, move = move,
+    label = label, dataset = k, n_lattrait = gt_fit, truth = truth, move = move, ncov = ncov,
     true_sigma_b = tp$sigma_b, true_dims = c(A = NCOL(tp$A), C = NROW(tp$C)),
     sigma_b = matrix(jo$sigmab_output, niter, MCMCparams$nchain),
     sigma_emb = matrix(jo$sigmaemb_output, niter, MCMCparams$nchain),

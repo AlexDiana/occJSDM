@@ -238,3 +238,37 @@ test_that("the coefficient update runs the sigma_b move first and hands its stat
   expect_identical(seen_b[[5]]$step, seen_b[[4]]$step)
   expect_identical(seen_b[[6]]$step, seen_b[[4]]$step)
 })
+
+test_that("a grouped fit without embedding columns is told it has no sigma_b move", {
+  # The sigma_b move runs only where the scale moves run, a grouped binary fit
+  # with embedding columns. A grouped fit without them has the same
+  # half-Cauchy prior on sigma_b, with no floor, and no move.
+  no_emb <- list(type = "grouped", is_emb = c(FALSE, FALSE, FALSE))
+  note <- occJSDM:::sigma_b_move_note(no_emb)
+  expect_match(note, "no embedding columns", fixed = TRUE)
+  expect_match(note, "sigma_b", fixed = TRUE)
+  expect_match(note, "grouped-prior", fixed = TRUE)
+  # No note under the fixed prior, where sigma_b has its inverse-gamma floor,
+  # in a fit with embedding columns, or in a fit with no occupancy covariate.
+  expect_null(occJSDM:::sigma_b_move_note(list(type = "fixed")))
+  expect_null(occJSDM:::sigma_b_move_note(list(type = "grouped", is_emb = c(FALSE, TRUE))))
+  expect_null(occJSDM:::sigma_b_move_note(list(type = "grouped", is_emb = logical(0))))
+
+  # runOccJSDM() prints it once, before the chains run, and only for such a fit.
+  messages_of <- function(listPriors, listParams) {
+    dat <- simulate_grouped_fixture(p_meas = 2L, p_emb = 8L, S = 12L)$data_list
+    out <- character(0)
+    withCallingHandlers(
+      suppressWarnings(runOccJSDM(dat,
+        listParams = c(list(n_factors = 1L), listParams(dat)), listPriors = listPriors,
+        occCovariates = grouped_occ_covariates(dat), MCMCparams = FIXTURE_MCMC)),
+      message = function(m) { out <<- c(out, conditionMessage(m)); invokeRestart("muffleMessage") })
+    out
+  }
+  words <- "no embedding columns, so the sampling step"
+  grouped <- messages_of(list(b_prior = "grouped"), function(dat) list())
+  expect_identical(sum(grepl(words, grouped, fixed = TRUE)), 1L)
+  expect_lt(grep(words, grouped, fixed = TRUE), grep("Running MCMC", grouped, fixed = TRUE))
+  with_emb <- messages_of(list(), function(dat) list(embeddingVars = dat$embeddingVars))
+  expect_false(any(grepl(words, with_emb, fixed = TRUE)))
+})
