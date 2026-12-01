@@ -66,8 +66,11 @@ positive number.
 \code{0.7 / K}, where K is the number of embedding columns.
 }
 
-The number of blends is \code{listParams$n_lattrait}, the number of latent
-traits.
+The measured covariates and the embedding each have latent traits of their
+own, and a species' latent traits for one are not used by the other. Each
+block gets the whole part of the square root of the smaller of the number
+of species and the number of that block's columns. The embedding's latent
+traits are its blends.
 }
 
 \section{What the fit holds}{
@@ -338,8 +341,7 @@ dat <- sim$data_list
 measured <- c("X_psi.EnvCov.1", "X_psi.EnvCov.2")
 embedding <- dat$embeddingVars          # "X_emb.1" to "X_emb.8"
 fit <- runOccJSDM(dat,
-  listParams = list(n_factors = 1L, n_lattrait = 2L,
-                    embeddingVars = embedding),
+  listParams = list(n_factors = 1L, embeddingVars = embedding),
   occCovariates = c(measured, embedding), spatCovariates = NULL,
   MCMCparams = list(nchain = 2, nburn = 500, niter = 500, nthin = 1))
 returnCovariateScales(fit)

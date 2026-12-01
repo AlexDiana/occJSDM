@@ -300,15 +300,14 @@ create_waic_quantities <- function(n_obs){
 #'   data.frame of species traits (numeric and/or categorical), matched to
 #'   \code{colnames(data$OTU)} by row name.}
 #' }
-#' @param listParams (Optional) list of model-size hyperparameters:
+#' @param listParams (Optional) list of model-size hyperparameters. The
+#' number of latent traits is set by the package: the whole part of the square
+#' root of the smaller of the number of species and the number of occupancy
+#' design columns. A fit with an embedding sets it for each block, as the
+#' grouped-prior page says.
 #' \describe{
 #'   \item{n_factors}{Number of latent JSDM factors used for the residual
 #'   species covariance. Capped to the number of species if larger.}
-#'   \item{n_lattrait}{Number of latent trait factors (\code{gt}). Default
-#'   \code{floor(sqrt(min(S, ncov_psi)))}, where \code{S} is the number of
-#'   species and \code{ncov_psi} is the number of columns in the processed
-#'   occupancy-covariate design matrix. Set to \code{0} to disable latent
-#'   trait factors.}
 #'   \item{n_supportpoints}{Number of spatial support points used to
 #'   approximate the Gaussian process over site coordinates when
 #'   \code{spatCovariates} is non-empty. Defaults to
