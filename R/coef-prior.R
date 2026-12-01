@@ -55,11 +55,52 @@ read_coef_prior <- function(priors, params, S, gt, columns) {
     # scale (dev/simstudy/grouped-prior-checks-20261111).
     axis_scale <- read_scale("axis_scale", 0.7 / p_emb)
   }
+  # The latent traits. With no embedding columns there is one set, of gt, as
+  # before, and no pattern. With embedding columns the measured covariates and
+  # the embedding each have latent traits of their own: q_meas and q_emb, each
+  # floor(sqrt(min(S, p))) with p that block's number of design columns.
+  # listParams$n_lattrait sets q_meas and listParams$n_lattrait_emb sets q_emb;
+  # 0 turns that block's term off. lattrait_free has one row per latent trait
+  # (the q_meas measured ones first) and one column per design column, TRUE
+  # where the column responds to that latent trait. It follows is_emb, not the
+  # position of the columns.
+  q_meas <- as.integer(gt)
+  q_emb <- 0L
+  lattrait_free <- NULL
+  if (has_emb) {
+    lattrait_default <- function(p) as.integer(floor(sqrt(min(S, p))))
+    q_meas <- as.integer(get_param(params, "n_lattrait", lattrait_default(sum(!is_emb))))
+    q_emb <- as.integer(get_param(params, "n_lattrait_emb", lattrait_default(p_emb)))
+    p <- length(is_emb)
+    lattrait_free <- rbind(matrix(rep(!is_emb, each = q_meas), q_meas, p),
+                           matrix(rep(is_emb, each = q_emb), q_emb, p))
+  }
+  # The prior standard deviation of an embedding column's responses to its
+  # latent traits is 1 / sqrt(q_emb) times its covariate scale, so that the
+  # embedding's latent-trait part does not grow with the number of the
+  # embedding's own latent traits. The measured latent traits do not reach the
+  # embedding columns, so they are not counted.
   c_base <- rep(1, length(is_emb))
-  if (gt > 0) c_base[is_emb] <- 1 / sqrt(gt)
+  if (q_emb > 0) c_base[is_emb] <- 1 / sqrt(q_emb)
   list(type = "grouped", is_emb = is_emb, sigma_b_scale = sigma_b_scale,
        sigma_emb_scale = sigma_emb_scale, axis_scale = axis_scale,
-       c_base = c_base)
+       c_base = c_base, q_meas = q_meas, q_emb = q_emb,
+       lattrait_free = lattrait_free)
+}
+
+# The number of latent traits of each block: list(meas, emb). Under the fixed
+# prior, and in a grouped fit with no embedding columns, `meas` is the single
+# number of the fit, gt, and `emb` is 0.
+coef_lattrait_counts <- function(coef_prior, gt) {
+  if (!identical(coef_prior$type, "grouped")) return(list(meas = gt, emb = 0L))
+  list(meas = coef_prior$q_meas, emb = coef_prior$q_emb)
+}
+
+# "measured" or "embedding" for every latent trait of a fit with embedding
+# columns, in the order of the columns of A; NULL in any other fit.
+coef_prior_lattrait_groups <- function(coef_prior) {
+  if (is.null(coef_prior$lattrait_free)) return(NULL)
+  rep(c("measured", "embedding"), c(coef_prior$q_meas, coef_prior$q_emb))
 }
 
 # One row per column of the occupancy design matrix X: its name, the covariate
