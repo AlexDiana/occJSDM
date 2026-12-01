@@ -84,12 +84,14 @@ add_latent_sums <- function(total, part) {
 # which the body only assigns for the other models; plus Tr and N3, read
 # inside calls. A PSOCK worker enforces completeness: a missing field is an error.
 # g_b, Tr_b and coef_prior were added by hand with the occupancy coefficient
-# prior (R/coef-prior.R).
+# prior (R/coef-prior.R), and gt_s, the spatial side's number of latent
+# traits, with the separate latent traits of the measured covariates and the
+# embedding.
 chain_setup_fields <- function() c(
   "model", "jsdmModel", "threshold",
   "y", "y_NA", "z", "w", "M", "K", "P", "sumM", "sumP", "sumK", "maxP", "primerId_p",
   "idx_w_k", "idx_p_k", "idx_z_w", "list_idx",
-  "n", "N", "N3", "S", "d", "g", "g_b", "gt", "ps", "ncov_theta", "ncov_psi",
+  "n", "N", "N3", "S", "d", "g", "g_b", "gt", "gt_s", "ps", "ncov_theta", "ncov_psi",
   "X_theta", "X_psi", "Tr", "Tr_b",
   "list_Xs", "list_SoRSummaries",
   "list_data", "list_priors", "spatial_sd_prior", "coef_prior",
@@ -429,6 +431,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
   g <- setup$g
   g_b <- setup$g_b
   gt <- setup$gt
+  gt_s <- setup$gt_s
   ps <- setup$ps
   ncov_theta <- setup$ncov_theta
   ncov_psi <- setup$ncov_psi
@@ -484,8 +487,8 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         C_output_chain <- array(NA, dim = c(gt, ncov_psi, niter))
         Bs_output_chain <- array(NA, dim = c(ps, S, niter))
         Gs_output_chain <- array(NA, dim = c(g, ps, niter))
-        As_output_chain <- array(NA, dim = c(S, gt, niter))
-        Cs_output_chain <- array(NA, dim = c(gt, ps, niter))
+        As_output_chain <- array(NA, dim = c(S, gt_s, niter))
+        Cs_output_chain <- array(NA, dim = c(gt_s, ps, niter))
         U_output_chain <- array(NA, dim = c(n, d, niter))
         L_output_chain <- array(NA, dim = c(d, S, niter))
         sigmab_output_chain <- rep(NA, niter)
@@ -586,10 +589,10 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         C[lower.tri(C)] <- 0
         A <- matrix(0, S, gt)
         Gs <- matrix(0, g, ps)
-        Cs <- matrix(1, gt, ps)
+        Cs <- matrix(1, gt_s, ps)
         diag(Cs) <- 1
         Cs[lower.tri(Cs)] <- 0
-        As <- matrix(0, S, gt)
+        As <- matrix(0, S, gt_s)
         U <- matrix(0, n, d)
         sigma_b <- 1
         list_scales <- coef_scales_start(coef_prior, ncov_psi)

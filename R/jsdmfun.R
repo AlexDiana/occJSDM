@@ -1642,7 +1642,10 @@ update_jSDMcoef <- function(list_data,
   }
 
   # sample response to traits (observed and unobsered)
-  list_GC <- sample_GC(B, Tr_b, A, sds$b, sds$g, sds$c)
+  # With separate latent traits for the measured covariates and the
+  # embedding, each column is drawn on its own block's latent traits only.
+  list_GC <- sample_GC(B, Tr_b, A, sds$b, sds$g, sds$c,
+                       free = coef_prior$lattrait_free)
   G <- list_GC$G
   C <- list_GC$C
   Bt <- list_GC$Bt

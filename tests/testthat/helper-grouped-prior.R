@@ -52,6 +52,19 @@ grouped_occ_covariates <- function(dat) {
     dat$embeddingVars)
 }
 
+# A short grouped fit of a simulated fixture. Moved here from
+# test-grouped-prior-fits.R, unchanged, so that test-split-latent-traits.R can
+# use it too.
+# With an embedding, no b_prior is passed: naming embeddingVars must be enough.
+fit_grouped <- function(sim, priors = if (embedding) list() else list(b_prior = "grouped"), embedding = TRUE,
+                        params = list(), MCMCparams = FIXTURE_MCMC, spatCovariates = NULL) {
+  dat <- sim$data_list
+  occ <- grouped_occ_covariates(dat)
+  if (embedding) params$embeddingVars <- dat$embeddingVars
+  suppressMessages(suppressWarnings(runOccJSDM(dat, listParams = c(list(n_factors = 1L), params),
+    listPriors = priors, occCovariates = occ, spatCovariates = spatCovariates, MCMCparams = MCMCparams)))
+}
+
 # Inputs of the spatial range step for a simulated fixture. The spatial side
 # is built as test-spatial-range.R builds it for its own references (and as
 # runOccJSDM() does): the location covariates through create_covariates_matrix(),

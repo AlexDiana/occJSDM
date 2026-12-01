@@ -140,3 +140,70 @@ test_that("the axis scale move keeps the zeros of C and its ratio counts only th
     expect_equal(got[c("B", "G", "C", "lambda")], want[c("B", "G", "C", "lambda")], info = seed)
   }
 })
+
+test_that("a fit with an embedding has separate latent traits and exact zeros", {
+  sim <- simulate_grouped_fixture(p_meas = 4L, p_emb = 9L, S = 12L)
+  fit <- fit_grouped(sim)
+  jo <- fit$results_output$jsdm_output; cp <- fit$infos$coef_prior
+  expect_identical(c(cp$q_meas, cp$q_emb), c(2L, 3L))
+  expect_identical(dim(jo$A_output)[2], 5L)
+  expect_identical(fit$infos$lattrait_group, rep(c("measured", "embedding"), c(2L, 3L)))
+  forbidden <- !cp$lattrait_free
+  expect_true(all(apply(jo$C_output, c(3, 4), function(x) all(x[forbidden] == 0))))
+  expect_true(any(jo$C_output != 0))
+})
+
+test_that("the rotation by block keeps the product and the zeros", {
+  seed_both(2L)
+  free <- rbind(matrix(rep(c(TRUE, FALSE), c(3, 5)), 2L, 8L, byrow = TRUE),
+                matrix(rep(c(FALSE, TRUE), c(3, 5)), 2L, 8L, byrow = TRUE))
+  A <- array(rnorm(9 * 4 * 3 * 2), c(9L, 4L, 3L, 2L))
+  C <- array(rnorm(4 * 8 * 3 * 2), c(4L, 8L, 3L, 2L)) * rep(free, 6L)
+  out <- occJSDM:::reparam_lattrait_blocks(A, C, free)
+  for (ch in 1:2) for (it in 1:3) {
+    expect_equal(out$A_output[, , it, ch] %*% out$C_output[, , it, ch], A[, , it, ch] %*% C[, , it, ch])
+    expect_true(all(out$C_output[, , it, ch][!free] == 0))
+  }
+  expect_false(isTRUE(all.equal(out$C_output, C)))
+})
+
+test_that("a block can be turned off, and a spatial term takes the measured number", {
+  sim <- simulate_grouped_fixture(p_meas = 4L, p_emb = 9L, S = 12L)
+  for (params in list(list(n_lattrait = 0L), list(n_lattrait_emb = 0L),
+                      list(n_lattrait = 0L, n_lattrait_emb = 0L))) {
+    fit <- fit_grouped(sim, params = params)
+    want <- (if (is.null(params[["n_lattrait"]])) 2L else 0L) + (if (is.null(params[["n_lattrait_emb"]])) 3L else 0L)
+    expect_identical(dim(fit$results_output$jsdm_output$A_output)[2], want)
+    expect_true(all(is.finite(fit$results_output$jsdm_output$B_output)))
+  }
+  spatial <- fit_grouped(sim, params = list(n_supportpoints = FIXTURE_KNOTS),
+                         spatCovariates = fixture_spat_covariates())
+  jo <- spatial$results_output$jsdm_output
+  expect_identical(dim(jo$As_output)[2], 2L)
+  expect_identical(dim(jo$Cs_output)[1], 2L)
+  expect_identical(dim(jo$A_output)[2], 5L)
+  expect_true(all(is.finite(jo$B_output)) && all(is.finite(jo$Bs_output)))
+})
+
+test_that("a fit with no measured column has only the embedding's latent traits", {
+  sim <- simulate_grouped_fixture(p_meas = 4L, p_emb = 9L, S = 12L)
+  dat <- sim$data_list
+  fit <- suppressMessages(suppressWarnings(runOccJSDM(dat,
+    listParams = list(n_factors = 1L, embeddingVars = dat$embeddingVars),
+    occCovariates = dat$embeddingVars, MCMCparams = FIXTURE_MCMC)))
+  jo <- fit$results_output$jsdm_output; cp <- fit$infos$coef_prior
+  expect_identical(c(cp$q_meas, cp$q_emb), c(0L, 3L))
+  expect_identical(dim(jo$A_output)[2], 3L)
+  expect_true(all(is.finite(jo$B_output)))
+})
+
+test_that("returnEmbeddingBlends() counts the embedding's latent traits and reads an older fit", {
+  sim <- simulate_grouped_fixture(p_meas = 4L, p_emb = 9L, S = 12L)
+  fit <- fit_grouped(sim)
+  expect_identical(ncol(returnEmbeddingBlends(fit)$weights), 3L)
+  expect_error(returnEmbeddingBlends(fit, n_blends = 4L), "cannot exceed")
+  expect_error(returnEmbeddingBlends(fit_grouped(sim, params = list(n_lattrait_emb = 0L))),
+               "at least one latent trait for the embedding")
+  old <- fit; old$infos$coef_prior$q_emb <- NULL
+  expect_identical(ncol(returnEmbeddingBlends(old)$weights), 5L)
+})

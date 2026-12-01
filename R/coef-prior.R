@@ -96,6 +96,27 @@ coef_lattrait_counts <- function(coef_prior, gt) {
   list(meas = coef_prior$q_meas, emb = coef_prior$q_emb)
 }
 
+# The rotation of reparamFactorModel() applied to each block of latent traits
+# on its own: the columns of A_output and the rows and columns of C_output
+# that `free` gives to the measured covariates, then those it gives to the
+# embedding. A rotation within a block leaves A C of every draw unchanged and
+# keeps the zeros of C outside the block. A block with no latent trait is
+# skipped.
+reparam_lattrait_blocks <- function(A_output, C_output, free) {
+  # The latent traits of one block share one row of the pattern.
+  key <- apply(free, 1L, function(r) paste(as.integer(r), collapse = ""))
+  blocks <- split(seq_len(nrow(free)), factor(key, levels = unique(key)))
+  for (rows in blocks) {
+    cols <- which(free[rows[1L], ])
+    if (!length(cols)) next
+    out <- reparamFactorModel(A_output[, rows, , , drop = FALSE],
+                              C_output[rows, cols, , , drop = FALSE])
+    A_output[, rows, , ] <- out$U_output
+    C_output[rows, cols, , ] <- out$L_output
+  }
+  list(A_output = A_output, C_output = C_output)
+}
+
 # "measured" or "embedding" for every latent trait of a fit with embedding
 # columns, in the order of the columns of A; NULL in any other fit.
 coef_prior_lattrait_groups <- function(coef_prior) {
