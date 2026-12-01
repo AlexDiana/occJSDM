@@ -203,7 +203,15 @@ test_that("with one chain only the state is assessed", {
     expect_false(check_row(got, nm)$flagged, info = nm)
   }
   expect_match(check_row(got, "gradients")$meaning, "two chains", fixed = TRUE)
-  expect_identical(got$verdict, "ok")
+  # Nothing but the state could be checked, so the verdict says so rather
+  # than "ok" (changed after the review of 1 December 2026).
+  expect_identical(got$verdict, "not assessed")
+})
+
+test_that("one chain whose state is flagged is still marked review", {
+  got <- gc_of(1L, 2)
+  expect_true(check_row(got, "state")$flagged)
+  expect_identical(got$verdict, "review")
 })
 
 test_that("with no measured covariate the R-hat check covers the scales only", {

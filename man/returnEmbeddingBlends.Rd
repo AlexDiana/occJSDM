@@ -47,6 +47,12 @@ blends describes the same fit. They must not be interpreted one by one.
 Read them together, as a summary of the subspace the species responses
 to the embedding occupy.
 
+Blends of similar strength can swap places or turn between draws, and the
+average then mixes them: their weights and site scores come out smaller
+than in any one draw. \code{\link[=returnEmbeddingGradients]{returnEmbeddingGradients()}} does not have this
+problem, because it decomposes the posterior mean of the whole response
+once instead of averaging decompositions.
+
 This function works from the shared part of the responses only.
 \code{\link[=returnEmbeddingGradients]{returnEmbeddingGradients()}} works from the whole response, and is the one
 to use for interpretation.
