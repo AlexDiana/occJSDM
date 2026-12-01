@@ -250,26 +250,32 @@ test_that("blends are sign-fixed and reproduce the low-rank part", {
   expect_error(returnEmbeddingBlends(fit, n_blends = 99L), "n_blends cannot exceed the number of latent traits")
 })
 
-test_that("the embedding share lies between 0 and 1", {
+test_that("the embedding share is not negative", {
+  # Not bounded by 1 since the review of 1 December 2026: the share is of the
+  # whole contribution's variance, which the two blocks can partly cancel.
   sh <- returnEmbeddingShare(grouped_fit())
   expect_identical(nrow(sh), 12L)
-  expect_true(all(sh$mean >= 0 & sh$mean <= 1))
+  expect_true(all(sh$mean >= 0 & sh$lower >= 0))
 })
 
-test_that("the embedding share is v_e / (v_e + v_m) from the stored coefficients", {
+test_that("the embedding share is v_e over the whole contribution's variance", {
   # By hand for two species: for every draw, the variance across sites of the
-  # embedding columns times their coefficients, over that plus the same for
-  # the measured columns.
+  # embedding columns times their coefficients, over the variance of all the
+  # columns times theirs; and the overlap, the part of that variance that is
+  # neither block's own.
   fit <- grouped_fit(); sh <- returnEmbeddingShare(fit)
   B <- fit$results_output$jsdm_output$B_output; X <- fit$X_psi
   e <- fit$infos$coef_prior$is_emb
   expect_identical(c(sum(e), sum(!e)), c(8L, 2L))
   for (s in c(1L, 7L)) {
-    share <- apply(matrix(B[, s, , ], nrow = nrow(B)), 2, function(b) {
+    parts <- apply(matrix(B[, s, , ], nrow = nrow(B)), 2, function(b) {
       v_e <- stats::var(as.vector(X[, e, drop = FALSE] %*% b[e]))
       v_m <- stats::var(as.vector(X[, !e, drop = FALSE] %*% b[!e]))
-      v_e / (v_e + v_m)
+      v_t <- stats::var(as.vector(X %*% b))
+      c(v_e / v_t, (v_t - v_e - v_m) / v_t)
     })
+    share <- parts[1, ]
+    expect_equal(sh$overlap[s], stats::median(parts[2, ]), info = paste("species", s))
     expect_identical(length(share), as.integer(prod(dim(B)[3:4])))
     expect_equal(sh$mean[s], mean(share), info = paste("species", s))
     expect_equal(sh$median[s], stats::median(share), info = paste("species", s))
@@ -513,4 +519,26 @@ test_that("the help page's recipe compares the gradients with the hidden environ
   expect_identical(out$sites$n_used, nrow(fit$X_psi))
   expect_true(all(is.finite(out$gradients_from_covariates$overall$explained)))
   expect_identical(out$gradients_from_covariates$by_covariate$covariate, paste0("V", seq_len(dim(scores)[3])))
+})
+
+test_that("the embedding share counts the overlap of correlated blocks", {
+  # A measured column and an embedding column that are nearly the same, with
+  # opposite coefficients: the two contributions almost cancel, so the
+  # embedding's variance is many times the whole contribution's. The share
+  # v_e / (v_e + v_m) would say 0.5.
+  set.seed(3)
+  n <- 50L; S <- 2L; draws <- 4L
+  x <- as.numeric(scale(rnorm(n)))
+  X <- cbind(meas = x, emb = x + 0.1 * rnorm(n))
+  B <- array(rep(c(1, -1), S * draws), c(2L, S, draws, 1L))
+  fit <- list(X_psi = X,
+              results_output = list(jsdm_output = list(B_output = B)),
+              infos = list(coef_prior = list(type = "grouped", is_emb = c(FALSE, TRUE)),
+                           speciesNames = c("a", "b")))
+  sh <- returnEmbeddingShare(fit)
+  v_e <- stats::var(X[, 2]); v_t <- stats::var(X[, 1] - X[, 2])
+  expect_equal(sh$median, rep(v_e / v_t, S))
+  expect_gt(sh$median[1], 10)
+  expect_equal(sh$overlap, rep((v_t - v_e - stats::var(X[, 1])) / v_t, S))
+  expect_lt(sh$overlap[1], -10)
 })

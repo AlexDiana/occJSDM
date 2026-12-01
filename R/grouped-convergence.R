@@ -304,7 +304,9 @@ grouped_convergence <- function(B_output, sigmab_output, sigmaemb_output,
                "part of the verdict")),
     stringsAsFactors = FALSE)
 
-  list(verdict = if (any(checks$flagged)) "review" else "ok",
+  # With one chain only the state can be checked, so a fit with nothing
+  # flagged is "not assessed" rather than "ok" (review of 1 December 2026).
+  list(verdict = if (any(checks$flagged)) "review" else if (nchain < 2L) "not assessed" else "ok",
        checks = checks, chains = chains, effect = effect)
 }
 
@@ -469,7 +471,9 @@ print_grouped_convergence <- function(x) {
 #'   `embeddingVars`. Any model type.
 #'
 #' @return A list with four elements.
-#' * `verdict`: `"ok"`, or `"review"` when any check is flagged.
+#' * `verdict`: `"ok"`, or `"review"` when any check is flagged. A fit with
+#'   one chain, in which only the state can be checked, is `"not assessed"`
+#'   unless the state is flagged.
 #' * `checks`: a data frame with one row per check (seven) and columns `check`,
 #'   `value`, `limit`, `flagged` and `meaning`, a sentence on what the value
 #'   says about the fit.

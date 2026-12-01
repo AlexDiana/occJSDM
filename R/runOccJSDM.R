@@ -1244,6 +1244,9 @@ runOccJSDM <- function(data,
   # the number of workers.
   hold_note <- axis_hold_note(coef_prior, model, nburn)
   if (!is.null(hold_note)) message(hold_note)
+  # So is a grouped fit without embedding columns, which has no sigma_b move.
+  sigma_b_note <- sigma_b_move_note(coef_prior)
+  if (!is.null(sigma_b_note)) message(sigma_b_note)
 
   # run MCMC
   message("Running MCMC")

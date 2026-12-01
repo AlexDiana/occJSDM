@@ -14,18 +14,28 @@ prior and `embeddingVars`}
 }
 \value{
 A data frame with one row per species and columns `species`,
-`mean`, `lower`, `median` and `upper`.
+`mean`, `lower`, `median` and `upper` (of the share), and `overlap`, the
+posterior median of the covariance part.
 }
 \description{
 Share of the covariate signal that comes from the embedding columns.
 }
 \details{
-For each species and posterior draw this is `v_e / (v_e + v_m)`, where
-`v_e` is the variance across sites of the embedding columns times their
-coefficients and `v_m` the same for the measured columns. It is computed
-from the stored coefficients and the design matrix, so nothing extra is
-kept in the fit. It is a share of the variance of the covariates'
-contribution to the linear predictor, not of the whole predictor.
+For each species and posterior draw this is `v_e / v_t`, where `v_e` is
+the variance across sites of the embedding columns times their
+coefficients and `v_t` the variance of all the occupancy covariates times
+theirs. It is computed from the stored coefficients and the design matrix,
+so nothing extra is kept in the fit. It is a share of the variance of the
+covariates' contribution to the linear predictor, not of the whole
+predictor.
+
+When the measured covariates are correlated with the embedding, as a
+management covariate often is, `v_t` is not the sum of the two blocks'
+variances: it also holds twice their covariance. Where the two blocks'
+contributions partly cancel, the share is over 1. `overlap` is that
+covariance as a share of `v_t`: about 0 when the blocks are unrelated,
+negative when their contributions cancel and positive when they reinforce
+each other.
 }
 \seealso{
 \link[=grouped-prior]{grouped-prior} for the prior that these fits use.

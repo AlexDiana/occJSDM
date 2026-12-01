@@ -337,6 +337,12 @@ returnCommunityResponse <- function(fitModel, confidence = .95){
 #' Read them together, as a summary of the subspace the species responses
 #' to the embedding occupy.
 #'
+#' Blends of similar strength can swap places or turn between draws, and the
+#' average then mixes them: their weights and site scores come out smaller
+#' than in any one draw. [returnEmbeddingGradients()] does not have this
+#' problem, because it decomposes the posterior mean of the whole response
+#' once instead of averaging decompositions.
+#'
 #' This function works from the shared part of the responses only.
 #' [returnEmbeddingGradients()] works from the whole response, and is the one
 #' to use for interpretation.
@@ -438,19 +444,29 @@ returnEmbeddingBlends <- function(fitModel, n_blends = NULL){
 #' Share of the covariate signal that comes from the embedding columns.
 #'
 #' @details
-#' For each species and posterior draw this is `v_e / (v_e + v_m)`, where
-#' `v_e` is the variance across sites of the embedding columns times their
-#' coefficients and `v_m` the same for the measured columns. It is computed
-#' from the stored coefficients and the design matrix, so nothing extra is
-#' kept in the fit. It is a share of the variance of the covariates'
-#' contribution to the linear predictor, not of the whole predictor.
+#' For each species and posterior draw this is `v_e / v_t`, where `v_e` is
+#' the variance across sites of the embedding columns times their
+#' coefficients and `v_t` the variance of all the occupancy covariates times
+#' theirs. It is computed from the stored coefficients and the design matrix,
+#' so nothing extra is kept in the fit. It is a share of the variance of the
+#' covariates' contribution to the linear predictor, not of the whole
+#' predictor.
+#'
+#' When the measured covariates are correlated with the embedding, as a
+#' management covariate often is, `v_t` is not the sum of the two blocks'
+#' variances: it also holds twice their covariance. Where the two blocks'
+#' contributions partly cancel, the share is over 1. `overlap` is that
+#' covariance as a share of `v_t`: about 0 when the blocks are unrelated,
+#' negative when their contributions cancel and positive when they reinforce
+#' each other.
 #'
 #' @param fitModel Output from the function runOccJSDM, made with the grouped
 #' prior and `embeddingVars`
 #' @param confidence Confidence level of the quantiles
 #'
 #' @return A data frame with one row per species and columns `species`,
-#' `mean`, `lower`, `median` and `upper`.
+#' `mean`, `lower`, `median` and `upper` (of the share), and `overlap`, the
+#' posterior median of the covariance part.
 #'
 #' @seealso \link[=grouped-prior]{grouped-prior} for the prior that these fits use.
 #'
@@ -474,10 +490,16 @@ returnEmbeddingShare <- function(fitModel, confidence = .95){
   }
   v_e <- quad(Ce, is_emb)
   v_m <- if (is.null(Cm)) 0 else quad(Cm, !is_emb)
-  share <- v_e / (v_e + v_m)
+  # The variance of the whole contribution, which holds the covariance of the
+  # two blocks as well. Until the review of 1 December 2026 the denominator was
+  # v_e + v_m, which leaves that covariance out.
+  v_t <- quad(stats::cov(X), rep(TRUE, p))
+  share <- v_e / v_t
+  overlap <- (v_t - v_e - v_m) / v_t
 
   summ <- t(apply(share, 1, quantile_summary, confidence = confidence))
   data.frame(species = fitModel$infos$speciesNames, as.data.frame(summ),
+             overlap = apply(overlap, 1, stats::median, na.rm = TRUE),
              stringsAsFactors = FALSE, row.names = NULL)
 }
 

@@ -13,7 +13,9 @@ returnGroupedConvergence(fitModel)
 \value{
 A list with four elements.
 \itemize{
-\item \code{verdict}: \code{"ok"}, or \code{"review"} when any check is flagged.
+\item \code{verdict}: \code{"ok"}, or \code{"review"} when any check is flagged. A fit with
+one chain, in which only the state can be checked, is \code{"not assessed"}
+unless the state is flagged.
 \item \code{checks}: a data frame with one row per check (seven) and columns \code{check},
 \code{value}, \code{limit}, \code{flagged} and \code{meaning}, a sentence on what the value
 says about the fit.
