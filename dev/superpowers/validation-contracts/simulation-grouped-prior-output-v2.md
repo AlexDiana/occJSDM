@@ -1,6 +1,6 @@
 # Simulation study of the grouped covariate prior: output contract, version 2
 
-Status: written by occJSDM (Claude, for Doug) on 21 November 2026. Not issued. It comes into force with the design contract it pairs with, `simulation-grouped-prior-design-v2.md`, when Doug says so.
+Status: written by occJSDM (Claude, for Doug) on 21 November 2026. Issued by Doug on 1 December 2026, with the design contract it pairs with, `simulation-grouped-prior-design-v2.md`, and in force from then.
 
 This is what the dataset section hands back to occJSDM. The real-data output contract's rules about location, the run record and what must not appear apply here too. Against version 1 it adds the tables and fields that the new convergence rule and the two new criteria need. One thing that version 1 asked for changes: the measured-only AUC is no longer found by a pre-study, and is computed in the run itself. One table that was optional is now required (`replicates`).
 

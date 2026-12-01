@@ -1,5 +1,7 @@
 # Simulation study of the grouped covariate prior: output contract, version 1
 
+Superseded for new fits by version 2 (`simulation-grouped-prior-design-v2.md` and `simulation-grouped-prior-output-v2.md`), which Doug issued on 1 December 2026. Version 1's verdict on the fits made under it stands, and its convergence rule is still computed for every fit made under version 2 and reported first.
+
 Pairs with `simulation-grouped-prior-design-v1.md`. This is what the dataset section hands back to occJSDM. The real-data output contract's rules about location, the run record and what must not appear apply here too.
 
 ## Where it lives

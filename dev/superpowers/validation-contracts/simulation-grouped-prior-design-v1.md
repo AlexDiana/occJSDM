@@ -1,5 +1,7 @@
 # Simulation study of the grouped covariate prior: design contract, version 1
 
+Superseded for new fits by version 2 (`simulation-grouped-prior-design-v2.md` and `simulation-grouped-prior-output-v2.md`), which Doug issued on 1 December 2026. Version 1's verdict on the fits made under it stands, and its convergence rule is still computed for every fit made under version 2 and reported first.
+
 Issued by occJSDM on 17 November 2026, on draft PR 41 (grouped covariate prior, package 0.3.2). This is the package spec's Validation section (`dev/superpowers/specs/2026-11-11-grouped-covariate-prior-design.md`) turned into a directive, adapted to run on a dataset that has real sites, real measured covariates and a real embedding, with species simulated on top. Version 1 runs on AlphaEco only. It is to be run before the real-data check (`real-data-grouped-prior-design-v1.md`), because a known truth is the only way to show that the prior recovers a signal.
 
 ## Purpose
