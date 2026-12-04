@@ -3,19 +3,28 @@
 # judging. Binary fits get the stage 1 reading, occupancy and two-stage fits
 # the stage 2 verdict (rules.R).
 #
-# Usage: Rscript --vanilla summarise.R --dir DIR --stage 1|2
+# Usage: Rscript --vanilla summarise.R --dir DIR --stage 1|2 [--reps A:B]
+# --reps is the set of replicates judged, 1:50 by default (the study). A
+# replicate of the set missing from an arm counts as an errored fit there; a
+# record outside the set stops the summary before anything is judged.
 # Writes the printout to DIR/summary-stage<N>.txt and one row per fit to
 # DIR/per-fit-stage<N>.csv.
 
 args <- commandArgs(trailingOnly = TRUE)
-arg <- function(name) {
+arg <- function(name, default) {
   i <- match(paste0("--", name), args)
-  if (is.na(i)) stop("missing --", name)
+  if (is.na(i)) {
+    if (missing(default)) stop("missing --", name)
+    return(default)
+  }
   args[i + 1L]
 }
 dir <- normalizePath(arg("dir"), mustWork = TRUE)
 stage <- as.integer(arg("stage"))
 if (!stage %in% 1:2) stop("--stage must be 1 or 2")
+reps <- as.integer(strsplit(arg("reps", "1:50"), ":")[[1]])
+if (length(reps) != 2L || anyNA(reps) || reps[1] > reps[2]) stop("--reps must be A:B")
+reps <- seq(reps[1], reps[2])
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 source(file.path(dirname(normalizePath(script)), "rules.R"))
 
@@ -37,6 +46,11 @@ arm_of <- vapply(recs, `[[`, "", "arm")
 rep_of <- vapply(recs, function(r) as.integer(r$replicate), integer(1))
 models <- intersect(c("binary", "occupancy", "two_stage"), unique(model_of))
 if (length(setdiff(unique(model_of), models))) stop("unknown model type in ", dir)
+
+outside <- files[!rep_of %in% reps]
+if (length(outside))
+  stop("records outside the replicates judged (", min(reps), " to ", max(reps), "): ",
+       paste(outside, collapse = ", "), "; give --reps to judge another set")
 
 for (mod in models) {
   rs <- recs[model_of == mod]
@@ -70,6 +84,7 @@ ok <- function(rs) Filter(bcm_ok, rs)
 
 say("Community-mean test, stage %d summary", stage)
 say("records:  %s", dir)
+say("judged:   replicates %d to %d (%d)", min(reps), max(reps), length(reps))
 say("written:  %s", format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"))
 
 verdicts <- list()
@@ -77,7 +92,7 @@ for (mod in models) {
   rs <- recs[model_of == mod]
   mean_arm <- Filter(function(r) r$arm == "mean", rs)
   plain_arm <- Filter(function(r) r$arm == "plain", rs)
-  v <- bcm_verdict(mod, mean_arm, plain_arm)
+  v <- bcm_verdict(mod, mean_arm, plain_arm, reps)
   verdicts[[mod]] <- v
   p <- v$parts
   mc <- rs[[1]]$mcmc
@@ -115,7 +130,7 @@ for (mod in models) {
 
   say()
   say("Reported, not judged:")
-  pm <- bcm_mixing(plain_arm, mean_arm)
+  pm <- bcm_mixing(plain_arm, mean_arm, reps)
   say("  plain arm mixing: %d of %d fits with both R-hats under %s", pm$count, pm$replicates, BCM_RHAT_MAX)
   for (part in c("gain", "zero")) {
     a <- p[[part]]

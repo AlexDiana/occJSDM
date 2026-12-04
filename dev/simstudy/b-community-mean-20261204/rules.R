@@ -2,7 +2,10 @@
 #
 # Every function takes two lists of records of one model type, `mean` (the
 # arm with b_mean = "community") and `plain` (the default prior), and returns
-# a list with its numbers and `pass`. The spec is
+# a list with its numbers and `pass`. Each also takes `reps`, the replicate
+# numbers judged (1 to 50 in the study): a replicate of the set missing from
+# an arm counts as an errored fit there, and a record outside the set is an
+# error. The spec is
 # dev/superpowers/specs/2026-12-04-b-community-mean-test-design.md, sections
 # "The pass rule" and "The verdict"; the thresholds below are fixed there.
 #
@@ -28,22 +31,27 @@ bcm_by_replicate <- function(recs) {
   stats::setNames(recs, as.character(reps))
 }
 
-# The replicates judged: those present in either arm.
-bcm_replicates <- function(mean, plain) {
-  reps <- c(vapply(mean, function(r) as.integer(r$replicate), integer(1)),
+BCM_REPS <- 1:50             # the replicates judged in the study
+
+# Stops if any record lies outside the replicates judged.
+bcm_check_reps <- function(mean, plain, reps) {
+  have <- c(vapply(mean, function(r) as.integer(r$replicate), integer(1)),
             vapply(plain, function(r) as.integer(r$replicate), integer(1)))
-  sort(unique(reps))
+  out <- sort(unique(have[!have %in% reps]))
+  if (length(out))
+    stop("records outside the replicates judged: ", paste(out, collapse = ", "))
+  invisible(NULL)
 }
 
 # A record that exists and has no error. A missing record is NULL.
 bcm_ok <- function(rec) !is.null(rec) && is.null(rec$error)
 
 # Pairs of records, one per replicate judged, with NULL where an arm lacks it.
-bcm_pairs <- function(mean, plain) {
+bcm_pairs <- function(mean, plain, reps) {
+  bcm_check_reps(mean, plain, reps)
   m <- bcm_by_replicate(mean)
   p <- bcm_by_replicate(plain)
-  reps <- bcm_replicates(mean, plain)
-  lapply(reps, function(r) {
+  lapply(as.integer(reps), function(r) {
     key <- as.character(r)
     list(replicate = r, mean = m[[key]], plain = p[[key]])
   })
@@ -68,8 +76,8 @@ bcm_covers <- function(rec, covariate, truth) {
 # --- The parts -------------------------------------------------------------
 
 # Validity: how many replicates have an errored or missing fit in either arm.
-bcm_valid <- function(mean, plain) {
-  pairs <- bcm_pairs(mean, plain)
+bcm_valid <- function(mean, plain, reps = BCM_REPS) {
+  pairs <- bcm_pairs(mean, plain, reps)
   bad <- vapply(pairs, function(x) !bcm_ok(x$mean) || !bcm_ok(x$plain), logical(1))
   reps <- vapply(pairs, function(x) x$replicate, integer(1))
   list(replicates = length(pairs), errored = sum(bad),
@@ -79,8 +87,8 @@ bcm_valid <- function(mean, plain) {
 
 # Mixing: mean-arm fits with no error whose two community averages both have
 # a finite R-hat strictly under 1.1.
-bcm_mixing <- function(mean, plain) {
-  pairs <- bcm_pairs(mean, plain)
+bcm_mixing <- function(mean, plain, reps = BCM_REPS) {
+  pairs <- bcm_pairs(mean, plain, reps)
   mixed <- vapply(pairs, function(x) {
     rec <- x$mean
     bcm_ok(rec) && length(rec$rhat_avg) == 2L &&
@@ -95,8 +103,8 @@ bcm_mixing <- function(mean, plain) {
 # coverage count is over all replicates judged, an errored or missing fit
 # counting as not covering. The plain arm's numbers are given beside them, and
 # the per-replicate errors of both arms for the paired scatter.
-bcm_average <- function(mean, plain, covariate, truth) {
-  pairs <- bcm_pairs(mean, plain)
+bcm_average <- function(mean, plain, covariate, truth, reps = BCM_REPS) {
+  pairs <- bcm_pairs(mean, plain, reps)
   both <- Filter(function(x) bcm_ok(x$mean) && bcm_ok(x$plain), pairs)
   est_mean <- vapply(both, function(x) bcm_estimate(x$mean, covariate), numeric(1))
   est_plain <- vapply(both, function(x) bcm_estimate(x$plain, covariate), numeric(1))
@@ -126,8 +134,8 @@ bcm_average <- function(mean, plain, covariate, truth) {
 # No harm: the share of single-species intervals covering the truth, pooled
 # over species, covariates and the replicates where both arms finished. The
 # mean arm passes if its share is no more than 0.02 below the plain arm's.
-bcm_no_harm <- function(mean, plain) {
-  pairs <- bcm_pairs(mean, plain)
+bcm_no_harm <- function(mean, plain, reps = BCM_REPS) {
+  pairs <- bcm_pairs(mean, plain, reps)
   both <- Filter(function(x) bcm_ok(x$mean) && bcm_ok(x$plain), pairs)
   share <- function(arm) {
     sp <- do.call(rbind, lapply(both, function(x) x[[arm]]$species))
@@ -145,8 +153,8 @@ bcm_no_harm <- function(mean, plain) {
 
 # The stage 1 shortfall: the plain arm's mean estimate for covariate 1, over
 # replicates where both arms finished. Shown if strictly under 0.45.
-bcm_shortfall <- function(mean, plain) {
-  a <- bcm_average(mean, plain, 1L, BCM_TRUTH[1])
+bcm_shortfall <- function(mean, plain, reps = BCM_REPS) {
+  a <- bcm_average(mean, plain, 1L, BCM_TRUTH[1], reps)
   list(plain_estimate = a$plain_estimate, below = BCM_SHORTFALL_BELOW,
        pass = isTRUE(a$plain_estimate < BCM_SHORTFALL_BELOW))
 }
@@ -157,17 +165,17 @@ bcm_shortfall <- function(mean, plain) {
 # 2 verdict. Returns the verdict string, the failing parts (in the rule's
 # order), whether the other parts are not to be trusted (mixing failed), and
 # each part's list.
-bcm_verdict <- function(model, mean, plain) {
+bcm_verdict <- function(model, mean, plain, reps = BCM_REPS) {
   parts <- list(
-    valid   = bcm_valid(mean, plain),
-    mixing  = bcm_mixing(mean, plain),
-    gain    = bcm_average(mean, plain, 1L, BCM_TRUTH[1]),
-    zero    = bcm_average(mean, plain, 2L, BCM_TRUTH[2]),
-    no_harm = bcm_no_harm(mean, plain))
+    valid   = bcm_valid(mean, plain, reps),
+    mixing  = bcm_mixing(mean, plain, reps),
+    gain    = bcm_average(mean, plain, 1L, BCM_TRUTH[1], reps),
+    zero    = bcm_average(mean, plain, 2L, BCM_TRUTH[2], reps),
+    no_harm = bcm_no_harm(mean, plain, reps))
   names_of <- c(mixing = "mixing", gain = "gain", zero = "honest at zero",
                 no_harm = "no harm")
   stage1 <- identical(model, "binary")
-  if (stage1) parts$shortfall <- bcm_shortfall(mean, plain)
+  if (stage1) parts$shortfall <- bcm_shortfall(mean, plain, reps)
   judged <- if (stage1) c("mixing", "gain", "zero") else names(names_of)
   failing <- unname(names_of[judged[!vapply(parts[judged], `[[`, logical(1), "pass")]])
   untrusted <- !parts$mixing$pass

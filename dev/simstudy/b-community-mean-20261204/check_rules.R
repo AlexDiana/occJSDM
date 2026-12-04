@@ -180,6 +180,47 @@ stopifnot(bcm_valid(m2, set(p1, 2, error = "boom"))$errored == 2)
 stopifnot(bcm_valid(mean0[-(1:3)], plain0)$errored == 3,
           bcm_verdict("two_stage", mean0[-(1:3)], plain0)$verdict == "not valid as run")
 
+# --- The replicates judged --------------------------------------------------
+# The rule judges a fixed set of replicates, 1 to 50 unless told otherwise. A
+# replicate of the set missing from an arm counts as an errored fit there.
+# 40 perfect replicates judged against 1 to 50 are not valid as run.
+v <- bcm_verdict("occupancy", mean0[1:40], plain0[1:40])
+stopifnot(v$verdict == "not valid as run", v$parts$valid$errored == 10,
+          v$parts$valid$replicates == 50, v$parts$mixing$count == 40)
+stopifnot(bcm_verdict("binary", mean0[1:40], plain0[1:40])$verdict == "not valid as run")
+# Judged against 1 to 40 the same records are valid, with nothing errored;
+# the counts 45 and 44 stay as they are, so they fail.
+v <- bcm_verdict("occupancy", mean0[1:40], plain0[1:40], reps = 1:40)
+stopifnot(v$parts$valid$errored == 0, v$verdict == "fails",
+          identical(v$failing, c("mixing", "gain", "honest at zero")))
+# Three replicates missing from both arms: not valid as run.
+stopifnot(bcm_verdict("two_stage", mean0[1:47], plain0[1:47])$verdict == "not valid as run")
+# Two missing are judged, and count as not passing in the 45 and the 44:
+# with 4 unmixed fits the mixing count is 44, with 5 missed intervals the
+# coverage count is 43.
+m <- mean0[1:48]
+for (r in 1:4) m <- set(m, r, rhat = c(1.2, 1.01))
+v <- bcm_verdict("occupancy", m, plain0[1:48])
+stopifnot(v$parts$valid$errored == 2, v$parts$valid$pass, v$parts$mixing$count == 44,
+          v$verdict == "fails", identical(v$failing, "mixing"))
+a <- bcm_average(miss(mean0[1:48], 1:5, 1), plain0[1:48], 1, 0.5)
+stopifnot(a$replicates == 50, a$covered == 43, !a$coverage_pass)
+# A record outside the set is refused: 55 replicates with 9 unmixed would
+# otherwise give 46 of 55.
+m55 <- good("mean", n = 55L)
+for (r in 1:9) m55 <- set(m55, r, rhat = c(1.2, 1.01))
+refused <- function(expr) inherits(tryCatch(expr, error = function(e) e), "error")
+stopifnot(refused(bcm_verdict("occupancy", m55, good("plain", n = 55L))),
+          refused(bcm_mixing(m55, plain0)),
+          refused(bcm_valid(mean0, good("plain", n = 51L))))
+# Judged against 1 to 55 the same records are counted, 46 of 55.
+stopifnot(bcm_mixing(m55, good("plain", n = 55L), reps = 1:55)$count == 46)
+# The verdict hands the set to every part (a part left at 1 to 50 would
+# refuse these records).
+stopifnot(bcm_verdict("occupancy", good("mean", n = 55L), good("plain", n = 55L), reps = 1:55)$verdict == "passes",
+          bcm_verdict("binary", good("mean", n = 55L), good("plain", n = 55L, est = c(0.4, 0)),
+                      reps = 1:55)$verdict == "control holds and shortfall shown")
+
 # --- Stage 1 (binary) ------------------------------------------------------
 # The shortfall is shown when the plain arm's mean estimate for covariate 1 is
 # 0.449, and not at 0.45.
