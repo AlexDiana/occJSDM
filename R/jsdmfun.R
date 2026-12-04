@@ -620,7 +620,8 @@ createCovMatrix <- function(n, p){
 simulateData <- function(
     n, S, p, g, gt, d, tau, rnb, ds, ns,
     sigma_b, sigma_bs, sigma_ts, sigma_h, sigma_s, l_s,
-    useSpatField, usingSplines, model, embedding = NULL){
+    useSpatField, usingSplines, model, embedding = NULL,
+    b_mean = NULL){
 
   # simulate data
   {
@@ -676,6 +677,16 @@ simulateData <- function(
 
     # Environmental covariates coefficient
     B <- t(computeBtcoef(G, Tr, A, C, Bt))
+
+    # Fix each covariate's true community-average effect exactly by shifting
+    # its row; no random number is drawn
+    if(!is.null(b_mean)){
+      if(!is.numeric(b_mean) || length(b_mean) != nrow(B) || any(!is.finite(b_mean)))
+        stop("b_mean must be ", nrow(B),
+             " finite numbers, one per occupancy design column")
+      B_shift <- b_mean - rowMeans(B)
+      B <- B + B_shift
+    }
 
     # Spatial response to traits
     Gs <- matrix(0, g, ps)
@@ -802,7 +813,7 @@ simulateData <- function(
     X, Ks, list_Xs$Xs_centers, Tr,
     B0, G, A, C, Bt,
     Gs, As, Cs, Bst,
-    U, L)
+    U, L, B_shift = if(!is.null(b_mean)) B_shift)
   eta <- list_eta$eta
   if(useSpatField) eta <- eta + spatField
   XB <- list_eta$XB
@@ -883,6 +894,7 @@ simulateData <- function(
       "tau" = tau,
       "varPart" = varPart
     )
+    if(!is.null(b_mean)) trueParams$b_mean <- b_mean
   }
 
   if(!is.null(X_emb)){
@@ -909,7 +921,7 @@ computePsiCoef <- function(
     X, Ks, Xs_centers, Tr,
     B0, G, A, C, Bt,
     Gs, As, Cs, Bst,
-    U, L, Tr_b = Tr){
+    U, L, Tr_b = Tr, B_shift = NULL){
 
   ps <- ncol(Bst)
 
@@ -919,6 +931,8 @@ computePsiCoef <- function(
   B0_mat <- matrix(B0, n, S, byrow = T)
 
   B <- t(computeBtcoef(G, Tr_b, A, C, Bt))
+  # simulator only: rows of B moved to fix the community averages
+  if(!is.null(B_shift)) B <- B + B_shift
 
   XB_prod <- X %*% B
 

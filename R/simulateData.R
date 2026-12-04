@@ -104,6 +104,14 @@ logistic <- function(x) 1 / (1 + exp(-x))
 #'   field is added to the occupancy linear predictor only when it is
 #'   \code{TRUE}. When it is \code{FALSE}, \code{ds}, \code{sigma_s} and
 #'   \code{l_s} have no effect.}
+#'   \item{b_mean}{Optional; \code{NULL} (no change) by default. A numeric
+#'   vector with one number per occupancy design column (the
+#'   \code{ncov_psi} measured covariates). It fixes each covariate's true
+#'   community-average effect exactly: every species' effect for that
+#'   covariate is shifted by the same amount after it is drawn, so the
+#'   differences between species are as drawn and no extra random number is
+#'   used. \code{jsdmParams_true$b_mean} records the numbers. Embedding
+#'   rows of \code{B} are not shifted.}
 #'   \item{embedding}{Optional; \code{NULL} (no embedding block) by
 #'   default. A list that adds a block of correlated numeric covariates (for
 #'   example satellite embeddings) after the \code{ncov_psi} measured
@@ -294,7 +302,8 @@ simulateOccJSDMData <- function(list_datasettings,
     g, gt, d, tau, rnb, ds, n,
     sigma_b, sigma_bs, sigma_ts, sigma_h, sigma_s, l_s,
     useSpatField = useSpatField, usingSplines = F, model = jSDMsimModel,
-    embedding = list_jsdmParams$embedding)
+    embedding = list_jsdmParams$embedding,
+    b_mean = list_jsdmParams$b_mean)
 
   # data
   {

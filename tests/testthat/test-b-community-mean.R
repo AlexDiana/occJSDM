@@ -96,3 +96,55 @@ test_that("a fit without the constant is still refused, and a fit with no traits
   expect_error(returnTraitsCoeff(none), "No Traits Present")
   expect_identical(nrow(returnCommunityResponse(none)), 2L)
 })
+
+bm_sim <- function(b_mean = NULL, embedding = NULL, seed = 1L) {
+  n <- FIXTURE_N; S <- FIXTURE_S; M <- 2L; P <- 1L; K <- 2L
+  set.seed(seed)
+  model <- "binary"
+  M_vec <- rep(1L, n)
+  N <- sum(M_vec)
+  K_vec <- rep(1L, N * P)
+  datasettings <- list(n = n, S = S, g = 2L, M = M_vec, P = P, K = K_vec,
+                       ncov_psi = 2L, ncov_theta = 1L)
+  jsdmParams <- list(gt = 2L, d = 2L, ds = 0,
+                     sigma_b = 0.5, sigma_bs = 0.5, sigma_ts = 0.5,
+                     sigma_h = 1, sigma_s = 0.5, l_s = 0.3,
+                     tau = rep(1, S), useSpatField = FALSE)
+  if (!is.null(b_mean)) jsdmParams$b_mean <- b_mean
+  if (!is.null(embedding)) jsdmParams$embedding <- embedding
+  params <- list(p = matrix(stats::runif(P * S, 0.3, 0.6), P, S),
+                 q = matrix(stats::runif(P * S, 0.01, 0.05), P, S),
+                 theta0 = stats::runif(S, 0.02, 0.1),
+                 theta_baseline = stats::runif(S, 0.2, 0.5))
+  simulateOccJSDMData(datasettings, params, jsdmParams, model = model)
+}
+
+test_that("b_mean sets each covariate's true average exactly and leaves the rest as drawn", {
+  a <- bm_sim(seed = 7L); b <- bm_sim(b_mean = c(0.5, 0), seed = 7L)
+  ja <- a$true_params$jsdmParams_true; jb <- b$true_params$jsdmParams_true
+  expect_equal(rowMeans(jb$B), c(0.5, 0), tolerance = 1e-12)
+  expect_equal(jb$B - rowMeans(jb$B), ja$B - rowMeans(ja$B), tolerance = 1e-12)
+  for (nm in c("B0", "G", "A", "C", "Bt", "U", "L"))
+    expect_identical(jb[[nm]], ja[[nm]], info = nm)
+  expect_identical(b$data_list$traits, a$data_list$traits)
+  expect_identical(b$data_list$info[, fixture_occ_covariates()],
+                   a$data_list$info[, fixture_occ_covariates()])
+  expect_false(isTRUE(all.equal(jb$eta, ja$eta)))
+  expect_identical(jb$b_mean, c(0.5, 0))
+  expect_null(ja$b_mean)
+})
+
+test_that("b_mean must be one finite number per occupancy design column", {
+  for (bad in list(0.5, c(0.5, 0, 1), c(0.5, NA), c("a", "b"), c(0.5, Inf)))
+    expect_error(bm_sim(b_mean = bad, seed = 7L),
+                 "b_mean must be 2 finite numbers, one per occupancy design column")
+})
+
+test_that("b_mean shifts the measured rows only when there is an embedding", {
+  emb <- list(n_emb = 4L)
+  a <- bm_sim(embedding = emb, seed = 8L)
+  b <- bm_sim(b_mean = c(0.5, 0), embedding = emb, seed = 8L)
+  Ba <- a$true_params$jsdmParams_true$B; Bb <- b$true_params$jsdmParams_true$B
+  expect_equal(rowMeans(Bb)[1:2], c(0.5, 0), tolerance = 1e-12)
+  expect_identical(Bb[3:6, ], Ba[3:6, ])
+})
