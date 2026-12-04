@@ -2,7 +2,7 @@
 
 ## Identity with main
 
-This section records that, with `b_mean` off, fits and simulator outputs are identical to those of main. The baseline is commit 6573422 (main, where the branch was cut). The branch library was installed from commit 184eac8 (the branch head when the check was run).
+This section records that, with `b_mean` off, fits and simulator outputs are identical to those of main. The baseline is commit 6573422 (main, where the branch was cut). The branch library was installed from commit 184eac8 (the branch head when the check was run). It was run again after the final-review fixes, with a library installed from commit ec1b503 (all sixteen names identical again).
 
 `identity.R` is run once against a library built from each commit (`Rscript --vanilla identity.R --lib PATH --out FILE`). Every fit uses the tier-1 chains (2 chains, 20 burn-in, 20 kept, no thinning), one thread, and `set.seed(11L)` plus `occJSDM:::setOccJSDMSeed(11L)` immediately before it. The two saved files are compared name by name with `identical()`. The fixture helpers are copied into the script, so both libraries run the same helper code; they did not change between the two commits.
 
