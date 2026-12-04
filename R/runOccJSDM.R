@@ -326,6 +326,8 @@ create_waic_quantities <- function(n_obs){
 #'   every location as a support point. Short-range spatial patterns may
 #'   require more support points; check that increasing their number does
 #'   not materially change the estimated field or occupancy probabilities.}
+#'   \item{embeddingVars}{An experimental entry, documented in the
+#'   \link[=grouped-prior]{grouped-prior} help page.}
 #' }
 #' @param threshold Threshold used to truncate the reads to binary detections
 #' for occupancy/two-stage models. Reads greater than or equal to the
@@ -502,6 +504,10 @@ create_waic_quantities <- function(n_obs){
 #' In a count fit the intercepts are the log expected counts per unit of
 #' effort, and the community prior is the default for the same reason.
 #'
+#' Embeddings can be used as occupancy covariates with an experimental prior
+#' that is off unless \code{embeddingVars} or \code{b_prior} is set. It is
+#' documented in the \link[=grouped-prior]{grouped-prior} help page.
+#'
 #' @section Row order of the results:
 #' Every per-site result of a fit follows one order: the order of the sites in
 #' \code{infos$data_info}, the copy of \code{data$info} that the model was
@@ -601,6 +607,8 @@ create_waic_quantities <- function(n_obs){
 #'   \item{X_psi}{The (standardised) occupancy covariate design matrix used
 #'   to fit the model.}
 #' }
+#' Fits made with the experimental grouped prior hold further elements,
+#' listed in the \link[=grouped-prior]{grouped-prior} help page.
 #'
 #' @details
 #' Every chain is seeded on its own: \code{runOccJSDM()} draws two seeds per
@@ -990,6 +998,7 @@ runOccJSDM <- function(data,
 
     # For occupancy covariates (one row per site, includes intercept)
     {
+      check_embedding_varies(data_info, occCovariates, listParams, site_group)
       list_X_psi <- process_covariates(data_info, occCovariates, site_group, n,
                                   remove_intercept = TRUE,
                                   spline_vars = splineVars)
@@ -1143,9 +1152,19 @@ runOccJSDM <- function(data,
 
   # precompute jsdm params
   {
+    # The occupancy coefficient prior (R/coef-prior.R). Under the grouped
+    # prior the covariate side regresses B on an intercept as well as the
+    # traits, so its trait matrix Tr_b gains a column of ones; otherwise Tr_b
+    # is Tr. The spatial side always uses Tr.
+    occ_columns <- occ_design_columns(X_psi, list_Xpsi_mat, X0_psi)
+    coef_prior <- read_coef_prior(listPriors, listParams, S, gt, occ_columns)
+    Tr_b <- if (coef_prior$type == "grouped") cbind(1, Tr) else Tr
+    g_b <- ncol(Tr_b)
+
     list_data <- list(
       "X" = X_psi,
-      "Tr" = Tr)
+      "Tr" = Tr,
+      "Tr_b" = Tr_b)
 
     a_sigmab <- 10; b_sigmab <- 1
     a_sigmabs <- 10; b_sigmabs <- 1
@@ -1186,6 +1205,7 @@ runOccJSDM <- function(data,
       "b_sigmabs" = b_sigmabs,
       "spatial_sd_prior" = spatial_sd_prior,
       "intercept_prior" = intercept_prior,
+      "coef_prior" = coef_prior,
       "a_sigmah" = a_sigmah,
       "b_sigmah" = b_sigmah,
       "a_tau" = a_tau,
@@ -1234,7 +1254,7 @@ runOccJSDM <- function(data,
     {
       B0_output <- array(NA, dim = c(S, niter, nchain))
       B_output <- array(NA, dim = c(ncov_psi, S, niter, nchain))
-      G_output <- array(NA, dim = c(g, ncov_psi, niter, nchain))
+      G_output <- array(NA, dim = c(g_b, ncov_psi, niter, nchain))
       A_output <- array(NA, dim = c(S, gt, niter, nchain))
       C_output <- array(NA, dim = c(gt, ncov_psi, niter, nchain))
       Bs_output <- array(NA, dim = c(ps, S, niter, nchain))
@@ -1259,6 +1279,13 @@ runOccJSDM <- function(data,
         size_step <- matrix(NA, S, nchain)
         size_acceptance <- matrix(NA, S, nchain)
       }
+      # The embedding scale and the embedding columns' covariate scales, only
+      # when the fit has embedding columns.
+      embedding_b <- coef_prior$type == "grouped" && any(coef_prior$is_emb)
+      sigmaemb_output <- if (embedding_b) array(NA, dim = c(niter, nchain)) else NULL
+      lambda_output <- if (embedding_b)
+        array(NA, dim = c(sum(coef_prior$is_emb), niter, nchain),
+              dimnames = list(occ_columns$column[coef_prior$is_emb], NULL, NULL)) else NULL
     }
 
   }
@@ -1270,6 +1297,14 @@ runOccJSDM <- function(data,
                   model = model, intercept_prior = intercept_prior))
     }
   }
+  # A grouped binary fit too short for the staged burn-in is told so
+  # (R/coef-prior.R). Printed here, in the parent, so that it shows whatever
+  # the number of workers.
+  hold_note <- axis_hold_note(coef_prior, model, nburn)
+  if (!is.null(hold_note)) message(hold_note)
+  # So is a grouped fit without embedding columns, which has no sigma_b move.
+  sigma_b_note <- sigma_b_move_note(coef_prior)
+  if (!is.null(sigma_b_note)) message(sigma_b_note)
 
   # run MCMC
   message("Running MCMC")
@@ -1311,6 +1346,7 @@ runOccJSDM <- function(data,
   waic_parts <- vector("list", nchain)
   elapsed <- rep(NA_real_, nchain)
   shift_parts <- vector("list", nchain)
+  axis_parts <- vector("list", nchain)
   batches <- split(seq_len(nchain), ceiling(seq_len(nchain) / budget$workers))
   for (batch in batches) {
     results <- run_chain_batch(handle, batch, seeds)
@@ -1359,12 +1395,15 @@ runOccJSDM <- function(data,
           size_step[,chain] <- res$count$step
           size_acceptance[,chain] <- res$count$accepted_kept / (niter * nthin)
         }
+        if (!is.null(sigmaemb_output)) sigmaemb_output[,chain] <- dr$sigmaemb
+        if (!is.null(lambda_output)) lambda_output[,,chain] <- dr$lambda
       }
 
       latent_sums <- add_latent_sums(latent_sums, res$latent_sums)
       waic_parts[chain] <- list(res$waic)
       elapsed[chain] <- res$elapsed
       shift_parts[chain] <- list(res$b0_shift)
+      axis_parts[chain] <- list(res$axis_move)
       rm(dr)
     }
     rm(results, res)
@@ -1462,6 +1501,9 @@ runOccJSDM <- function(data,
     jsdm_results_output$size_output <- size_output
     jsdm_results_output$zeros_output <- zeros_output
   }
+  # Present only when the fit has embedding columns, for the same reason.
+  jsdm_results_output$sigmaemb_output <- sigmaemb_output
+  jsdm_results_output$lambda_output <- lambda_output
 
   results_output <- list(
     "jsdm_output" = jsdm_results_output,
@@ -1482,10 +1524,17 @@ runOccJSDM <- function(data,
   results_output$w_output <- w_output_mean
   results_output$theta_output <- theta_output_mean
 
-  # print diagnostics
-  computeDiagnostics(results_output)
+  # print diagnostics. For a fit with embedding columns the report treats the
+  # embedding rows of B apart, and the grouped prior's own convergence checks
+  # follow (R/grouped-convergence.R).
+  embedding_fit <- identical(coef_prior$type, "grouped") && any(coef_prior$is_emb)
+  computeDiagnostics(results_output,
+                     embedding_rows = if (embedding_fit) coef_prior$is_emb else NULL)
   if (!is.null(results_output$jsdm_output$size_output))
     message_prior_dominated_sizes(results_output$jsdm_output$size_output)
+  if (embedding_fit) {
+    report_grouped_convergence(jsdm_results_output, X_psi, coef_prior$is_emb)
+  }
 
   infos <- list(
     "S" = S,
@@ -1533,9 +1582,15 @@ runOccJSDM <- function(data,
       size_step = size_step,
       size_acceptance = size_acceptance)
   }
+  infos$coef_prior <- coef_prior
+  infos$covariate_group <- coef_prior_groups(coef_prior, occ_columns)
   # Present only when the community prior is on in an occupancy or two-stage
   # fit, so default fits keep their shape.
   infos$b0_shift <- b0_shift_record(b0_shift, shift_parts)
+  # Present only when the scale-expansion moves ran (a grouped fit of
+  # model type "binary" with embedding columns).
+  infos$axis_move <- axis_move_record(
+    axis_parts, occ_columns$column[coef_prior$type == "grouped" & coef_prior$is_emb])
   infos$MCMCparams <- list(nchain = as.integer(nchain), nburn = as.integer(nburn),
                            niter = as.integer(niter), nthin = as.integer(nthin))
   infos$chain_seeds <- seeds

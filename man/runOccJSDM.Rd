@@ -54,6 +54,8 @@ runOccJSDM(
   every location as a support point. Short-range spatial patterns may
   require more support points; check that increasing their number does
   not materially change the estimated field or occupancy probabilities.}
+  \item{embeddingVars}{An experimental entry, documented in the
+  \link[=grouped-prior]{grouped-prior} help page.}
 }}
 
 \item{threshold}{Threshold used to truncate the reads to binary detections
@@ -231,7 +233,11 @@ against the collection intercepts, so check the convergence of
 the default 5,000 burn-in and 5,000 kept iterations. Set
 \code{b0_prior = "fixed"} to reproduce fits made before this default.
 In a count fit the intercepts are the log expected counts per unit of
-effort, and the community prior is the default for the same reason.}
+effort, and the community prior is the default for the same reason.
+
+Embeddings can be used as occupancy covariates with an experimental prior
+that is off unless \code{embeddingVars} or \code{b_prior} is set. It is
+documented in the \link[=grouped-prior]{grouped-prior} help page.}
 
 \item{countModel}{(Optional) list that fits counts of individuals with a
 negative binomial model, for example \code{list(occupancy = FALSE)}. The
@@ -282,6 +288,8 @@ A list with:
   \item{X_psi}{The (standardised) occupancy covariate design matrix used
   to fit the model.}
 }
+Fits made with the experimental grouped prior hold further elements,
+listed in the \link[=grouped-prior]{grouped-prior} help page.
 }
 \description{
 Fit an occupancy joint species distribution model (occJSDM), optionally

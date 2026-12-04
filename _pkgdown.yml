@@ -65,6 +65,17 @@ reference:
   - returnTraitsCoeff
   - plotTraitsCoefficients
 
+- title: Grouped prior for embeddings (experimental)
+  contents:
+  - grouped-prior
+  - returnCovariateScales
+  - returnCommunityResponse
+  - returnEmbeddingBlends
+  - returnEmbeddingGradients
+  - compareEmbeddingGradients
+  - returnEmbeddingShare
+  - returnGroupedConvergence
+
 - title: JSDM structure
   desc: Factor loadings, ordination, residual species correlation.
   contents:
