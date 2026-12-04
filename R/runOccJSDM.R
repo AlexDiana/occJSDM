@@ -1118,12 +1118,13 @@ runOccJSDM <- function(data,
   # precompute jsdm params
   {
     # The occupancy coefficient prior (R/coef-prior.R). Under the grouped
-    # prior the covariate side regresses B on an intercept as well as the
-    # traits, so its trait matrix Tr_b gains a column of ones; otherwise Tr_b
-    # is Tr. The spatial side always uses Tr.
+    # prior, and the default prior with b_mean = "community", the covariate
+    # side regresses B on a constant as well as the traits, so its trait
+    # matrix Tr_b gains a column of ones; otherwise Tr_b is Tr. The spatial
+    # side always uses Tr.
     occ_columns <- occ_design_columns(X_psi, list_Xpsi_mat, X0_psi)
     coef_prior <- read_coef_prior(listPriors, listParams, S, gt, occ_columns)
-    Tr_b <- if (coef_prior$type == "grouped") cbind(1, Tr) else Tr
+    Tr_b <- if (coef_prior_has_constant(coef_prior)) cbind(1, Tr) else Tr
     g_b <- ncol(Tr_b)
 
     list_data <- list(
