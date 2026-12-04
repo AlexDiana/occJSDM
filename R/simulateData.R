@@ -105,8 +105,10 @@ logistic <- function(x) 1 / (1 + exp(-x))
 #'   \code{TRUE}. When it is \code{FALSE}, \code{ds}, \code{sigma_s} and
 #'   \code{l_s} have no effect.}
 #'   \item{b_mean}{Optional; \code{NULL} (no change) by default. A numeric
-#'   vector with one number per occupancy design column (the
-#'   \code{ncov_psi} measured covariates). It fixes each covariate's true
+#'   vector with one number per occupancy design column, that is, one per
+#'   measured row of \code{jsdmParams_true$B} (embedding rows excluded).
+#'   This equals \code{ncov_psi} unless categorical covariates are generated,
+#'   which add columns. It fixes each covariate's true
 #'   community-average effect exactly: every species' effect for that
 #'   covariate is shifted by the same amount after it is drawn, so the
 #'   differences between species are as drawn and no extra random number is
