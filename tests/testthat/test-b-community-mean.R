@@ -63,3 +63,36 @@ test_that("chains run in worker processes carry the constant too", {
   expect_identical(dim(on$results_output$jsdm_output$G_output)[1],
                    ncol(sim$data_list$traits) + 1L)
 })
+
+test_that("output functions read a fit with the constant correctly", {
+  sim <- simulate_fixture(model = "occupancy", useSpatField = FALSE, seed = 302L)
+  fit <- bm_fit(sim, bm_on)
+  G <- fit$results_output$jsdm_output$G_output
+  tc <- returnTraitsCoeff(fit)
+  expect_identical(dim(tc), c(as.integer(prod(dim(G)[3:4])), dim(G)[2], dim(G)[1] - 1L))
+  for (j in seq_len(dim(tc)[3]))
+    expect_identical(unname(tc[, , j]), t(matrix(G[j + 1L, , , ], nrow = dim(G)[2])),
+                     info = paste("trait", j))
+  cr <- returnCommunityResponse(fit)
+  expect_identical(nrow(cr), 2L)
+  expect_identical(cr$group, rep("measured", 2L))
+  expect_equal(cr$mean, c(mean(G[1, 1, , ]), mean(G[1, 2, , ])))
+  expect_error(returnCovariateScales(fit), "needs a fit made with the grouped prior")
+  expect_no_error(suppressWarnings(suppressMessages(computeDiagnostics(fit$results_output))))
+  expect_no_error(thinOutput(fit, thin = 2))
+  expect_no_error(returnOccupancyCovariates(fit))
+  newX <- unique(sim$data_list$info[, fixture_occ_covariates()])[1:5, ]
+  pred <- predictNewSites(fit, X_psi = newX, useSpatial = FALSE, useBiotic = FALSE,
+                          verbose = FALSE)
+  expect_false(anyNA(unlist(pred)))
+})
+
+test_that("a fit without the constant is still refused, and a fit with no traits still has no trait effects", {
+  sim <- simulate_fixture(model = "binary", useSpatField = FALSE, seed = 303L)
+  expect_error(returnCommunityResponse(bm_fit(sim)),
+               "needs a fit made with the grouped prior")
+  none <- bm_fit(sim, bm_on, traits = FALSE)
+  expect_identical(dim(none$results_output$jsdm_output$G_output)[1], 1L)
+  expect_error(returnTraitsCoeff(none), "No Traits Present")
+  expect_identical(nrow(returnCommunityResponse(none)), 2L)
+})
