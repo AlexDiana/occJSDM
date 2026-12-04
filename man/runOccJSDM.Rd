@@ -236,6 +236,9 @@ community average that is estimated, where the default centres them on what
 the traits predict. The average has a Normal(0, 1) prior. It needs more
 than one species. The grouped prior always has a community average, so
 \code{"community"} changes nothing there and \code{"zero"} is an error.
+With \code{"community"}, \code{jsdm_output$G_output} gains a leading row,
+the constant, before the trait rows (as the grouped-prior help says for its
+fits), and \code{returnTraitsCoeff()} leaves it out.
 \code{\link{returnCommunityResponse}} reads the average from such a fit.
 
 Embeddings can be used as occupancy covariates with an experimental prior

@@ -28,5 +28,6 @@ each covariate has in the average species. This returns its posterior mean
 and quantiles for every occupancy design column.
 }
 \seealso{
-\link[=grouped-prior]{grouped-prior} for the prior that these fits use.
+\link[=grouped-prior]{grouped-prior} for the prior that these fits use,
+and the `listPriors` help of \link[=runOccJSDM]{runOccJSDM} for `b_mean`.
 }

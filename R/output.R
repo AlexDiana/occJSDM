@@ -304,7 +304,8 @@ returnCovariateScales <- function(fitModel, confidence = .95){
 #' `median` and `upper`. A fit with no occupancy covariates gives a data frame
 #' with the same columns and no rows.
 #'
-#' @seealso \link[=grouped-prior]{grouped-prior} for the prior that these fits use.
+#' @seealso \link[=grouped-prior]{grouped-prior} for the prior that these fits use,
+#' and the `listPriors` help of \link[=runOccJSDM]{runOccJSDM} for `b_mean`.
 #'
 #' @export
 returnCommunityResponse <- function(fitModel, confidence = .95){

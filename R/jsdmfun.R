@@ -680,6 +680,7 @@ simulateData <- function(
 
     # Fix each covariate's true community-average effect exactly by shifting
     # its row; no random number is drawn
+    B_shift <- NULL
     if(!is.null(b_mean)){
       if(!is.numeric(b_mean) || length(b_mean) != nrow(B) || any(!is.finite(b_mean)))
         stop("b_mean must be ", nrow(B),
@@ -813,7 +814,7 @@ simulateData <- function(
     X, Ks, list_Xs$Xs_centers, Tr,
     B0, G, A, C, Bt,
     Gs, As, Cs, Bst,
-    U, L, B_shift = if(!is.null(b_mean)) B_shift)
+    U, L, B_shift = B_shift)
   eta <- list_eta$eta
   if(useSpatField) eta <- eta + spatField
   XB <- list_eta$XB

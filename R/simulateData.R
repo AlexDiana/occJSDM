@@ -112,8 +112,11 @@ logistic <- function(x) 1 / (1 + exp(-x))
 #'   community-average effect exactly: every species' effect for that
 #'   covariate is shifted by the same amount after it is drawn, so the
 #'   differences between species are as drawn and no extra random number is
-#'   used. \code{jsdmParams_true$b_mean} records the numbers. Embedding
-#'   rows of \code{B} are not shifted.}
+#'   used. \code{jsdmParams_true$b_mean} records the numbers. The shift is
+#'   applied to the effects after they are built, so the recorded \code{Bt}
+#'   (the species leftovers) is as drawn, and \code{B} then differs from what
+#'   \code{G}, \code{A}, \code{C} and \code{Bt} alone give by the shift.
+#'   Embedding rows of \code{B} are not shifted.}
 #'   \item{embedding}{Optional; \code{NULL} (no embedding block) by
 #'   default. A list that adds a block of correlated numeric covariates (for
 #'   example satellite embeddings) after the \code{ncov_psi} measured

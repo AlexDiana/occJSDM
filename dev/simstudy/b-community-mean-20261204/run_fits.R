@@ -9,6 +9,8 @@
 #     [--nburn 5000] [--niter 5000]
 # M is one model type or several joined by commas. A fit whose record file
 # already exists is skipped, so a stopped run is resumed by running it again.
+# A fit that ended in an error also writes a final record and is skipped on a
+# rerun, so delete its file to redo it.
 
 Sys.setenv(RCPP_PARALLEL_NUM_THREADS = "1", OMP_NUM_THREADS = "1",
            VECLIB_MAXIMUM_THREADS = "1")
@@ -77,6 +79,15 @@ cat("time:     ", format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"), "\n", sep = "")
 cat("commit:   ", commit, "\n", sep = "")
 head_sha <- tryCatch(system2("git", c("-C", shQuote(root), "rev-parse", "HEAD"), stdout = TRUE, stderr = FALSE),
                      error = function(e) NA_character_)
+# The scripts' own commit and whether their tree is clean; `commit` stays the
+# library's commit from --commit.
+scripts_commit <- head_sha
+scripts_status <- tryCatch(system2("git", c("-C", shQuote(root), "status", "--porcelain"),
+                                   stdout = TRUE, stderr = FALSE),
+                           error = function(e) NA_character_)
+scripts_clean <- if (anyNA(scripts_status)) NA else length(scripts_status) == 0L
+cat("scripts:  ", scripts_commit, if (isTRUE(scripts_clean)) " (tree clean)" else
+      " (tree NOT clean)", "\n", sep = "")
 if (!identical(head_sha, commit))
   cat("note:     the scripts' repository is at ", head_sha, ", not --commit\n", sep = "")
 cat("library:  ", lib, " (occJSDM ", as.character(utils::packageVersion("occJSDM", lib.loc = lib)), ")\n", sep = "")
@@ -122,7 +133,7 @@ pooled <- function(x) {
   c(mean = mean(x), lower = q[1], upper = q[2])
 }
 
-run_one <- function(job, outdir, commit, mcmc) {
+run_one <- function(job, outdir, commit, mcmc, scripts_commit, scripts_clean, scripts_status) {
   model <- job$model
   arm <- job$arm
   replicate <- job$replicate
@@ -136,6 +147,8 @@ run_one <- function(job, outdir, commit, mcmc) {
   seed <- simstudy_seed_for(spec, replicate)
   rec <- list(model = model, arm = arm, replicate = replicate, seed = seed,
               data_md5 = NA_character_, commit = commit, mcmc = mcmc,
+              scripts_commit = scripts_commit, scripts_clean = scripts_clean,
+              scripts_status = scripts_status, rng_kind = RNGkind(),
               wall_seconds = NA_real_, peak_kb = NA_real_, error = NULL)
   t0 <- proc.time()[["elapsed"]]
   # Simulation, fit and extraction share one tryCatch, so an error still
@@ -214,8 +227,10 @@ suppressMessages(library(parallel))
 n_workers <- min(workers, nrow(jobs))
 # Workers start with --vanilla, like this script, and print to its output.
 cl <- makePSOCKcluster(n_workers, outfile = "", rscript_args = "--vanilla")
-# The harness's random-number stream, as dev/simstudy/run_study.R sets it:
-# the simulated data depend on it, through set.seed() in draw_truth().
+# The harness's random-number setup, as dev/simstudy/run_study.R sets it. The
+# simulated data depend on the generator KIND (L'Ecuyer-CMRG, set here in the
+# workers), not on the stream seed 20260727, because draw_truth() calls
+# set.seed(seed) again.
 clusterSetRNGStream(cl, 20260727L)
 clusterExport(cl, c("lib", "helper", "peak_kb", "pooled"))
 loaded <- clusterEvalQ(cl, {
@@ -228,10 +243,14 @@ loaded <- clusterEvalQ(cl, {
 })
 if (!all(unlist(loaded) == lib)) stop("a worker did not load occJSDM from ", lib)
 cat("workers:  ", n_workers, "\n", sep = "")
+rng_kinds <- unique(lapply(clusterEvalQ(cl, RNGkind()), paste, collapse = "/"))
+cat("RNG:      ", paste(unlist(rng_kinds), collapse = "; "), " (kind, normal, sample; in the workers)\n", sep = "")
 
 t0 <- Sys.time()
 job_list <- lapply(seq_len(nrow(jobs)), function(i) as.list(jobs[i, c("model", "arm", "replicate")]))
-res <- clusterApplyLB(cl, job_list, run_one, outdir = outdir, commit = commit, mcmc = mcmc)
+res <- clusterApplyLB(cl, job_list, run_one, outdir = outdir, commit = commit, mcmc = mcmc,
+                    scripts_commit = scripts_commit, scripts_clean = scripts_clean,
+                    scripts_status = scripts_status)
 errs <- Filter(function(r) !is.null(r$error), res)
 cat(sprintf("fitted:   %d in %.1f min, %d with an error\n", length(res),
             as.numeric(difftime(Sys.time(), t0, units = "mins")), length(errs)))

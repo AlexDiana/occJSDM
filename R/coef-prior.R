@@ -133,7 +133,7 @@ check_embedding_varies <- function(data_info, occCovariates, params,
 # b_mean = "community".
 coef_prior_has_constant <- function(coef_prior) {
   if (is.null(coef_prior)) return(FALSE)
-  coef_prior$type == "grouped" || identical(coef_prior$b_mean, "community")
+  identical(coef_prior$type, "grouped") || identical(coef_prior$b_mean, "community")
 }
 
 # "measured" or "embedding" for every design column, named by column.
