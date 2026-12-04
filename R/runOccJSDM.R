@@ -486,6 +486,15 @@ create_waic_quantities <- function(n_obs){
 #' the default 5,000 burn-in and 5,000 kept iterations. Set
 #' \code{b0_prior = "fixed"} to reproduce fits made before this default.
 #'
+#' \code{b_mean} is experimental and off by default (\code{"zero"}, the
+#' prior of earlier versions). With \code{b_mean = "community"} under the
+#' default fixed prior, each covariate's species effects get a shared
+#' community average that is estimated, where the default centres them on what
+#' the traits predict. The average has a Normal(0, 1) prior. It needs more
+#' than one species. The grouped prior always has a community average, so
+#' \code{"community"} changes nothing there and \code{"zero"} is an error.
+#' \code{\link{returnCommunityResponse}} reads the average from such a fit.
+#'
 #' Embeddings can be used as occupancy covariates with an experimental prior
 #' that is off unless \code{embeddingVars} or \code{b_prior} is set. It is
 #' documented in the \link[=grouped-prior]{grouped-prior} help page.
