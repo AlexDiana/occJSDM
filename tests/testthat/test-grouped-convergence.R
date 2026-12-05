@@ -162,6 +162,27 @@ test_that("a measured coefficient that differs between chains is flagged by R-ha
   expect_identical(got$verdict, "review")
 })
 
+test_that("the R-hat rows are flagged over 1.05", {
+  # The limit for the rank-normalised R-hat. It was 1.1 for the Gelman-Rubin
+  # statistic the package reported up to 0.3.2, which ran further from 1 for
+  # the same disagreement between chains.
+  expect_identical(occJSDM:::GROUPED_LIMITS$rhat, 1.05)
+  # A measured coefficient between 1.05 and 1.1: flagged.
+  got <- gc_of(2L, c(0.3, 0.3), shift_measured = 0.06)
+  row <- check_row(got, "rhat_measured")
+  expect_gt(row$value, 1.05); expect_lt(row$value, 1.1)
+  expect_identical(row$limit, 1.05)
+  expect_true(row$flagged)
+  expect_identical(got$verdict, "review")
+  # One between 1.01 and 1.05: not flagged.
+  got <- gc_of(2L, c(0.3, 0.3), shift_measured = 0.03)
+  row <- check_row(got, "rhat_measured")
+  expect_gt(row$value, 1.01); expect_lt(row$value, 1.05)
+  expect_false(row$flagged)
+  expect_identical(check_row(got, "rhat_scales")$limit, 1.05)
+  expect_identical(got$verdict, "ok")
+})
+
 test_that("the two scales shared by all columns decide the verdict, the axis scales do not", {
   # One axis scale differs between the chains: reported, with how many are
   # over the limit, and the verdict is unchanged. Single axis scales, like
@@ -418,7 +439,7 @@ test_that("the summary of the checks names the verdict and explains every flag",
   expect_true(any(grepl("Verdict +\\| ok", ok)))
   expect_false(any(grepl("^  ! ", ok)))
   expect_true(any(grepl("Gradients", ok)) && any(grepl("beyond", ok)))
-  expect_true(has(ok, "axis scales (log): 0 of 3 over 1.10"))
+  expect_true(has(ok, "axis scales (log): 0 of 3 over 1.05"))
   expect_true(has(ok, "not part of the verdict"))
 })
 
