@@ -369,7 +369,7 @@ test_that("computeDiagnostics() warns when effective sample size is low", {
 })
 
 test_that("computeDiagnostics() warns on a block that has not converged", {
-  # The other threshold, max R-hat > 1.1. Asserted on the same short fixture
+  # The other threshold, max R-hat > 1.05. Asserted on the same short fixture
   # for the same reason: 20 iterations do not converge.
   out <- cached_diagnostics()
   expect_true(any(grepl("Convergence issue", out$warnings)))
@@ -711,8 +711,23 @@ test_that("computeDiagnostics() warns about chains that disagree in location or 
   rescaled <- one_block_output(cbind(stats::rnorm(1000L), 3 * stats::rnorm(1000L)))
   for (results_output in list(shifted, rescaled)) {
     expect_match(rhat_warnings(capture_with(computeDiagnostics, results_output)),
-                 "Convergence issue in 'sigmah_output'. Max R-hat > 1.1", fixed = TRUE)
+                 "Convergence issue in 'sigmah_output'. Max R-hat > 1.05", fixed = TRUE)
   }
+})
+
+test_that("computeDiagnostics() warns over 1.05 and not under it", {
+  # The threshold for the rank-normalised R-hat. It was 1.1 for the
+  # Gelman-Rubin statistic, which ran further from 1 for the same
+  # disagreement between chains.
+  set.seed(3L)
+  apart <- cbind(stats::rnorm(1000L), stats::rnorm(1000L) + 0.75)
+  close <- cbind(stats::rnorm(1000L), stats::rnorm(1000L) + 0.4)
+  expect_gt(reference_rhat(apart), 1.05); expect_lt(reference_rhat(apart), 1.1)
+  expect_gt(reference_rhat(close), 1.01); expect_lt(reference_rhat(close), 1.05)
+  expect_match(rhat_warnings(capture_with(computeDiagnostics, one_block_output(apart))),
+               "Convergence issue in 'sigmah_output'. Max R-hat > 1.05", fixed = TRUE)
+  expect_identical(rhat_warnings(capture_with(computeDiagnostics, one_block_output(close))),
+                   character())
 })
 
 test_that("computeDiagnostics() warns about a block one of whose chains never moved", {
@@ -801,7 +816,7 @@ test_that("computeDiagnostics() still warns about sizes whose chains disagree", 
   size[2L, , 2L] <- size[2L, , 2L] * exp(2)
   new <- capture_with(computeDiagnostics, count_results_output(size))
   expect_match(rhat_warnings(new),
-               "Convergence issue in 'log(size_output)'. Max R-hat > 1.1", fixed = TRUE)
+               "Convergence issue in 'log(size_output)'. Max R-hat > 1.05", fixed = TRUE)
 })
 
 test_that("returnConvergenceDiagnostics() gives the log_size rows the rank-normalised R-hat", {

@@ -64,7 +64,8 @@ test_that("rankNormalisedRhat() gives each parameter of a block its own draws", 
 
 # What it must and must not flag ---------------------------------------------
 #
-# The package warns above 1.1.
+# The package warns above 1.05. It warned above 1.1 on the classic statistic,
+# so that is the line the classic values are compared with here.
 
 test_that("rankNormalisedRhat() does not flag heavy-tailed chains that agree", {
   # Both chains are independent draws from one log-normal distribution with a

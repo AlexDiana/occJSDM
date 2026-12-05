@@ -53,9 +53,9 @@ embedding; it is wrong if the chains missed shared gradients.
 \item \code{rhat_measured} and \code{rhat_scales}: the largest R-hat among the measured
 coefficients, and among the logs of the two scales shared by all columns
 (the embedding leftover scale and, with measured covariates, the
-measured-group scale). Flagged over 1.1.
+measured-group scale). Flagged over 1.05.
 \item \code{rhat_axis}: the largest R-hat among the logs of the axis scales, with
-the number over 1.1 in \code{meaning}. Reported and not part of the verdict.
+the number over 1.05 in \code{meaning}. Reported and not part of the verdict.
 A single axis scale, like a single embedding coefficient, is not pinned
 down, and a few of them fail R-hat in fits whose chains agree on
 everything else.
@@ -89,10 +89,12 @@ embedding.
 
 The R-hat is the rank-normalised R-hat that \code{\link[=computeDiagnostics]{computeDiagnostics()}}
 reports and describes. Up to occJSDM 0.3.2 it was the Gelman-Rubin
-statistic of the \code{coda} package, and the limit of 1.1, the fits described
-under "How far the limits have been tested" and the R-hat values quoted
-there all used that statistic. They have not been repeated with this one,
-which is usually the closer to 1 for the same disagreement between chains.
+statistic of the \code{coda} package, with a limit of 1.1. The rank-normalised
+R-hat is usually the closer to 1 for the same disagreement between chains,
+so its limit is 1.05, which two chains pass at about the same distance
+apart. The fits described under "How far the limits have been tested", and
+the R-hat values and the limit of 1.1 quoted there, used the earlier
+statistic and have not been repeated with this one.
 
 \code{gradients} and \code{disagreement} are about the fitted sites, and hold for
 new sites that resemble them. They understate how far the chains differ at

@@ -445,7 +445,7 @@ blockRhatESS <- function(arr, n_params, niter, nchain) {
 #' entirely fixed/constant. In a count fit the size block (`size_output`) is
 #' checked on the log scale, as `log(size_output)`, because the raw draws have
 #' extreme right tails. Emits a warning for any parameter block whose
-#' max R-hat exceeds 1.1 or minimum ESS falls below 50. Called automatically
+#' max R-hat exceeds 1.05 or minimum ESS falls below 50. Called automatically
 #' at the end of \code{\link{runOccJSDM}}.
 #'
 #' For a fit made with `embeddingVars` (see
@@ -477,10 +477,13 @@ blockRhatESS <- function(arr, n_params, niter, nchain) {
 #' For the same disagreement between chains the rank-normalised R-hat is
 #' usually the closer to 1. Two chains whose centres are one posterior
 #' standard deviation apart give about 1.15, and gave about 1.5. The warning
-#' is still raised over 1.1, which is therefore a looser screen than it was:
-#' with two chains it now takes centres about 0.8 standard deviations apart,
-#' where it took about 0.45. Vehtari and others recommend 1.01. No R-hat is
-#' given for a single chain, or for chains of fewer than four draws.
+#' is therefore raised over 1.05, where it was raised over 1.1 up to 0.3.2.
+#' With two chains that is centres about 0.55 standard deviations apart; the
+#' earlier statistic passed 1.1 at about 0.45. It is a coarse screen for a
+#' fit that has just finished. Vehtari and others recommend 1.01 for the
+#' parameters a conclusion rests on, which
+#' \code{\link{returnConvergenceDiagnostics}} lets you apply to each one. No
+#' R-hat is given for a single chain, or for chains of fewer than four draws.
 #'
 #' @references
 #' Vehtari, A., Gelman, A., Simpson, D., Carpenter, B. and Burkner, P.-C.
@@ -612,8 +615,8 @@ computeDiagnostics <- function(results_output, embedding_rows = NULL){
         mean_rhat <- mean(rhat, na.rm = TRUE)
         message(sprintf("  R-hat | Max:  %7.3f | Mean: %7.3f", max_rhat, mean_rhat))
 
-        if (warn && is.finite(max_rhat) && max_rhat > 1.1) {
-          warning(sprintf("Convergence issue in '%s'. Max R-hat > 1.1", param_name), call. = FALSE)
+        if (warn && is.finite(max_rhat) && max_rhat > 1.05) {
+          warning(sprintf("Convergence issue in '%s'. Max R-hat > 1.05", param_name), call. = FALSE)
         }
       } else {
         message("  R-hat | [Requires multiple chains to compute]")
