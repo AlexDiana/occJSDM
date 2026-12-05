@@ -30,3 +30,35 @@ Wall time and peak memory per fit:
 Cost of the study, for each model type 100 fits times the mean wall time of its two timing fits, divided by 5 workers: binary 36 minutes, occupancy 111 minutes, two-stage 141 minutes, about 4.8 hours in all (stage 1 about 36 minutes, stage 2 about 4.2 hours). Peak memory stays under 0.8 GB per worker, so about 4 GB for five.
 
 Decision: the total is well under the spec's limit of about a day, so the study goes on as specified, with 50 replicates and chains of 5,000 and 5,000.
+
+## Stage 1
+
+Predictions committed at 2026-12-05 08:46:40 GMT (f5a5611). The run log's first line is 2026-12-05 08:54:30 GMT, so the predictions came first. Library commit bd78fa8, scripts at f5a5611 (tree clean), mains power, Low Power Mode off, no other R job running. 100 binary fits (2 arms by replicates 1 to 50), 4 chains of 5,000 and 5,000, 5 workers; all 100 fitted in 42.0 minutes with no error. Summary: `summarise.R --dir RES/stage1 --stage 1`, written to `stage1/summary-stage1.txt` and `stage1/per-fit-stage1.csv` in the results folder.
+
+Reading: **no shortfall to fix in this design.** The `plain` arm's average estimate for covariate 1 is 0.472, which is not under the 0.45 line. By the spec's rule stage 2 is not launched, and Doug decides whether to change the truth.
+
+The control itself holds: the `mean` arm passes every part in binary fits.
+
+- Mixing: 50 of 50 fits with both community averages under an R-hat of 1.1 (need 45).
+- Gain, covariate 1 (truth 0.5): mean error 0.005, covered in 46 of 50 (need 44).
+- Honest at zero, covariate 2 (truth 0): mean error -0.015, covered in 49 of 50.
+- No harm (reported in stage 1, not judged): pooled single-species coverage 0.942 in both arms, over 3,000 rows each.
+
+Reported, not judged:
+
+- The `plain` arm: covariate 1 estimate 0.472 (mean error -0.028), covered in 48 of 50; covariate 2 mean error -0.014, covered in 49 of 50; 50 of 50 fits mixed.
+- Scatter at zero, paired by replicate: standard deviation of the covariate 2 error 0.055 in both arms, root mean square 0.057 (`mean`) against 0.056 (`plain`), correlation 0.97 between the arms. The `mean` arm was further from 0 in 33 of 50 pairs.
+- R-hat of the constant (`mean` arm): median 1.003 and 1.004, largest 1.018, all 50 under 1.1 for both covariates.
+- Largest R-hat over species' effects: median 1.005 in both arms, largest 1.017 (`mean`) and 1.012 (`plain`).
+- Wall time per fit about 2 minutes (median 126 to 128 s), peak worker memory up to 0.9 GB.
+
+Against the predictions:
+
+- Shortfall: predicted 0.46 to 0.49, with "no shortfall" more likely than not; got 0.472 and no shortfall. The `plain` arm's coverage for covariate 1 was predicted at 40 to 48 of 50; got 48.
+- Mixing: predicted at least 48 of 50; got 50.
+- Gain: predicted an error under 0.02 and 45 to 49 of 50 covered; got 0.005 and 46.
+- Honest at zero: predicted an error under 0.02 and 45 to 49 covered; got -0.015 and 49.
+- No harm: predicted the arms within 0.01 of each other and both at about 0.90 to 0.94; got 0.942 in both, just above the range.
+- No result was a surprise by the file's own definitions.
+
+What this means: with true effects that vary across species as widely as the harness's standard truth (a standard deviation of about 1 to 2 on the logit scale), the default prior's pull of the community average towards zero is small, about 6% of a true average of 0.5, and its intervals still cover. The shortfall of the binary evidence, made with a spread of about 0.5, is not reproduced. The spec names the alternative: a truth with a narrower spread, which needs a larger change to the simulator and is Doug's decision.
