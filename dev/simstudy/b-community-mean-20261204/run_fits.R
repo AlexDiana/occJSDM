@@ -6,7 +6,11 @@
 # Usage:
 #   Rscript --vanilla run_fits.R --lib PATH --model M --reps A:B --workers N
 #     --outdir DIR --commit SHA [--arms plain,mean] [--nchain 4]
-#     [--nburn 5000] [--niter 5000]
+#     [--nburn 5000] [--niter 5000] [--truth standard|narrow]
+# --truth narrow is the spec's narrower truth (amendment of 5 December 2026):
+# each covariate's true effects get a spread across species of exactly 0.5
+# (b_sd) before the averages are set. Records of the two truths must go to
+# different folders.
 # M is one model type or several joined by commas. A fit whose record file
 # already exists is skipped, so a stopped run is resumed by running it again.
 # A fit that ended in an error also writes a final record and is skipped on a
@@ -35,6 +39,8 @@ arms <- strsplit(arg("arms", "plain,mean"), ",")[[1]]
 mcmc <- list(nchain = as.integer(arg("nchain", "4")), nburn = as.integer(arg("nburn", "5000")),
              niter = as.integer(arg("niter", "5000")), nthin = 1L, ncores = 1L)
 if (!all(arms %in% c("plain", "mean"))) stop("--arms must be plain, mean or both")
+truth_name <- arg("truth", "standard")
+if (!truth_name %in% c("standard", "narrow")) stop("--truth must be standard or narrow")
 if (!all(models %in% c("binary", "occupancy", "two_stage")))
   stop("--model must be binary, occupancy or two_stage, or several joined by commas")
 if (is.na(workers) || workers < 1L) stop("--workers must be a positive number")
@@ -92,6 +98,8 @@ if (!identical(head_sha, commit))
   cat("note:     the scripts' repository is at ", head_sha, ", not --commit\n", sep = "")
 cat("library:  ", lib, " (occJSDM ", as.character(utils::packageVersion("occJSDM", lib.loc = lib)), ")\n", sep = "")
 cat("R:        ", R.version.string, "\n", sep = "")
+cat("truth:    ", truth_name, if (truth_name == "narrow") " (spread of each covariate's effects across species 0.5)" else
+      " (the harness's spread)", "; community averages 0.5 and 0\n", sep = "")
 cat("chains:   ", mcmc$nchain, " chains of ", mcmc$nburn, " burn-in and ", mcmc$niter,
     " kept sweeps, thinning 1, one thread\n", sep = "")
 cat("power:\n", paste0("  ", trimws(power_lines()), "\n"), sep = "")
@@ -133,7 +141,8 @@ pooled <- function(x) {
   c(mean = mean(x), lower = q[1], upper = q[2])
 }
 
-run_one <- function(job, outdir, commit, mcmc, scripts_commit, scripts_clean, scripts_status) {
+run_one <- function(job, outdir, commit, mcmc, scripts_commit, scripts_clean, scripts_status,
+                    truth_name) {
   model <- job$model
   arm <- job$arm
   replicate <- job$replicate
@@ -145,7 +154,7 @@ run_one <- function(job, outdir, commit, mcmc, scripts_commit, scripts_clean, sc
   spec$listPriors <- if (arm == "mean") list(b_mean = "community") else list()
 
   seed <- simstudy_seed_for(spec, replicate)
-  rec <- list(model = model, arm = arm, replicate = replicate, seed = seed,
+  rec <- list(model = model, arm = arm, replicate = replicate, seed = seed, truth = truth_name,
               data_md5 = NA_character_, commit = commit, mcmc = mcmc,
               scripts_commit = scripts_commit, scripts_clean = scripts_clean,
               scripts_status = scripts_status, rng_kind = RNGkind(),
@@ -155,6 +164,7 @@ run_one <- function(job, outdir, commit, mcmc, scripts_commit, scripts_clean, sc
   # gives a record. Assignments inside it land in this function's frame.
   err <- tryCatch({
     truth <- draw_truth(spec, seed)
+    if (truth_name == "narrow") truth$jsdmParams$b_sd <- c(0.5, 0.5)
     truth$jsdmParams$b_mean <- c(0.5, 0)
     sim <- simstudy_simulate(truth)
     rec$data_md5 <- unname(tools::md5sum(bytes = serialize(sim$data_list, NULL)))
@@ -250,7 +260,7 @@ t0 <- Sys.time()
 job_list <- lapply(seq_len(nrow(jobs)), function(i) as.list(jobs[i, c("model", "arm", "replicate")]))
 res <- clusterApplyLB(cl, job_list, run_one, outdir = outdir, commit = commit, mcmc = mcmc,
                     scripts_commit = scripts_commit, scripts_clean = scripts_clean,
-                    scripts_status = scripts_status)
+                    scripts_status = scripts_status, truth_name = truth_name)
 errs <- Filter(function(r) !is.null(r$error), res)
 cat(sprintf("fitted:   %d in %.1f min, %d with an error\n", length(res),
             as.numeric(difftime(Sys.time(), t0, units = "mins")), length(errs)))

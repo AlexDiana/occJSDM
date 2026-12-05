@@ -621,7 +621,7 @@ simulateData <- function(
     n, S, p, g, gt, d, tau, rnb, ds, ns,
     sigma_b, sigma_bs, sigma_ts, sigma_h, sigma_s, l_s,
     useSpatField, usingSplines, model, embedding = NULL,
-    b_mean = NULL){
+    b_mean = NULL, b_sd = NULL){
 
   # simulate data
   {
@@ -678,16 +678,31 @@ simulateData <- function(
     # Environmental covariates coefficient
     B <- t(computeBtcoef(G, Tr, A, C, Bt))
 
-    # Fix each covariate's true community-average effect exactly by shifting
-    # its row; no random number is drawn
+    # Fix each covariate's true spread across species (b_sd) and then its
+    # community-average effect (b_mean) exactly, by moving its row; no
+    # random number is drawn. B_shift is what is added to the drawn B, here
+    # and in computePsiCoef(), so the recorded B is the one in eta.
     B_shift <- NULL
+    if(!is.null(b_sd)){
+      if(!is.numeric(b_sd) || length(b_sd) != nrow(B) || any(!is.finite(b_sd)) ||
+         any(b_sd <= 0))
+        stop("b_sd must be ", nrow(B),
+             " positive finite numbers, one per occupancy design column")
+      if(ncol(B) < 2) stop("b_sd needs more than one species")
+      sds <- apply(B, 1, sd)
+      if(any(sds == 0))
+        stop("b_sd cannot scale a covariate whose effects are equal across species")
+      m <- rowMeans(B)
+      B_shift <- (m + (B - m) * (b_sd / sds)) - B
+    }
     if(!is.null(b_mean)){
       if(!is.numeric(b_mean) || length(b_mean) != nrow(B) || any(!is.finite(b_mean)))
         stop("b_mean must be ", nrow(B),
              " finite numbers, one per occupancy design column")
-      B_shift <- b_mean - rowMeans(B)
-      B <- B + B_shift
+      shift <- b_mean - rowMeans(if(is.null(B_shift)) B else B + B_shift)
+      B_shift <- if(is.null(B_shift)) shift else B_shift + shift
     }
+    if(!is.null(B_shift)) B <- B + B_shift
 
     # Spatial response to traits
     Gs <- matrix(0, g, ps)
@@ -896,6 +911,7 @@ simulateData <- function(
       "varPart" = varPart
     )
     if(!is.null(b_mean)) trueParams$b_mean <- b_mean
+    if(!is.null(b_sd)) trueParams$b_sd <- b_sd
   }
 
   if(!is.null(X_emb)){
@@ -932,7 +948,7 @@ computePsiCoef <- function(
   B0_mat <- matrix(B0, n, S, byrow = T)
 
   B <- t(computeBtcoef(G, Tr_b, A, C, Bt))
-  # simulator only: rows of B moved to fix the community averages
+  # simulator only: rows of B moved to fix the community averages and spreads
   if(!is.null(B_shift)) B <- B + B_shift
 
   XB_prod <- X %*% B

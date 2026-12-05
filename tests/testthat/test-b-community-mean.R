@@ -97,7 +97,7 @@ test_that("a fit without the constant is still refused, and a fit with no traits
   expect_identical(nrow(returnCommunityResponse(none)), 2L)
 })
 
-bm_sim <- function(b_mean = NULL, embedding = NULL, seed = 1L) {
+bm_sim <- function(b_mean = NULL, embedding = NULL, seed = 1L, b_sd = NULL) {
   n <- FIXTURE_N; S <- FIXTURE_S; M <- 2L; P <- 1L; K <- 2L
   set.seed(seed)
   model <- "binary"
@@ -111,6 +111,7 @@ bm_sim <- function(b_mean = NULL, embedding = NULL, seed = 1L) {
                      sigma_h = 1, sigma_s = 0.5, l_s = 0.3,
                      tau = rep(1, S), useSpatField = FALSE)
   if (!is.null(b_mean)) jsdmParams$b_mean <- b_mean
+  if (!is.null(b_sd)) jsdmParams$b_sd <- b_sd
   if (!is.null(embedding)) jsdmParams$embedding <- embedding
   params <- list(p = matrix(stats::runif(P * S, 0.3, 0.6), P, S),
                  q = matrix(stats::runif(P * S, 0.01, 0.05), P, S),
@@ -146,5 +147,53 @@ test_that("b_mean shifts the measured rows only when there is an embedding", {
   b <- bm_sim(b_mean = c(0.5, 0), embedding = emb, seed = 8L)
   Ba <- a$true_params$jsdmParams_true$B; Bb <- b$true_params$jsdmParams_true$B
   expect_equal(rowMeans(Bb)[1:2], c(0.5, 0), tolerance = 1e-12)
+  expect_identical(Bb[3:6, ], Ba[3:6, ])
+})
+
+test_that("b_sd sets each covariate's true spread exactly and keeps the shape and the average", {
+  a <- bm_sim(seed = 7L); b <- bm_sim(b_sd = c(0.5, 0.25), seed = 7L)
+  ja <- a$true_params$jsdmParams_true; jb <- b$true_params$jsdmParams_true
+  expect_equal(apply(jb$B, 1, stats::sd), c(0.5, 0.25), tolerance = 1e-12)
+  expect_equal(rowMeans(jb$B), rowMeans(ja$B), tolerance = 1e-12)
+  z <- function(B) (B - rowMeans(B)) / apply(B, 1, stats::sd)
+  expect_equal(z(jb$B), z(ja$B), tolerance = 1e-12)
+  for (nm in c("B0", "G", "A", "C", "Bt", "U", "L"))
+    expect_identical(jb[[nm]], ja[[nm]], info = nm)
+  expect_identical(b$data_list$traits, a$data_list$traits)
+  expect_identical(jb$b_sd, c(0.5, 0.25))
+  expect_null(ja$b_sd)
+})
+
+test_that("the scaled effects are the ones that reach the linear predictor", {
+  a <- bm_sim(seed = 9L); b <- bm_sim(b_sd = c(0.5, 0.5), b_mean = c(0.5, 0), seed = 9L)
+  ja <- a$true_params$jsdmParams_true; jb <- b$true_params$jsdmParams_true
+  dB <- jb$B - ja$B                                   # covariate x species
+  dEta <- jb$eta - ja$eta                             # site x species
+  # Every site's change must be a combination of the covariates' changes.
+  res <- stats::lm.fit(t(dB), t(dEta))$residuals
+  expect_lt(max(abs(res)), 1e-10)
+  expect_gt(max(abs(dEta)), 0.01)
+})
+
+test_that("b_sd and b_mean together give both numbers exactly", {
+  b <- bm_sim(b_sd = c(0.5, 0.5), b_mean = c(0.5, 0), seed = 7L)
+  jb <- b$true_params$jsdmParams_true
+  expect_equal(apply(jb$B, 1, stats::sd), c(0.5, 0.5), tolerance = 1e-12)
+  expect_equal(rowMeans(jb$B), c(0.5, 0), tolerance = 1e-12)
+  expect_identical(jb$b_mean, c(0.5, 0))
+})
+
+test_that("b_sd must be one positive finite number per occupancy design column", {
+  for (bad in list(0.5, c(0.5, 0.5, 1), c(0.5, NA), c("a", "b"), c(0.5, Inf), c(0.5, 0), c(0.5, -1)))
+    expect_error(bm_sim(b_sd = bad, seed = 7L),
+                 "b_sd must be 2 positive finite numbers, one per occupancy design column")
+})
+
+test_that("b_sd scales the measured rows only when there is an embedding", {
+  emb <- list(n_emb = 4L)
+  a <- bm_sim(embedding = emb, seed = 8L)
+  b <- bm_sim(b_sd = c(0.5, 0.5), embedding = emb, seed = 8L)
+  Ba <- a$true_params$jsdmParams_true$B; Bb <- b$true_params$jsdmParams_true$B
+  expect_equal(apply(Bb[1:2, ], 1, stats::sd), c(0.5, 0.5), tolerance = 1e-12)
   expect_identical(Bb[3:6, ], Ba[3:6, ])
 })

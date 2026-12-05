@@ -117,6 +117,17 @@ logistic <- function(x) 1 / (1 + exp(-x))
 #'   (the species leftovers) is as drawn, and \code{B} then differs from what
 #'   \code{G}, \code{A}, \code{C} and \code{Bt} alone give by the shift.
 #'   Embedding rows of \code{B} are not shifted.}
+#'   \item{b_sd}{Optional; \code{NULL} (no change) by default. A numeric
+#'   vector of positive numbers, one per occupancy design column, as for
+#'   \code{b_mean}. It fixes each covariate's true spread across species
+#'   exactly: every species' effect for that covariate is moved away from or
+#'   towards the covariate's average by the same factor, so that the
+#'   standard deviation across species (\code{sd()}) is that number. No
+#'   extra random number is used. With \code{b_mean} as well, the spread is
+#'   set first and the average second, so both numbers hold.
+#'   \code{jsdmParams_true$b_sd} records the numbers. As for \code{b_mean},
+#'   the recorded \code{Bt} is as drawn, embedding rows are not changed, and
+#'   more than one species is needed.}
 #'   \item{embedding}{Optional; \code{NULL} (no embedding block) by
 #'   default. A list that adds a block of correlated numeric covariates (for
 #'   example satellite embeddings) after the \code{ncov_psi} measured
@@ -308,7 +319,8 @@ simulateOccJSDMData <- function(list_datasettings,
     sigma_b, sigma_bs, sigma_ts, sigma_h, sigma_s, l_s,
     useSpatField = useSpatField, usingSplines = F, model = jSDMsimModel,
     embedding = list_jsdmParams$embedding,
-    b_mean = list_jsdmParams$b_mean)
+    b_mean = list_jsdmParams$b_mean,
+    b_sd = list_jsdmParams$b_sd)
 
   # data
   {

@@ -211,3 +211,36 @@ Decided: 2, the number the data are simulated with (Doug, 4 December 2026). The 
 - Whether the study adds cells to the harness's scenario grid or uses a driver of its own, as long as both arms fit the same data and the data can be reproduced.
 - The layout of the per-fit record and of the summary tables.
 - The wording of the help paragraph and the `NEWS.md` entry.
+
+## Amendment of 5 December 2026: a narrower truth
+
+Written by Claude on 5 December 2026 after stage 1 under the first truth was read, at Doug's request ("go with option 1", choosing this over stopping the test). Nothing above this section is changed by it.
+
+### Why
+
+Stage 1 under the first truth read "no shortfall to fix in this design" (`RECORD.md`, section *Stage 1*): the `plain` arm's estimate of covariate 1 was 0.472, not under 0.45, while the `mean` arm passed every part of the control. That reading stands. The spec's *Risks and limits* named the cause in advance: the harness's standard truth spreads each covariate's effects across species with a standard deviation of about 1 to 2 on the logit scale, against about 0.5 in the binary evidence, and with a wide spread the default prior's pull of the community average towards zero is small. This amendment adds a second truth in which the spread is that of the evidence, so that the question the test was built for can be asked.
+
+### The narrower truth
+
+- Everything as in *The truth* above, and the same draws: the data are simulated from the same seeds, with the same seed label per model type, so a replicate's intercepts, traits, latent traits, covariates and detection settings are those of the first truth.
+- After the effects are drawn, each covariate's effects across species are scaled about their average so that their standard deviation across the 30 species (`sd()`, divisor 29) is exactly 0.5. The community averages are then set to exactly 0.5 and 0 as before.
+- Scaling a covariate's effects about their average is the same as scaling its trait effects, its latent-trait responses and its species leftovers by one factor and adding a constant, so the fitted model is still right apart from the constant.
+- The intercepts, detection, latent site factors and everything else are unchanged. The intercepts keep their own spread.
+
+### The simulator setting
+
+`simulateOccJSDMData()` gains a second optional entry in its JSDM parameter list, `b_sd`: one positive number per occupancy design column, as for `b_mean`. When it is given, each covariate's true effects are scaled about their average so that their standard deviation across species is exactly that number; no random number is drawn. When it is absent the simulator returns exactly what it returns today. With both settings the scaling is done first and the shift second, so both numbers hold exactly. It needs more than one species. Embedding rows are not scaled. The name `b_sd` is Claude's suggestion and Doug may change it.
+
+### The study under the narrower truth
+
+- Two new stages, read exactly as stages 1 and 2 above: the same arms, fits, chain length, latent traits, replicates 1 to 50, pass rule, thresholds, handling of errored fits, and stage 1 readings (the control, and the shortfall line at 0.45).
+- Output in new folders, `stage1-narrow/` and `stage2-narrow/` under the same results folder, so records of the two truths are never mixed. Each record names its truth, and the summariser refuses a folder whose records differ in truth.
+- The library is installed again from the commit that adds `b_sd`, and the identity check is run again with it: with `b_sd` and `b_mean` both off, all sixteen configurations must still be identical to `main` at `6573422`.
+- No new timing run: the fits are the same size and the chain length is unchanged, so the cost is the 4.8 hours already measured.
+- Predictions for the narrower truth are added to `PREDICTIONS.md` and committed before the first fit under it.
+- Doug is told before each launch.
+
+### Limits this adds
+
+- The spread is chosen to match the evidence in which the problem was seen. A result under this truth says what the constant does where the default prior falls short; it does not say how often real communities are like that.
+- With a spread of 0.5, an intercept spread of 1 and the same detection settings, species differ less in their responses than in their prevalence. That is closer to the binary evidence and to ordinary communities with similar species, not to communities with strongly contrasting responses.

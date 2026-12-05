@@ -52,6 +52,12 @@ if (length(outside))
   stop("records outside the replicates judged (", min(reps), " to ", max(reps), "): ",
        paste(outside, collapse = ", "), "; give --reps to judge another set")
 
+# Records written before the narrower truth was added carry no truth field;
+# they are of the standard truth.
+truth_of <- vapply(recs, function(r) r$truth %||% "standard", "")
+if (length(unique(truth_of)) != 1L)
+  stop("the records in ", dir, " differ in truth (", paste(sort(unique(truth_of)), collapse = ", "), ")")
+
 for (mod in models) {
   rs <- recs[model_of == mod]
   if (length(unique(lapply(rs, `[[`, "commit"))) != 1L)
@@ -100,8 +106,8 @@ for (mod in models) {
 
   say()
   say("== %s (stage %d) ==", mod, v$stage)
-  say("commit %s; %d chains of %d + %d; %d mean-arm and %d plain-arm records",
-      rs[[1]]$commit, mc$nchain, mc$nburn, mc$niter, length(mean_arm), length(plain_arm))
+  say("commit %s; truth %s; %d chains of %d + %d; %d mean-arm and %d plain-arm records",
+      rs[[1]]$commit, truth_of[1], mc$nchain, mc$nburn, mc$niter, length(mean_arm), length(plain_arm))
   say("VERDICT: %s%s", v$verdict,
       if (length(v$failing)) paste0(" (failing: ", paste(v$failing, collapse = ", "), ")") else "")
   say()
@@ -210,6 +216,7 @@ row_of <- function(r) {
   sp <- r$species
   data.frame(
     model = r$model, arm = r$arm, replicate = r$replicate, seed = r$seed,
+    truth = r$truth %||% "standard",
     data_md5 = r$data_md5 %||% NA_character_, commit = r$commit,
     error = if (is.null(r$error)) NA_character_ else r$error,
     wall_seconds = r$wall_seconds, peak_kb = r$peak_kb,
