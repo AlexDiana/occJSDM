@@ -15,9 +15,9 @@
 # (dev/count-model/stage1-report.md). The step size of each species is
 # adapted during burn-in, as in b0_shift_step().
 #
-# This is stage 1 of the count model: nothing here is called by the sampler
-# loop yet. Stage 2 calls count_log_mean() to form the log mean of every
-# sample and count_size_step() once per iteration.
+# The chain (run_one_chain() in R/chains.R) calls count_log_mean() to form
+# the log mean of every sample and count_size_step() once per iteration, and
+# update_jSDMcoef() calls count_working_response().
 
 # The acceptance rate a one-dimensional random walk is tuned to.
 count_size_target_acceptance <- 0.44
@@ -39,6 +39,31 @@ count_log_mean <- function(eta, idx_site, log_effort) {
       !all(is.finite(log_effort)))
     stop("log_effort must be finite, with one value per sample", call. = FALSE)
   eta[idx_site, , drop = FALSE] + log_effort
+}
+
+# The working response of a count fit, which lets the Gaussian coefficient
+# updates of the binary model fit counts. For sample row m at site i and
+# species j the offset is o = log_effort[m] - log(size[j]), the predictor is
+# phi = eta[i, j] + o, and the weight is one Polya-Gamma draw of shape
+# y + size[j] at phi. The row adds the weight to Omega[i, j] and
+# (y - size[j]) / 2 - weight * o to k[i, j]. y is sample rows by species,
+# eta is sites by species, site_index maps each row to its site, and
+# log_effort has one value per row. A missing count (NA) is set to 0 for the
+# draw only, so that every cell gets one draw whatever is missing, and then
+# adds nothing to k or Omega. Returns k and Omega, sites by species.
+count_working_response <- function(y, eta, size, site_index, log_effort) {
+  seen <- !is.na(y)
+  y[!seen] <- 0
+  o <- outer(log_effort, log(size), "-")
+  shape <- sweep(y, 2, size, "+")
+  omega <- samplePGcount_cpp(shape, eta[site_index, , drop = FALSE] + o)
+  omega[!seen] <- 0
+  k_rows <- sweep(y, 2, size, "-") / 2 - omega * o
+  k_rows[!seen] <- 0
+  list(
+    k = unname(rowsum(k_rows, site_index, reorder = TRUE)),
+    Omega = unname(rowsum(omega, site_index, reorder = TRUE))
+  )
 }
 
 # The log prior density of log(r), up to a constant, when 1 / sqrt(r) is

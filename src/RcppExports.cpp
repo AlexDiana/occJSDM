@@ -437,6 +437,24 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// site_loglik_count_cpp
+arma::vec site_loglik_count_cpp(const arma::mat& eta, const arma::mat& y, const Rcpp::IntegerVector& row_site, const arma::vec& log_effort, const arma::vec& size, const arma::mat& loadings, const arma::mat& nodes, const arma::vec& log_weights);
+RcppExport SEXP _occJSDM_site_loglik_count_cpp(SEXP etaSEXP, SEXP ySEXP, SEXP row_siteSEXP, SEXP log_effortSEXP, SEXP sizeSEXP, SEXP loadingsSEXP, SEXP nodesSEXP, SEXP log_weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type eta(etaSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type row_site(row_siteSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type log_effort(log_effortSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type size(sizeSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type loadings(loadingsSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type nodes(nodesSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type log_weights(log_weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(site_loglik_count_cpp(eta, y, row_site, log_effort, size, loadings, nodes, log_weights));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_occJSDM_chain_moments_ess_cpp", (DL_FUNC) &_occJSDM_chain_moments_ess_cpp, 4},
@@ -465,6 +483,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_occJSDM_nbLogPmf_cpp", (DL_FUNC) &_occJSDM_nbLogPmf_cpp, 3},
     {"_occJSDM_samplePGcount_cpp", (DL_FUNC) &_occJSDM_samplePGcount_cpp, 2},
     {"_occJSDM_site_loglik_cpp", (DL_FUNC) &_occJSDM_site_loglik_cpp, 6},
+    {"_occJSDM_site_loglik_count_cpp", (DL_FUNC) &_occJSDM_site_loglik_count_cpp, 8},
     {NULL, NULL, 0}
 };
 

@@ -9,7 +9,8 @@
 #'   \code{"beta_theta"} (collection intercepts and covariate effects),
 #'   \code{"p"} (PCR true-positive probabilities), \code{"q"} (PCR
 #'   false-positive probabilities), or \code{"theta0"} (field-contamination
-#'   probabilities).
+#'   probabilities), or \code{"size"} (the negative binomial size of each
+#'   species; count fits only).
 #' @param species Optional character vector of species names. \code{NULL}
 #'   returns every species, in fitted order.
 #' @param covariate Optional character vector of fitted covariate names, for
@@ -30,7 +31,9 @@
 #' models they are on the log-odds scale, and for continuous models occupancy
 #' coefficients are on the response scale. Numeric covariates use the fitting
 #' function's standardization; factor coefficients use its fitted contrasts.
-#' The \code{p}, \code{q} and \code{theta0} draws are probabilities.
+#' The \code{p}, \code{q} and \code{theta0} draws are probabilities. In a count
+#' fit (see [countModel]) the coefficients are on the log scale of the expected
+#' count per unit of effort, and \code{"size"} draws are on the count scale.
 #'
 #' The iteration axis indexes saved draws after burn-in, from \code{1} to the
 #' number retained per chain. It does not give the original sampler iteration
@@ -54,7 +57,7 @@
 #' @export
 returnPosteriorDraws <- function(fitmodel, parameter, species = NULL,
                                  covariate = NULL, primer = NULL) {
-  supported <- c("beta0_psi", "beta_psi", "beta_theta", "p", "q", "theta0")
+  supported <- c("beta0_psi", "beta_psi", "beta_theta", "p", "q", "theta0", "size")
   if (!is.character(parameter) || length(parameter) != 1L ||
       is.na(parameter) || !parameter %in% supported) {
     stop("'parameter' must be a single name from: ", paste(supported, collapse = ", "))
@@ -78,12 +81,13 @@ returnPosteriorDraws <- function(fitmodel, parameter, species = NULL,
     beta_theta = results$beta_theta_output,
     p = results$p_output,
     q = results$q_output,
-    theta0 = results$theta0_output
+    theta0 = results$theta0_output,
+    size = results$jsdm_output$size_output
   )
   if (is.null(draws) || length(draws) == 0L) {
     stop("Parameter '", parameter, "' has no saved draws in this fit")
   }
-  species_only <- parameter %in% c("beta0_psi", "theta0")
+  species_only <- parameter %in% c("beta0_psi", "theta0", "size")
   if (!is.numeric(draws) || length(dim(draws)) != if (species_only) 3L else 4L) {
     stop("Saved draws for '", parameter, "' have an unexpected array shape")
   }

@@ -1,6 +1,8 @@
 #include <RcppArmadillo.h>
 #include <cmath>
 #include <limits>
+#include <vector>
+#include "count.h"
 
 namespace {
 double log_add(double a, double b) {
@@ -41,6 +43,57 @@ arma::vec site_loglik_cpp(const arma::mat& eta,
         const double predictor = eta(i, j) + shifts(k, j);
         conditional += log_add(log_sigmoid(-predictor) + log_g0(i, j),
                                log_sigmoid(predictor) + log_g1(i, j));
+      }
+      total = log_add(total, conditional);
+    }
+    result(i) = total;
+  }
+  return result;
+}
+
+// The same integral for a count fit. A site's sample rows share its predictor
+// and its factor scores, so the factor is integrated once over the product of
+// the negative-binomial probabilities of all the site's rows and species. Row
+// r belongs to site row_site(r) (1-based row of eta) and has log mean
+// eta + shift + log_effort(r); size holds one size per species. A missing
+// count (NA) gives a factor of 1, so a site with none observed scores 0.
+// [[Rcpp::export]]
+arma::vec site_loglik_count_cpp(const arma::mat& eta,
+                               const arma::mat& y,
+                               const Rcpp::IntegerVector& row_site,
+                               const arma::vec& log_effort,
+                               const arma::vec& size,
+                               const arma::mat& loadings,
+                               const arma::mat& nodes,
+                               const arma::vec& log_weights) {
+  if (y.n_cols != eta.n_cols || size.n_elem != eta.n_cols ||
+      static_cast<arma::uword>(row_site.size()) != y.n_rows ||
+      log_effort.n_elem != y.n_rows ||
+      loadings.n_cols != eta.n_cols || nodes.n_cols != loadings.n_rows ||
+      nodes.n_rows != log_weights.n_elem || nodes.n_rows == 0) {
+    Rcpp::stop("Incompatible count site likelihood dimensions.");
+  }
+  std::vector<std::vector<arma::uword> > rows(eta.n_rows);
+  for (arma::uword r = 0; r < y.n_rows; ++r) {
+    const int site = row_site[r];
+    if (site == NA_INTEGER || site < 1 || static_cast<arma::uword>(site) > eta.n_rows) {
+      Rcpp::stop("Count rows must name a site of eta.");
+    }
+    rows[site - 1].push_back(r);
+  }
+  const arma::mat shifts = nodes * loadings;
+  arma::vec result(eta.n_rows);
+  for (arma::uword i = 0; i < eta.n_rows; ++i) {
+    Rcpp::checkUserInterrupt();
+    double total = -std::numeric_limits<double>::infinity();
+    for (arma::uword k = 0; k < nodes.n_rows; ++k) {
+      double conditional = log_weights(k);
+      for (arma::uword j = 0; j < eta.n_cols; ++j) {
+        const double predictor = eta(i, j) + shifts(k, j);
+        for (arma::uword r : rows[i]) {
+          if (ISNAN(y(r, j))) continue;
+          conditional += nb_logpmf(y(r, j), predictor + log_effort(r), size(j));
+        }
       }
       total = log_add(total, conditional);
     }

@@ -51,5 +51,7 @@ iterations in the first dimension
 Computes the quantiles of the predictive occupancy probability at new sites
 }
 \details{
-Compute the credible interval of the occupancy probability at new sites
+Compute the credible interval of the occupancy probability at new sites. For
+a count fit (see \code{\link{countModel}}) the quantity is the expected count
+per unit of effort at the new sites, not an occupancy probability.
 }

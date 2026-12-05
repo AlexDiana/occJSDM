@@ -30,6 +30,9 @@ A ggplot object
 Plot predicted occupancy probability across a covariate gradient.
 }
 \details{
+Not defined for a count fit (see \code{\link{countModel}}), whose predictor
+is the log expected count; the function stops with an error.
+
 Plots, for a single occupancy covariate, a smooth curve of predicted
 occupancy probability (with a credible band) across the observed
 range of that covariate, faceted by species, with a rug of the

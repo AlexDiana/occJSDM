@@ -598,6 +598,9 @@ plotOccupancyCovariates <- function(fitModel,
 #' Predicted occupancy probability across a covariate gradient.
 #'
 #' @details
+#' Not defined for a count fit (see \code{\link{countModel}}), whose predictor
+#' is the log expected count; the function stops with an error.
+#'
 #' Returns, for a single occupancy covariate, the posterior credible
 #' interval of predicted occupancy probability across a grid of values
 #' of that covariate, for each species. All other occupancy covariates
@@ -646,6 +649,8 @@ returnOccupancyGradient <- function(fitModel,
                                      n_grid = 40,
                                      confidence = .95,
                                      quantile_range = c(.02, .98)){
+
+  stop_if_count_fit(fitModel, "returnOccupancyGradient")
 
   if(is.null(covName)){
     stop("No name provided")
@@ -721,6 +726,9 @@ returnOccupancyGradient <- function(fitModel,
 #' Plot predicted occupancy probability across a covariate gradient.
 #'
 #' @details
+#' Not defined for a count fit (see \code{\link{countModel}}), whose predictor
+#' is the log expected count; the function stops with an error.
+#'
 #' Plots, for a single occupancy covariate, a smooth curve of predicted
 #' occupancy probability (with a credible band) across the observed
 #' range of that covariate, faceted by species, with a rug of the
@@ -750,6 +758,8 @@ plotOccupancyGradient <- function(fitModel,
                                    idx_species = NULL,
                                    n_grid = 40,
                                    confidence = .95){
+
+  stop_if_count_fit(fitModel, "plotOccupancyGradient")
 
   speciesNames <- fitModel$infos$speciesNames
 
@@ -829,6 +839,10 @@ stopIfNoRawCovariates <- function(fitModel, what){
 #' sites or averages over unmeasured site conditions. They are not evidence
 #' of a causal effect of the covariate.
 #'
+#' In a count fit (see \code{\link{countModel}}) the link is the log, not the
+#' logit: the curve is the expected count per unit of effort, not an occupancy
+#' probability.
+#'
 #' @param fitModel Output from the function runOccJSDM.
 #' @param covName Character scalar. Name of one occupancy covariate in the
 #'   original input data, before scaling or spline expansion.
@@ -870,9 +884,16 @@ returnCovariateEffect <- function(fitModel, covName, idx_species = NULL,
     list_matrix = fitModel$infos$list_X_psi_mat,
     speciesNames = fitModel$infos$speciesNames,
     X0 = fitModel$infos$X0_psi, X = fitModel$X_psi,
-    link = if (fitModel$infos$jsdmModel == "continuous") "identity" else "logit",
+    link = covariate_effect_link(fitModel),
     confidence = confidence
   )
+}
+
+# The scale of a covariate effect: the response itself for a continuous fit,
+# the expected count per unit of effort for a count fit, and the occupancy
+# probability otherwise.
+covariate_effect_link <- function(fitModel) {
+  switch(fitModel$infos$jsdmModel, continuous = "identity", counts = "log", "logit")
 }
 
 # Validate shared public arguments before any posterior calculations.
@@ -921,7 +942,7 @@ plotCovariateEffect <- function(fitModel, covNames, idx_species = NULL,
     data <- returnCovariateEffect(fitModel, cov_name, idx_species, confidence)
     plot_covariate_response(
       data, cov_name, fitModel$infos$list_X_psi_mat$is_numeric[[cov_name]],
-      link = if (fitModel$infos$jsdmModel == "continuous") "identity" else "logit",
+      link = covariate_effect_link(fitModel),
       confidence = confidence
     )
   })
@@ -935,6 +956,9 @@ plotCovariateEffect <- function(fitModel, covNames, idx_species = NULL,
 #' @details
 #' Returns the posterior samples of the baseline occupancy probability
 #' (intercept-only, on the probability scale) for each species.
+#'
+#' Not defined for a count fit (see \code{\link{countModel}}), whose predictor
+#' is the log expected count; the function stops with an error.
 #'
 #' @param fitModel Output from the function runOccJSDM
 #'
@@ -952,6 +976,8 @@ plotCovariateEffect <- function(fitModel, covNames, idx_species = NULL,
 #'
 returnOccupancyRates <- function(fitModel){
 
+  stop_if_count_fit(fitModel, "returnOccupancyRates")
+
   speciesNames <- fitModel$infos$speciesNames
 
   logisticB0_output <- logistic(fitModel$results_output$jsdm_output$B0_output)
@@ -968,6 +994,9 @@ returnOccupancyRates <- function(fitModel){
 #'
 #' @details
 #' Plots the 95% credible interval of the baseline occupancy rates
+#'
+#' Not defined for a count fit (see \code{\link{countModel}}), whose predictor
+#' is the log expected count; the function stops with an error.
 #'
 #' @param fitModel Output from the function runOccJSDM
 #' @param idx_species Indexes of the species to be plotted (leave out to plot all the species).
@@ -987,6 +1016,8 @@ returnOccupancyRates <- function(fitModel){
 plotOccupancyRates <- function(fitModel,
                                idx_species = NULL,
                                confidence = .95){
+
+  stop_if_count_fit(fitModel, "plotOccupancyRates")
 
   confInt <- c((1 - confidence) / 2, (1 + confidence) / 2)
 
@@ -1870,7 +1901,9 @@ createSpatialPredMatrix <- function(Xs, l_s_grid, X_tilde, list_Xs_mat){
 #' Computes the quantiles of the predictive occupancy probability at new sites
 #'
 #' @details
-#' Compute the credible interval of the occupancy probability at new sites
+#' Compute the credible interval of the occupancy probability at new sites. For
+#' a count fit (see \code{\link{countModel}}) the quantity is the expected count
+#' per unit of effort at the new sites, not an occupancy probability.
 #'
 #' @param fitModel Output from the function runOccJSDM
 #' @param X_psi Occupancy covariates matrix for the new locations. Required
@@ -2045,6 +2078,9 @@ predictNewSites <- function(fitModel,
 #' @details
 #' Computes the average predictive occupancy probabilities
 #'
+#' Not defined for a count fit (see \code{\link{countModel}}), whose predictor
+#' is the log expected count; the function stops with an error.
+#'
 #' @param fitModel Output from the function runOccJSDM
 #'
 #' @return An matrix of size (sites,species) with the posterior means
@@ -2059,6 +2095,8 @@ predictNewSites <- function(fitModel,
 #' @import dplyr
 #'
 computePredictiveOccupancyProbs <- function(fitModel){
+
+  stop_if_count_fit(fitModel, "computePredictiveOccupancyProbs")
 
   psi_output <- fitModel$results_output$psi_output
 
@@ -2112,6 +2150,9 @@ computeAverageCollectionProbs <- function(fitModel){
 #' @details
 #' Computes the posterior mean of the conditional occupancy probability
 #'
+#' Not defined for a count fit (see \code{\link{countModel}}), whose predictor
+#' is the log expected count; the function stops with an error.
+#'
 #' @param fitModel Output from the function runOccJSDM
 #'
 #' @return A matrix of size (site X species) with the posterior mean occupancy at
@@ -2127,6 +2168,8 @@ computeAverageCollectionProbs <- function(fitModel){
 #' @import ggplot2
 #'
 computeConditionalOccupancyProbs <- function(fitModel){
+
+  stop_if_count_fit(fitModel, "computeConditionalOccupancyProbs")
 
   z_output <- fitModel$results_output$z_output
 

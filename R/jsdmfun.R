@@ -373,7 +373,7 @@ returnCovariateEffect_base <- function(cov_name, idx_species,
                                       B0_output_vec, B_output_vec,
                                       list_matrix, speciesNames, X0, X,
                                       n_points = 200L,
-                                      link = c("logit", "identity"),
+                                      link = c("logit", "identity", "log"),
                                       confidence = .95) {
   link <- match.arg(link)
   grid <- covariate_response_grid(cov_name, X0, X, list_matrix, n_points)
@@ -383,7 +383,7 @@ returnCovariateEffect_base <- function(cov_name, idx_species,
   species_data <- lapply(idx_species, function(sp) {
     coefficients <- matrix(B_output_vec[, , sp, drop = FALSE], nrow = n_draws)
     eta <- sweep(grid$X %*% t(coefficients), 2L, B0_output_vec[, sp], FUN = "+")
-    response <- if (link == "logit") stats::plogis(eta) else eta
+    response <- if (link == "logit") stats::plogis(eta) else if (link == "log") exp(eta) else eta
 
     if (list_matrix$is_numeric[[cov_name]]) {
       interval <- t(apply(response, 1L, stats::quantile, probs = probabilities,
@@ -421,7 +421,8 @@ plot_covariate_response <- function(data, cov_name, is_numeric, link, confidence
   plot +
     facet_wrap(~ Species, scales = "free_y") +
     labs(title = paste("Response to", cov_name), x = cov_name,
-         y = if (link == "logit") "Occupancy probability" else "Expected response",
+         y = if (link == "logit") "Occupancy probability" else
+           if (link == "log") "Expected count per unit of effort" else "Expected response",
          subtitle = paste("Other numeric covariates at their medians; categorical covariates at their first levels.",
                           "Latent site and spatial contributions set to zero.", sep = "\n"),
          caption = paste0("Posterior median and ", 100 * confidence, "% credible interval.")) +
@@ -1419,6 +1420,9 @@ update_jSDMcoef <- function(list_data,
     p <- ncol(X)
   }
 
+  # A count fit reuses the Gaussian updates of the binary model, given its
+  # own k and Omega.
+  gaussian_model <- if (model == "counts") "binary" else model
   # Prior standard deviations of B, G and C, one per covariate. Under the fixed
   # prior they are sigma_b for B and 1 for G and C, as before the option.
   sds <- coef_prior_sds(coef_prior, sigma_b, sigma_emb, lambda, ncol(Tr_b), p)
@@ -1429,8 +1433,6 @@ update_jSDMcoef <- function(list_data,
     k <- z
   } else if(model == "binary"){
     k <- z - .5
-  } else if(model == "counts"){
-    # k <- k / w
   }
 
   # compute linear predictor
@@ -1459,6 +1461,12 @@ update_jSDMcoef <- function(list_data,
   } else if(model == "binary"){
     Omega <- samplePGvariables_parallel(psiCoef)
     # Omega <- samplePGvariables(psiCoef)
+  } else if(model == "counts"){
+    working <- count_working_response(list_data$count$y, psiCoef, list_params$size,
+                                      list_data$count$site_index,
+                                      list_data$count$log_effort)
+    k <- working$k
+    Omega <- working$Omega
   }
 
   # Choose range after integrating the coefficient block, then immediately
@@ -1483,7 +1491,7 @@ update_jSDMcoef <- function(list_data,
                            G, A, C, sds$b,
                            Gs, As, Cs, sigma_bs,
                            Ks, list_Xs$Xs_centers,
-                           Omega, model,
+                           Omega, gaussian_model,
                            sigma_b0 = sigma_b0, mu_b0 = mu_b0, Tr_b = Tr_b)
   # list_BBsL <- sample_BBsL_parallel(k, X, Tr, U,
   #                          G, A, C, sds$b,
@@ -1646,7 +1654,7 @@ update_jSDMcoef <- function(list_data,
     U, L, Tr_b = Tr_b)
   XB <- list_psiCoef$XB
   SE <- list_psiCoef$SE
-  U <- sample_U_cpp(k, L, XB, SE, Omega, sigma_h, model)
+  U <- sample_U_cpp(k, L, XB, SE, Omega, sigma_h, gaussian_model)
 
   # update variance of factor scores
   sigma_h <- sample_sigmah(U, a_sigmah, b_sigmah)
@@ -1673,6 +1681,8 @@ update_jSDMcoef <- function(list_data,
       psi <- NULL
     } else if (model == "binary"){
       psi <- logistic(eta)
+    } else if (model == "counts"){
+      psi <- NULL
     }
   }
 
@@ -1702,7 +1712,8 @@ update_jSDMcoef <- function(list_data,
    "mu_b0" = mu_b0,
    "eta" = eta,
    "psi" = psi,
-   "variancePartitioning" = variancePartitioning
+   "variancePartitioning" = variancePartitioning,
+   "size" = list_params$size
   )
   if (!is.null(axis_move)) list_params$axis_move <- axis_move
 

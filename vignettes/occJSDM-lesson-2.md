@@ -435,7 +435,7 @@ Sample IDs may restart at each site (1, 2, 3 at site 1, then 1, 2, 3 at site 2),
 
 If your survey is one-stage (i.e. one row per site) and your OTU table holds read counts rather than 0/1, manually convert the counts to 0/1 before fitting. The threshold is applied only when there are sample or PCR replicates.
 
-> In the future, we plan to add count-data functionality, but for now, counts \> 1 in a one-stage design cause`runOccJSDM()` to stop with message “Counts model not supported yet”.
+> In the future, we plan to add count-data functionality, but for now, counts \> 1 in a one-stage design cause`runOccJSDM()` to stop with message “Count data detected, but occJSDM fits counts only when asked. Set countModel, for example countModel = list(occupancy = FALSE); see ?countModel”.
 
 The main settings are:
 

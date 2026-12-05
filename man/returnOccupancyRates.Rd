@@ -19,6 +19,9 @@ Baseline occupancy rate for each species.
 \details{
 Returns the posterior samples of the baseline occupancy probability
 (intercept-only, on the probability scale) for each species.
+
+Not defined for a count fit (see \code{\link{countModel}}), whose predictor
+is the log expected count; the function stops with an error.
 }
 \examples{
 \dontrun{

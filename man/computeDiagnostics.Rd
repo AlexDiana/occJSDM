@@ -34,8 +34,11 @@ Prints MCMC convergence diagnostics (R-hat and effective sample size) to
 the console for each block of parameters in a fitted model's
 `results_output` (e.g. `beta0_psi`, `beta_psi`, `beta_theta`, `p`, `q`,
 `theta0`), skipping latent-state components (`z_output`, `w_output`,
-`theta_output`, `idx_ls_output`, `varPart_output`) and any block that is
-entirely fixed/constant. Emits a warning for any parameter block whose
+`theta_output`, `idx_ls_output`, `varPart_output`, and, in a count fit,
+`zeros_output`) and any block that is
+entirely fixed/constant. In a count fit the size block (`size_output`) is
+checked on the log scale, as `log(size_output)`, because the raw draws have
+extreme right tails. Emits a warning for any parameter block whose
 max R-hat exceeds 1.1 or minimum ESS falls below 50. Called automatically
 at the end of \code{\link{runOccJSDM}}.
 

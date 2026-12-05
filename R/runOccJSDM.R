@@ -150,7 +150,14 @@ createDataIdx <- function(n, M, P, K, twostage, primerId_p = NULL){
 
 }
 
-inferDataModel <- function(data){
+inferDataModel <- function(data, countModel = NULL){
+
+  # A count model is fitted only when countModel asks for one, whatever the
+  # sampling design; it is never chosen from the data.
+  if (!is.null(countModel)) {
+    check_count_response(data$OTU)
+    return("counts")
+  }
 
   stages_type <- NULL
 
@@ -247,7 +254,9 @@ inferDataModel <- function(data){
 
   message("Check your data if this is not what you were expecting!")
 
-  if(model == "counts") stop("Counts model not supported yet :(")
+  if(model == "counts") stop("Count data detected, but occJSDM fits counts only when asked. ",
+                             "Set countModel, for example countModel = list(occupancy = FALSE); ",
+                             "see ?countModel")
 
   model
 
@@ -374,6 +383,10 @@ create_waic_quantities <- function(n_obs){
 #' \code{FALSE}, the full posterior samples are kept instead, which allows
 #' computing credible intervals for conditional/predictive occupancy
 #' probabilities but produces a much larger object.
+#' @param countModel (Optional) list that fits counts of individuals with a
+#' negative binomial model, for example \code{list(occupancy = FALSE)}. The
+#' default \code{NULL} fits the other models. See \code{\link{countModel}} for
+#' every entry and for what changes in the data and the output.
 #' @param listPriors (Optional) list of prior hyperparameters. Currently
 #' supported: \code{a_p}/\code{b_p} (Beta prior shape parameters for the true
 #' positive lab stage rate,
@@ -387,7 +400,10 @@ create_waic_quantities <- function(n_obs){
 #' the slope prior can be varied without editing the source, and the default
 #' reproduces the previous hard-coded behaviour exactly. Its value is still
 #' under review, so treat a non-default setting as a diagnostic rather than a
-#' recommended configuration.
+#' recommended configuration. \code{size_prior_sd} (default \code{0.5}) is the
+#' standard deviation of the half-normal prior on \code{1 / sqrt(size)}, where
+#' \code{size} is each species' negative binomial size; it needs
+#' \code{countModel} and must be a finite positive number.
 #'
 #' For continuous responses, \code{tau_prior} selects the noise prior:
 #' \code{"inverse_gamma"} (current default) places an inverse-gamma prior on
@@ -473,7 +489,7 @@ create_waic_quantities <- function(n_obs){
 #' \code{nchain} array, and the applied prior is saved in
 #' \code{infos$intercept_prior}. \code{"fixed"} centres every \code{B0} on 0,
 #' the prior of earlier versions. The default is \code{"community"} for
-#' binary, occupancy and two-stage data with more than one species, where
+#' binary, occupancy, two-stage and count data with more than one species, where
 #' simulation studies showed that it removes most of the overestimation of
 #' rare species' occupancy at little cost in ordinary communities, and
 #' \code{"fixed"} for continuous data, which were not tested, and for a single
@@ -485,6 +501,8 @@ create_waic_quantities <- function(n_obs){
 #' \code{mu_b0} and \code{B0}; in the simulation studies \code{mu_b0} needed
 #' the default 5,000 burn-in and 5,000 kept iterations. Set
 #' \code{b0_prior = "fixed"} to reproduce fits made before this default.
+#' In a count fit the intercepts are the log expected counts per unit of
+#' effort, and the community prior is the default for the same reason.
 #'
 #' Embeddings can be used as occupancy covariates with an experimental prior
 #' that is off unless \code{embeddingVars} or \code{b_prior} is set. It is
@@ -502,7 +520,8 @@ create_waic_quantities <- function(n_obs){
 #'   \code{infos$siteNames} holds the \code{Site} values in that order, or
 #'   the row number \code{1:n} when \code{data$info} has no \code{Site}
 #'   column. (Up to 0.3.0 it was always \code{1:n} for these fits.)
-#'   \item With repeated rows per site (an occupancy or two-stage fit) the
+#'   \item With repeated rows per site (an occupancy or two-stage fit), or
+#'   in a count fit with any number of rows per site, the
 #'   rows of \code{data$info} and \code{data$OTU} are first sorted together by
 #'   \code{Site}, then \code{Sample}, then \code{Primer}, and the sites are in
 #'   that sorted order: increasing for numbers, by level for factors, and for
@@ -652,7 +671,8 @@ runOccJSDM <- function(data,
                                          niter = 5000,
                                          nthin = 1),
                        summarisedLatentPresences = T,
-                       listPriors = list()){
+                       listPriors = list(),
+                       countModel = NULL){
 
   {
     # Debugging scaffold: a set of arguments to paste in when stepping through
@@ -711,7 +731,7 @@ runOccJSDM <- function(data,
       stop("OTU and data_info cannot have different number of rows")
     }
 
-    model <- inferDataModel(data)
+    model <- inferDataModel(data, countModel)
 
     if(model %in% c("binary","occupancy","two_stage")){
       jsdmModel <- "binary"
@@ -725,14 +745,15 @@ runOccJSDM <- function(data,
       data_info$Site <- 1:nrow(data_info)
     }
 
-    if(model == "occupancy" & is.null(data_info$Sample)){
+    # Count data are grouped to sites as occupancy data are: one row per sample.
+    if(model %in% c("occupancy", "counts") & is.null(data_info$Sample)){
       data_info$Sample <- 1:nrow(data_info)
     }
 
     data_info <- data_info %>%
       mutate(rownum = row_number())
 
-    if(model == "occupancy"){
+    if(model %in% c("occupancy", "counts")){
       data_info <- data_info %>%
         dplyr::arrange(Site, Sample)
     } else if(model == "two_stage"){
@@ -744,6 +765,9 @@ runOccJSDM <- function(data,
     OTU <- OTU[data_info$rownum, , drop = FALSE]
 
     data_info <- data_info %>% select(-rownum)
+
+    # Read from the sorted rows, so that log_effort is in the row order of y.
+    count_model <- read_count_model(countModel, data_info)
   }
 
   # read OTU data
@@ -784,7 +808,8 @@ runOccJSDM <- function(data,
       y_NA <- is.na(y)
       mode(y_NA) <- "integer"
 
-      if(sum(y_NA) > 0 & model != "two_stage"){
+      # A count fit leaves a missing count out of the likelihood.
+      if(sum(y_NA) > 0 & !model %in% c("two_stage", "counts")){
         stop("NAs are allowed only in the two-stage model. ",
              "If a whole row is missing, delete the row instead.",
              call. = FALSE)
@@ -816,6 +841,11 @@ runOccJSDM <- function(data,
     if(is.null(collCovariates)) collCovariates <- c()
     if(is.null(spatCovariates)) spatCovariates <- c()
 
+    if(model == "counts" && length(collCovariates) > 0){
+      stop("collCovariates are not used by a count model; differences between ",
+           "samples enter through countModel$offset", call. = FALSE)
+    }
+
     if(!(length(spatCovariates) %in% c(0,2))) stop("Two columns needed for the spatial covariates")
 
     if(!all(c(occCovariates, collCovariates, spatCovariates) %in% colnames(data$info))){
@@ -833,13 +863,18 @@ runOccJSDM <- function(data,
 
     # samples per site
     {
-      if(model %in% c("occupancy","two_stage")){
+      if(model %in% c("occupancy","two_stage","counts")){
         # Canonical sample rows use the same typed (Site, Sample) ordering
         # as the primer/PCR tables below and the latent-state indices.
-        data_samples <- data_info %>%
-          dplyr::group_by(Site, Sample) %>%
-          dplyr::slice(1) %>%
-          dplyr::ungroup()
+        # Every row of count data is a sample of its own, so nothing is
+        # collapsed there even when a Sample value repeats within a site.
+        data_samples <- data_info
+        if(model != "counts"){
+          data_samples <- data_samples %>%
+            dplyr::group_by(Site, Sample) %>%
+            dplyr::slice(1) %>%
+            dplyr::ungroup()
+        }
 
         M_df <- data_samples %>%
           dplyr::group_by(Site) %>%
@@ -932,7 +967,7 @@ runOccJSDM <- function(data,
 
     }
 
-    if(model %in% c("occupancy","two_stage")){
+    if(model %in% c("occupancy","two_stage","counts")){
       list_idx <- createDataIdx(n, M, P, K, model == "two_stage", primerId_p = primerId_p)
       idx_z_w <- list_idx$idx_z_w
       idx_z_k <- list_idx$idx_z_k
@@ -952,14 +987,14 @@ runOccJSDM <- function(data,
     splineVars <- get_param(listParams, "splineVars", F)
 
     # Site-level matrices must have their rows in the order of the response.
-    # Occupancy and two-stage data were sorted by Site above, and grouping by
+    # Occupancy, two-stage and count data were sorted by Site above, and grouping by
     # Site returns one row per site in that same sorted order. Data with one
     # row per site are never sorted, so their rows are taken as they stand:
     # grouping them by Site sorted the covariates and coordinates while the
     # response kept its input order, which attached covariates to the wrong
     # sites whenever Site was not already sorted (fixed in 0.3.1; see
     # tests/testthat/test-site-order.R).
-    site_group <- if (model %in% c("occupancy", "two_stage")) "Site" else NULL
+    site_group <- if (model %in% c("occupancy", "two_stage", "counts")) "Site" else NULL
 
     # For occupancy covariates (one row per site, includes intercept)
     {
@@ -1145,6 +1180,23 @@ runOccJSDM <- function(data,
       b_tau <- noise_prior$rate
     }
     a_l_s <- 1; b_l_s <- 1
+    # Read for every fit, so that size_prior_sd without countModel is an error.
+    size_prior_sd <- read_size_prior(listPriors, !is.null(countModel))
+
+    # Count data: the sample rows, sorted by site, and the site of each row.
+    # z holds the site totals, without missing counts, and is used only for
+    # its dimensions.
+    if (model == "counts") {
+      count_y <- as.matrix(y)
+      site_index <- as.integer(idx_z_w)
+      z <- rowsum(count_y, site_index, na.rm = TRUE)
+      rownames(z) <- NULL
+      list_data$count <- list(
+        "y" = count_y,
+        "site_index" = site_index,
+        "log_effort" = count_model$log_effort,
+        "size_prior_sd" = size_prior_sd)
+    }
 
     list_priors <- list(
       "a_sigmab" = a_sigmab,
@@ -1219,6 +1271,14 @@ runOccJSDM <- function(data,
       varPart_output <- array(NA, dim = c(S, 4, niter, nchain))
       mu_b0_output <- if (identical(intercept_prior$type, "community"))
         array(NA, dim = c(niter, nchain)) else NULL
+      # Count fits only: the size draws, the replicate zeros and, per species
+      # and chain, the final step and the acceptance rate after burn-in.
+      if (model == "counts") {
+        size_output <- array(NA, dim = c(S, niter, nchain))
+        zeros_output <- array(NA, dim = c(S, niter, nchain))
+        size_step <- matrix(NA, S, nchain)
+        size_acceptance <- matrix(NA, S, nchain)
+      }
       # The embedding scale and the embedding columns' covariate scales, only
       # when the fit has embedding columns.
       embedding_b <- coef_prior$type == "grouped" && any(coef_prior$is_emb)
@@ -1230,6 +1290,13 @@ runOccJSDM <- function(data,
 
   }
 
+  if (model == "counts") {
+    # Internal test hook, undocumented: the prepared count data without a fit.
+    if (isTRUE(getOption("occJSDM.return_count_setup"))) {
+      return(list(count = list_data$count, X_psi = X_psi, siteNames = siteNames,
+                  model = model, intercept_prior = intercept_prior))
+    }
+  }
   # A grouped binary fit too short for the staged burn-in is told so
   # (R/coef-prior.R). Printed here, in the parent, so that it shows whatever
   # the number of workers.
@@ -1322,6 +1389,12 @@ runOccJSDM <- function(data,
         varPart_output[,,,chain] <- dr$varPart
         tau_output[,,chain] <- dr$tau
         if (!is.null(mu_b0_output)) mu_b0_output[,chain] <- dr$mu_b0
+        if (model == "counts") {
+          size_output[,,chain] <- res$count$size
+          zeros_output[,,chain] <- res$count$zeros
+          size_step[,chain] <- res$count$step
+          size_acceptance[,chain] <- res$count$accepted_kept / (niter * nthin)
+        }
         if (!is.null(sigmaemb_output)) sigmaemb_output[,chain] <- dr$sigmaemb
         if (!is.null(lambda_output)) lambda_output[,,chain] <- dr$lambda
       }
@@ -1423,6 +1496,11 @@ runOccJSDM <- function(data,
   )
   # Present only when b0_prior = "community", so fixed-prior fits keep their shape.
   jsdm_results_output$mu_b0_output <- mu_b0_output
+  # Present only in a count fit.
+  if (model == "counts") {
+    jsdm_results_output$size_output <- size_output
+    jsdm_results_output$zeros_output <- zeros_output
+  }
   # Present only when the fit has embedding columns, for the same reason.
   jsdm_results_output$sigmaemb_output <- sigmaemb_output
   jsdm_results_output$lambda_output <- lambda_output
@@ -1452,6 +1530,8 @@ runOccJSDM <- function(data,
   embedding_fit <- identical(coef_prior$type, "grouped") && any(coef_prior$is_emb)
   computeDiagnostics(results_output,
                      embedding_rows = if (embedding_fit) coef_prior$is_emb else NULL)
+  if (!is.null(results_output$jsdm_output$size_output))
+    message_prior_dominated_sizes(results_output$jsdm_output$size_output)
   if (embedding_fit) {
     report_grouped_convergence(jsdm_results_output, X_psi, coef_prior$is_emb)
   }
@@ -1486,6 +1566,22 @@ runOccJSDM <- function(data,
   infos$noise_prior <- noise_prior
   infos$spatial_sd_prior <- spatial_sd_prior
   infos$intercept_prior <- intercept_prior
+  # Present only in a count fit. observed_zeros counts the zero counts of
+  # each species over the sample rows, missing counts left out, to set beside
+  # zeros_output.
+  if (model == "counts") {
+    infos$count <- list(
+      family = count_model$family,
+      occupancy = count_model$occupancy,
+      offset = count_model$offset,
+      y = list_data$count$y,
+      site_index = list_data$count$site_index,
+      log_effort = list_data$count$log_effort,
+      size_prior_sd = list_data$count$size_prior_sd,
+      observed_zeros = as.integer(colSums(list_data$count$y == 0, na.rm = TRUE)),
+      size_step = size_step,
+      size_acceptance = size_acceptance)
+  }
   infos$coef_prior <- coef_prior
   infos$covariate_group <- coef_prior_groups(coef_prior, occ_columns)
   # Present only when the community prior is on in an occupancy or two-stage
@@ -1524,11 +1620,12 @@ runOccJSDM <- function(data,
 # The occupancy intercept prior; it is not the collection intercept.
 # b0_prior = "community" makes it Normal(mu_b0, sd^2) with
 # mu_b0 ~ Normal(0, mu_b0_sd^2) estimated; "fixed" makes it Normal(0, sd^2).
-# The default is "community" for binary, occupancy and two-stage data with more
-# than one species, and "fixed" otherwise: continuous data have not been tested
-# with the community mean, and a single species has no community to average.
+# The default is "community" for binary, occupancy, two-stage and count data
+# with more than one species, and "fixed" otherwise: continuous data have not
+# been tested with the community mean, and a single species has no community
+# to average.
 default_b0_prior <- function(model, S) {
-  if (model %in% c("binary", "occupancy", "two_stage") && S > 1) "community" else "fixed"
+  if (model %in% c("binary", "occupancy", "two_stage", "counts") && S > 1) "community" else "fixed"
 }
 
 read_intercept_prior <- function(priors, model, S) {

@@ -247,7 +247,9 @@ plotTraceplot <- function(param_output, param_name = "parameter",
 #' tidy table across the main occupancy/detection coefficients of a fitted
 #' [runOccJSDM()] model: `beta0_psi`, `beta_psi`, `beta_theta`, `p`, `q`, and
 #' `theta0`, and `mu_b0`, the community mean of `beta0_psi`, when the fit
-#' estimated it (`listPriors$b0_prior = "community"`). Components not present
+#' estimated it (`listPriors$b0_prior = "community"`). A count fit (see
+#' [countModel]) adds a `log_size` block, the diagnostics of the log of each
+#' species' size, one row per species. Components not present
 #' in `fitmodel$results_output` (e.g. `beta_theta`/`p`/`q` for a JSDM-only
 #' fit) are silently skipped.
 #'
@@ -326,6 +328,14 @@ returnConvergenceDiagnostics <- function(fitmodel) {
     pieces$theta0 <- summarisePosterior(
       results_output$theta0_output,
       param_name = "theta0",
+      dimnames1 = speciesNames
+    )
+  }
+
+  if (!is.null(results_output$jsdm_output$size_output)) {
+    pieces$log_size <- summarisePosterior(
+      log(results_output$jsdm_output$size_output),
+      param_name = "log_size",
       dimnames1 = speciesNames
     )
   }
@@ -469,8 +479,11 @@ blockRhatESS <- function(arr, n_params, niter, nchain) {
 #' the console for each block of parameters in a fitted model's
 #' `results_output` (e.g. `beta0_psi`, `beta_psi`, `beta_theta`, `p`, `q`,
 #' `theta0`), skipping latent-state components (`z_output`, `w_output`,
-#' `theta_output`, `idx_ls_output`, `varPart_output`) and any block that is
-#' entirely fixed/constant. Emits a warning for any parameter block whose
+#' `theta_output`, `idx_ls_output`, `varPart_output`, and, in a count fit,
+#' `zeros_output`) and any block that is
+#' entirely fixed/constant. In a count fit the size block (`size_output`) is
+#' checked on the log scale, as `log(size_output)`, because the raw draws have
+#' extreme right tails. Emits a warning for any parameter block whose
 #' max R-hat exceeds 1.1 or minimum ESS falls below 50. Called automatically
 #' at the end of \code{\link{runOccJSDM}}.
 #'
@@ -512,7 +525,8 @@ computeDiagnostics <- function(results_output, embedding_rows = NULL){
   # Under the grouped prior the latent trait weights are not identified one
   # by one; the scales and B are what mix and mean something.
   skip_params <- c("z_output","w_output","psi_output",
-                   "theta_output","idx_ls_output","varPart_output")
+                   "theta_output","idx_ls_output","varPart_output",
+                   "zeros_output")
   lambda_output <- results_output$jsdm_output$lambda_output
   if (!is.null(lambda_output)) {
     skip_params <- c(skip_params, "A_output", "C_output")
@@ -649,6 +663,10 @@ computeDiagnostics <- function(results_output, embedding_rows = NULL){
                  !anyNA(arr) && all(arr > 0)) {
         log_name <- paste("log", gsub("_output", "", param_name))
         report_block(log(arr), log_name, log_name)
+      } else if (param_name == "size_output" && is.numeric(arr)) {
+        # The size sampler works on log(size), and the raw draws have extreme
+        # right tails that inflate R-hat, so the check runs on the log scale.
+        report_block(log(arr), "log(size_output)")
       } else {
         report_block(arr, param_name)
       }

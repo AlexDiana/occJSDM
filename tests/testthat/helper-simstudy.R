@@ -337,7 +337,7 @@ draw_truth <- function(scenario, seed) {
   S <- scenario$S
   P <- scenario$P
 
-  M_vec <- if (scenario$model %in% c("occupancy", "two_stage")) {
+  M_vec <- if (scenario$model %in% c("occupancy", "two_stage", "counts")) {
     rep(scenario$M, scenario$n)
   } else {
     rep(1L, scenario$n)
@@ -349,7 +349,7 @@ draw_truth <- function(scenario, seed) {
     rep(1L, N * P)
   }
 
-  list(
+  truth <- list(
     model = scenario$model,
     datasettings = list(n = scenario$n, S = S, g = scenario$g,
                         M = M_vec, P = P, K = K_vec,
@@ -379,6 +379,14 @@ draw_truth <- function(scenario, seed) {
                                     scenario$theta_baseline_range[2])
     )
   )
+
+  # Count-only quantities are drawn last, so the draws of every existing
+  # scenario are unchanged.
+  if (scenario$model == "counts") {
+    truth$jsdmParams$rnb <- scenario$rnb %||% rep(2, S)
+    truth$datasettings$effort <- stats::runif(N, 0.5, 3)
+  }
+  truth
 }
 
 # --- Simulate and fit ----------------------------------------------------
@@ -423,8 +431,12 @@ simstudy_fit <- function(sim, scenario,
   dat <- sim$data_list
   if (!isTRUE(scenario$fit_traits)) dat$traits <- NULL
 
+  countModel <- if (scenario$model == "counts")
+    list(occupancy = FALSE, offset = "Effort") else NULL
+
   suppressMessages(suppressWarnings(
     runOccJSDM(dat,
+               countModel     = countModel,
                listParams     = listParams,
                listPriors     = scenario$listPriors %||% list(),
                occCovariates  = occCov,
@@ -584,7 +596,10 @@ simstudy_param_blocks <- function(fit, sim, truth) {
                       truth = beta_theta),
     theta0     = list(post = ro$theta0_output,     truth = truth$params$theta0),
     p          = list(post = ro$p_output,          truth = p_true),
-    q          = list(post = ro$q_output,          truth = q_true)
+    q          = list(post = ro$q_output,          truth = q_true),
+    # Present only for count fits and count truths.
+    size       = list(post = jo$size_output,
+                      truth = sim$true_params$size_true)
   )
 }
 

@@ -17,6 +17,9 @@ Computes the average predictive occupancy probabilities at the existing site
 }
 \details{
 Computes the average predictive occupancy probabilities
+
+Not defined for a count fit (see \code{\link{countModel}}), whose predictor
+is the log expected count; the function stops with an error.
 }
 \examples{
 \dontrun{

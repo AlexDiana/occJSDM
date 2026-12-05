@@ -497,6 +497,12 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         # Only b0_prior = "community" estimates mu_b0.
         community_b0 <- identical(list_priors$intercept_prior$type, "community")
         mu_b0_output_chain <- if (community_b0) rep(NA, niter) else NULL
+        # Count fits only: each species' size, and the number of zeros in one
+        # replicate dataset drawn at each kept iteration.
+        if (model == "counts") {
+          size_output_chain <- matrix(NA, S, niter)
+          zeros_output_chain <- matrix(NA, S, niter)
+        }
         # Only a fit with embedding columns estimates their scales.
         embedding_b <- identical(coef_prior$type, "grouped") && any(coef_prior$is_emb)
         sigmaemb_output_chain <- if (embedding_b) rep(NA, niter) else NULL
@@ -517,7 +523,10 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       theta_sum <- matrix(0, N, S)
     }
     if (model == "two_stage") w_sum <- matrix(0, N, S)
-    list_waic_jsdm <- create_waic_quantities(n * S)
+    # A count fit has one WAIC term per observed cell (sample row and species),
+    # at the same places in every iteration; a missing count has none.
+    count_observed <- if (model == "counts") which(!is.na(as.vector(list_data$count$y))) else NULL
+    list_waic_jsdm <- create_waic_quantities(if (model == "counts") length(count_observed) else n * S)
     list_waic_w <- if (model %in% c("occupancy", "two_stage")) create_waic_quantities(N * S) else NULL
     list_waic_y <- if (model == "two_stage") create_waic_quantities(N3 * S) else NULL
     currentWAICiter <- 1
@@ -656,6 +665,18 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       psi <- logistic(list_psiCoef$eta)
       eta <- list_psiCoef$eta
 
+      # The negative-binomial size of a count fit, one per species
+      # (R/count_pieces.R). Its random-walk step adapts during burn-in; the
+      # accepted proposals are counted after burn-in.
+      if (model == "counts") {
+        count_data <- list_data$count
+        count_include <- matrix(TRUE, nrow(count_data$y), S)
+        list_jSDMparams$size <- rep(1, S)
+        size_step <- rep(count_size_initial_step, S)
+        size_t <- 0L
+        size_accepted_kept <- integer(S)
+      }
+
       # The collapsed shift of mu_b0 and the B0 (R/b0_shift.R), on only with
       # b0_prior = "community" in an occupancy or two-stage fit. Its proposal
       # sd starts at b0_shift_initial_sd(S) and adapts during burn-in unless
@@ -740,6 +761,20 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
           sigma_b_accepted[[axis_phase]] <- sigma_b_accepted[[axis_phase]] +
             list_jSDMparams$axis_move$sigma_b_accepted
         }
+      }
+
+      # sample the size of a count fit, with the Polya-Gamma weights summed
+      # out. update_jSDMcoef() draws fresh weights from the new size at its
+      # next call, so no step uses the old weights after this one.
+      if (model == "counts") {
+        log_mean <- count_log_mean(eta, count_data$site_index, count_data$log_effort)
+        st_size <- count_size_step(list_jSDMparams$size, count_data$y, log_mean, count_include,
+                                   count_data$size_prior_sd, size_step,
+                                   adapt = iter <= nburn, t = size_t)
+        list_jSDMparams$size <- st_size$r
+        size_step <- st_size$step
+        size_t <- st_size$t
+        if (iter > nburn) size_accepted_kept <- size_accepted_kept + st_size$accepted
       }
 
       # sample w
@@ -829,6 +864,14 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
             idx_ls_output_chain[currentIter] <- list_jSDMparams$idx_ls
             if(model == "continuous") tau_output_chain[,currentIter] <- list_jSDMparams$tau
             if(community_b0) mu_b0_output_chain[currentIter] <- list_jSDMparams$mu_b0
+            if (model == "counts") {
+              size_output_chain[, currentIter] <- list_jSDMparams$size
+              # Drawn for every cell, with probability 0 at a missing count.
+              zero_prob <- exp(nbLogPmf_cpp(0 * count_data$y, log_mean, list_jSDMparams$size))
+              zero_prob[is.na(count_data$y)] <- 0
+              zero_prob[] <- stats::rbinom(length(zero_prob), 1L, zero_prob)
+              zeros_output_chain[, currentIter] <- colSums(zero_prob)
+            }
             if(embedding_b){
               sigmaemb_output_chain[currentIter] <- list_jSDMparams$sigma_emb
               lambda_output_chain[,currentIter] <- list_jSDMparams$lambda[coef_prior$is_emb]
@@ -841,7 +884,12 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
           # update WIAC
           {
 
-            loglik_jsdm <- computeModelLoglikJSDM_cpp(z, eta, jsdmModel, tau)
+            if (model == "counts") {
+              loglik_jsdm <- as.vector(nbLogPmf_cpp(count_data$y, log_mean,
+                                                    list_jSDMparams$size))[count_observed]
+            } else {
+              loglik_jsdm <- computeModelLoglikJSDM_cpp(z, eta, jsdmModel, tau)
+            }
             list_waic_jsdm <- update_waic_summary(loglik_jsdm, list_waic_jsdm, currentWAICiter)
 
             if(model %in% c("occupancy","two_stage")){
@@ -881,7 +929,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
   # checks it against niter for every part before merging by it.
   n_waic <- currentWAICiter - 1
 
-  list(
+  out <- list(
     chain = chain, seed_r = seed_r, seed_cpp = seed_cpp,
     elapsed = proc.time()[["elapsed"]] - started,
     b0_shift = if (shift_on) list(
@@ -913,4 +961,9 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
     waic = list(jsdm = c(list_waic_jsdm, list(n = n_waic)),
                 w = if (is.null(list_waic_w)) NULL else c(list_waic_w, list(n = n_waic)),
                 y = if (is.null(list_waic_y)) NULL else c(list_waic_y, list(n = n_waic))))
+  if (model == "counts") {
+    out$count <- list(size = size_output_chain, zeros = zeros_output_chain, step = size_step,
+                      accepted_kept = size_accepted_kept)
+  }
+  out
 }

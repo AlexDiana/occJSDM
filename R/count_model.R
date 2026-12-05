@@ -1,0 +1,279 @@
+# Reading and validating the count model's inputs for runOccJSDM(): the
+# countModel argument, the count response and the size prior; and the
+# post-fit pieces that only a count fit has
+# (dev/superpowers/specs/2026-11-12-count-model-design.md).
+#
+# Only returnZeroCheck() is exported. read_count_model() returns NULL when
+# countModel is NULL, so a fit without it takes no new path.
+
+# The entries a countModel list may hold.
+count_model_entries <- c("family", "occupancy", "offset")
+
+# The default standard deviation of the half-normal prior on 1 / sqrt(size).
+count_size_prior_default <- 0.5
+
+# Validate countModel against the sample table data$info. Returns NULL, or a
+# list of family, occupancy, offset (a column name or NULL) and log_effort,
+# one value per row of data_info.
+read_count_model <- function(countModel, data_info) {
+  if (is.null(countModel)) return(NULL)
+  if (!is.list(countModel))
+    stop("countModel must be NULL or a list; see ?countModel", call. = FALSE)
+  nms <- names(countModel)
+  if (length(countModel) > 0 && is.null(nms)) nms <- rep("", length(countModel))
+  unknown <- unique(nms[!nms %in% count_model_entries])
+  if (length(unknown) > 0)
+    stop("countModel has unknown entries: ",
+         paste(ifelse(unknown == "", "(unnamed)", unknown), collapse = ", "),
+         call. = FALSE)
+  occupancy <- countModel$occupancy
+  if (!is.logical(occupancy) || length(occupancy) != 1 || is.na(occupancy))
+    stop("countModel$occupancy must be TRUE or FALSE: TRUE fits the shared-predictor ",
+         "model, in which the covariates act on occupancy; FALSE fits the plain count ",
+         "JSDM, in which they act on the expected count", call. = FALSE)
+  if (occupancy)
+    stop("countModel$occupancy = TRUE (the shared-predictor model) is not available ",
+         "yet; use occupancy = FALSE", call. = FALSE)
+  family <- if (is.null(countModel$family)) "negbin" else countModel$family
+  if (!identical(family, "negbin"))
+    stop("countModel$family must be \"negbin\"", call. = FALSE)
+  offset <- countModel$offset
+  if (is.null(offset)) {
+    log_effort <- rep(0, nrow(data_info))
+  } else {
+    if (!is.character(offset) || length(offset) != 1 || is.na(offset) ||
+        !offset %in% names(data_info))
+      stop("countModel$offset must name one column of data$info", call. = FALSE)
+    effort <- data_info[[offset]]
+    if (!is.numeric(effort) || !all(is.finite(effort)) || any(effort <= 0))
+      stop("The effort in data$info$", offset, " must be finite and positive",
+           call. = FALSE)
+    log_effort <- log(effort)
+  }
+  list(family = "negbin", occupancy = FALSE, offset = offset, log_effort = log_effort)
+}
+
+# Stop unless the response is whole numbers of at least 0. A count may be
+# missing (NA), but every species needs at least one that is not.
+check_count_response <- function(OTU) {
+  y <- as.matrix(OTU)
+  seen <- y[!is.na(y)]
+  if (!is.numeric(y) || any(!is.finite(seen)) || any(seen < 0) ||
+      any(seen != floor(seen)))
+    stop("With countModel set, data$OTU must hold whole numbers of at least 0",
+         call. = FALSE)
+  if (any(colSums(!is.na(y)) == 0))
+    stop("With countModel set, every species in data$OTU needs at least one ",
+         "count that is not missing", call. = FALSE)
+  invisible(TRUE)
+}
+
+# The standard deviation of the half-normal prior on 1 / sqrt(size). `counts`
+# says whether this is a count fit. NULL for a non-count fit without the setting.
+read_size_prior <- function(listPriors, counts) {
+  value <- listPriors$size_prior_sd
+  if (!counts) {
+    if (!is.null(value))
+      stop("size_prior_sd requires countModel", call. = FALSE)
+    return(NULL)
+  }
+  if (is.null(value)) return(count_size_prior_default)
+  if (!is.numeric(value) || length(value) != 1 || !is.finite(value) || value <= 0)
+    stop("size_prior_sd must be a finite positive number", call. = FALSE)
+  value
+}
+
+# Stop when fitModel is a count fit. `what` names the calling function. Called
+# first by the functions whose output is an occupancy probability; for any
+# other fit it does nothing.
+stop_if_count_fit <- function(fitModel, what) {
+  if (identical(fitModel$infos$jsdmModel, "counts"))
+    stop(what, " is not defined for a count fit: its predictor is the log of the ",
+         "expected count, not an occupancy probability", call. = FALSE)
+  invisible(NULL)
+}
+
+#' Check the zero counts of a count fit
+#'
+#' Compare the number of zero counts of each species with the numbers in
+#' replicate data drawn from the fitted count model.
+#'
+#' @param fitModel A count fit returned by [runOccJSDM()] with `countModel` set.
+#'
+#' @return A data frame with one row per species: `species`, `observed` (the
+#'   zero counts in the data), `predicted_mean`, `predicted_lower` and
+#'   `predicted_upper` (the mean and the 2.5% and 97.5% quantiles of the zero
+#'   counts in the replicates) and `p_more_zeros`, the share of replicates with
+#'   at least as many zeros as were observed.
+#'
+#' @md
+#' @export
+returnZeroCheck <- function(fitModel) {
+  zeros <- fitModel$results_output$jsdm_output$zeros_output
+  if (!identical(fitModel$infos$jsdmModel, "counts") || is.null(zeros))
+    stop("returnZeroCheck needs a count fit", call. = FALSE)
+  S <- fitModel$infos$S
+  # one row per species, one column per saved draw over all chains
+  replicates <- matrix(zeros, nrow = S)
+  observed <- fitModel$infos$count$observed_zeros
+  quantiles <- apply(replicates, 1L, stats::quantile, probs = c(.025, .975), names = FALSE)
+  data.frame(
+    species = as.character(fitModel$infos$speciesNames),
+    observed = observed,
+    predicted_mean = rowMeans(replicates),
+    predicted_lower = quantiles[1L, ],
+    predicted_upper = quantiles[2L, ],
+    p_more_zeros = rowMeans(replicates >= observed)
+  )
+}
+
+# Width of the central 95% interval of the log size under the size prior.
+# 1 / sqrt(size) is half-normal with standard deviation sd, so
+# log(size) = -2 * log(sd * |Z|) and the width, 2 * log(q(0.975) / q(0.025))
+# for the quantiles q of |Z|, does not depend on sd: about 8.54.
+size_prior_log_width <- function() {
+  2 * log(stats::qnorm(0.5 + 0.975 / 2) / stats::qnorm(0.5 + 0.025 / 2))
+}
+
+# For each species, the width of the central 95% posterior interval of the log
+# size as a share of the prior's. size_output is species by iterations by
+# chains (or species by draws).
+size_prior_share <- function(size_output) {
+  log_size <- matrix(log(size_output), nrow = dim(size_output)[1])
+  width <- apply(log_size, 1L, function(v) diff(stats::quantile(v, c(0.025, 0.975), names = FALSE)))
+  width / size_prior_log_width()
+}
+
+# Message, at the end of a count fit, how many species' sizes are set mostly by
+# their prior. Silent when there are none.
+message_prior_dominated_sizes <- function(size_output, threshold = 0.5) {
+  share <- size_prior_share(size_output)
+  n_flagged <- sum(share > threshold)
+  if (n_flagged > 0L)
+    message(sprintf(paste0(
+      "The size of %d of %d species is set mostly by its prior: the data narrow ",
+      "the prior's interval for the log size by less than half. Do not interpret ",
+      "these sizes; see returnSizeSummary()."), n_flagged, length(share)))
+  invisible(n_flagged)
+}
+
+#' Summarise the size of each species in a count fit, and flag the ones set by
+#' the prior
+#'
+#' The size of the negative binomial says how much more variable a species'
+#' counts are than a Poisson. Where a species has few counts above 1, the data
+#' say little about it and its posterior stays close to its prior. Such sizes
+#' carry no information about the species and should not be interpreted.
+#'
+#' A species is flagged when the central 95% posterior interval of its log
+#' size is more than `threshold` times as wide as the prior's. The prior's
+#' interval of the log size is about 8.5 units wide whatever
+#' `listPriors$size_prior_sd`, so the share does not depend on that setting.
+#' The intercepts and coefficients of a flagged species are not affected by the
+#' flag and can still be read.
+#'
+#' In five fits of one simulated dataset (40 species, one sample per site,
+#' effort 1), the flag at the default threshold caught 88 of the 89 sizes that
+#' were wrong by more than a factor of 2, and flagged 14 sizes that were close
+#' to the truth by chance. Most species with mean counts below about 0.5 were
+#' flagged, and almost none above. Replicate samples per site add information
+#' about the size and should flag fewer species.
+#'
+#' @param fitModel A count fit returned by [runOccJSDM()] with `countModel` set.
+#' @param threshold The share of the prior's interval width above which a
+#'   size is flagged. The default is 0.5.
+#'
+#' @return A data frame with one row per species: `species`, `median`,
+#'   `lower` and `upper` (the posterior median and the 2.5% and 97.5%
+#'   quantiles of the size), `prior_share` (the width of the 95% posterior
+#'   interval of the log size as a share of the prior's) and `prior_dominated`
+#'   (`TRUE` when `prior_share` is above `threshold`).
+#'
+#' @md
+#' @export
+returnSizeSummary <- function(fitModel, threshold = 0.5) {
+  size <- fitModel$results_output$jsdm_output$size_output
+  if (!identical(fitModel$infos$jsdmModel, "counts") || is.null(size))
+    stop("returnSizeSummary needs a count fit", call. = FALSE)
+  if (!is.numeric(threshold) || length(threshold) != 1L || !is.finite(threshold) || threshold <= 0)
+    stop("threshold must be a single positive number", call. = FALSE)
+  draws <- matrix(size, nrow = dim(size)[1])
+  quantiles <- apply(draws, 1L, stats::quantile, probs = c(.5, .025, .975), names = FALSE)
+  share <- size_prior_share(size)
+  data.frame(
+    species = as.character(fitModel$infos$speciesNames),
+    median = quantiles[1L, ],
+    lower = quantiles[2L, ],
+    upper = quantiles[3L, ],
+    prior_share = share,
+    prior_dominated = share > threshold
+  )
+}
+
+#' Fit counts of individuals: the countModel argument
+#'
+#' The `countModel` argument of [runOccJSDM()] fits a negative binomial joint
+#' species distribution model to counts of individuals. This page describes
+#' what the list holds and what changes in the data and the output.
+#'
+#' `countModel` is a list. It is `NULL` by default, and a count model is fitted
+#' only when you supply it; it is never chosen from the data. Its entries are:
+#' \describe{
+#'   \item{`occupancy`}{`TRUE` or `FALSE`, with no default. `FALSE` fits the
+#'   plain count JSDM. `TRUE` is the shared-predictor model, which is not
+#'   available yet and stops with an error.}
+#'   \item{`family`}{The count distribution. `"negbin"` (the default) is the
+#'   only value.}
+#'   \item{`offset`}{The name of a column of `data$info` that holds the effort
+#'   of each sample, such as hours of survey, on the natural scale. The effort
+#'   must be finite and positive, and the model uses its log as an offset. The
+#'   default is an effort of 1 for every sample.}
+#' }
+#'
+#' With `occupancy = FALSE` the covariates in `occCovariates` act on the log of
+#' the expected count per unit of effort, despite the name of that argument.
+#' The intercepts are the log expected counts per unit of effort, and each
+#' species has its own negative binomial size, with a half-normal prior on
+#' `1 / sqrt(size)` whose standard deviation is `listPriors$size_prior_sd`
+#' (default 0.5; an error without `countModel`).
+#'
+#' Use the model for counts of individuals: animals seen, plants counted,
+#' specimens caught. Do not use it for sequence read counts, which are not
+#' counts of organisms.
+#'
+#' Without `countModel`, counts with repeated rows per site are fitted as an
+#' occupancy or two-stage model and cut to detections at `threshold`, with no
+#' warning. With
+#' `countModel`, repeated rows per site are replicate samples, every row is its
+#' own sample and `threshold` is not applied. The response `data$OTU` must hold
+#' whole numbers of at least 0. `collCovariates` are not accepted and give an
+#' error.
+#'
+#' A missing count (`NA`) is allowed and is left out of the likelihood. Every
+#' species needs at least one count that is not missing.
+#'
+#' A count fit stores `size_output` (species by iterations by chains) and
+#' `zeros_output` (the zero counts of replicate data) in
+#' `results_output$jsdm_output`, and `infos$count`, a list of `family`, `occupancy`,
+#' `offset` (the column name, or `NULL`), `y` (the counts, rows sorted by
+#' site), `site_index` (each row's site), `log_effort` (the log effort of each
+#' row), `size_prior_sd`, `observed_zeros` (each species' zero counts, missing
+#' counts left out), `size_step` (the size move's step) and `size_acceptance`
+#' (its acceptance rate, species by chains). A count fit is always sorted by
+#' `Site`, with any number of rows per site, so per-site results follow
+#' `infos$siteNames`. It has no `psi_output`. Read the size draws with
+#' `returnPosteriorDraws(fit, "size")`, summarise them with
+#' [returnSizeSummary()], which flags the species whose size is set mostly by
+#' its prior (a count fit says how many at the end of the run), compare the
+#' zero counts with [returnZeroCheck()], and score the fit with [computeSiteWAIC()], which
+#' accepts non-spatial count fits. [returnCovariateEffect()],
+#' [plotCovariateEffect()] and [predictNewSites()] give the expected count per
+#' unit of effort. The functions that return occupancy probabilities, such as
+#' [returnOccupancyRates()] and [computeConditionalOccupancyProbs()], stop with
+#' an error for a count fit.
+#'
+#' @name countModel
+#' @seealso [runOccJSDM()], [simulateOccJSDMData()] (with `model = "counts"`),
+#'   [returnZeroCheck()], [returnSizeSummary()]
+#' @md
+NULL

@@ -51,7 +51,8 @@ site_waic_index <- function(x, size, upper, name) {
 #' model or change occupancy estimates.
 #'
 #' @param fitModel Output from [runOccJSDM()]. Only non-spatial `binary`,
-#'   `occupancy` and `two_stage` models are currently supported.
+#'   `occupancy`, `two_stage` and count (see [countModel]) models are currently
+#'   supported; a spatial count fit is refused.
 #' @param threshold Detection threshold used when fitting. New fits save it;
 #'   older occupancy/two-stage fits require it explicitly. A different threshold
 #'   cannot be used to rescore a new fit.
@@ -118,8 +119,8 @@ computeSiteWAIC <- function(fitModel, threshold = NULL, draws = NULL,
   if (length(info$ps) != 1L || is.na(info$ps) || info$ps != 0) {
     stop("Site WAIC currently supports non-spatial fits only.", call. = FALSE)
   }
-  if (!info$model %in% c("binary", "occupancy", "two_stage")) {
-    stop("Site WAIC supports binary, occupancy and two_stage models only.", call. = FALSE)
+  if (!info$model %in% c("binary", "occupancy", "two_stage", "counts")) {
+    stop("Site WAIC supports binary, occupancy, two_stage and count models only.", call. = FALSE)
   }
   if (!is.numeric(quadrature) || length(quadrature) < 2L ||
       any(!is.finite(quadrature)) || any(quadrature < 2 | quadrature != floor(quadrature)) ||
@@ -130,7 +131,12 @@ computeSiteWAIC <- function(fitModel, threshold = NULL, draws = NULL,
       length(max_nodes) != 1L || !is.finite(max_nodes) || max_nodes < 1) {
     stop("tolerance and max_nodes must be positive finite numbers.", call. = FALSE)
   }
-  y <- as.matrix(info$OTU)
+  counts <- info$model == "counts"
+  if (counts && !is.null(threshold)) {
+    stop("threshold does not apply to a count fit", call. = FALSE)
+  }
+  # A count fit keeps its counts, sample rows sorted by site, in infos$count.
+  y <- as.matrix(if (counts) info$count$y else info$OTU)
   n <- info$n
   S <- info$S
   factors <- info$n_factors
@@ -140,7 +146,7 @@ computeSiteWAIC <- function(fitModel, threshold = NULL, draws = NULL,
   if (length(factors) != 1L || !is.finite(factors) || factors < 0 || factors != floor(factors)) {
     stop("Invalid fitted number of factors.", call. = FALSE)
   }
-  if (info$model != "binary") {
+  if (info$model %in% c("occupancy", "two_stage")) {
     saved_threshold <- info$threshold
     if (is.null(threshold)) threshold <- saved_threshold
     if (is.null(threshold)) {
@@ -153,7 +159,7 @@ computeSiteWAIC <- function(fitModel, threshold = NULL, draws = NULL,
       stop("threshold must match the threshold used to fit the model.", call. = FALSE)
     }
     y <- 1 * (y >= threshold)
-  } else if (any(!is.na(y) & !y %in% c(0, 1))) {
+  } else if (info$model == "binary" && any(!is.na(y) & !y %in% c(0, 1))) {
     stop("Binary observations must be zero or one.", call. = FALSE)
   }
   x <- as.matrix(fitModel$X_psi)
@@ -177,11 +183,22 @@ computeSiteWAIC <- function(fitModel, threshold = NULL, draws = NULL,
   loadings <- get_array(jsdm$L_output, c(factors, S), "L_output")
   sigma <- get_array(jsdm$sigmah_output, integer(), "sigmah_output")
   if (any(sigma < 0)) stop("Negative factor standard deviation.", call. = FALSE)
+  if (counts) {
+    size <- get_array(jsdm$size_output, S, "size_output")
+    if (any(size <= 0)) stop("Invalid negative-binomial sizes.", call. = FALSE)
+  }
 
   idx <- info$list_idx
   if (info$model == "binary") {
     if (nrow(y) != n) stop("Binary observations must have one row per site.", call. = FALSE)
     site_index <- seq_len(n)
+  } else if (counts) {
+    site_index <- site_waic_index(info$count$site_index, nrow(y), n, "count site_index")
+    if (!identical(sort(unique(site_index)), seq_len(n))) stop("Missing site mapping.", call. = FALSE)
+    log_effort <- info$count$log_effort
+    if (!is.numeric(log_effort) || length(log_effort) != nrow(y) || any(!is.finite(log_effort))) {
+      stop("Invalid fitted count efforts.", call. = FALSE)
+    }
   } else {
     xt <- as.matrix(fitModel$X_theta)
     samples <- nrow(xt)
@@ -235,7 +252,7 @@ computeSiteWAIC <- function(fitModel, threshold = NULL, draws = NULL,
     if (info$model == "binary") {
       g0 <- ifelse(is.na(y) | y == 0, 0, -Inf)
       g1 <- ifelse(is.na(y) | y == 1, 0, -Inf)
-    } else {
+    } else if (!counts) {
       if (info$model == "two_stage") {
         a <- rowsum(log_bernoulli(matrix(p[, , draw], primers, S)[primer_index, , drop = FALSE]), sample_index, reorder = TRUE)
         b <- rowsum(log_bernoulli(matrix(q[, , draw], primers, S)[primer_index, , drop = FALSE]), sample_index, reorder = TRUE)
@@ -250,9 +267,15 @@ computeSiteWAIC <- function(fitModel, threshold = NULL, draws = NULL,
                                   site_waic_log_sigmoid(-collection_eta) + b), sample_site, reorder = TRUE)
     }
     scaled_loadings <- matrix(loadings[, , draw], factors, S) * sigma[draw]
-    evaluate <- function(rule) site_loglik_cpp(eta[observed, , drop = FALSE],
-      g0[observed, , drop = FALSE], g1[observed, , drop = FALSE],
-      scaled_loadings, rule$nodes, rule$log_weights)
+    evaluate <- if (counts) {
+      # The integrator scores every fitted site; keep the observed ones.
+      function(rule) site_loglik_count_cpp(eta, y, site_index, log_effort, size[, draw],
+        scaled_loadings, rule$nodes, rule$log_weights)[observed]
+    } else {
+      function(rule) site_loglik_cpp(eta[observed, , drop = FALSE],
+        g0[observed, , drop = FALSE], g1[observed, , drop = FALSE],
+        scaled_loadings, rule$nodes, rule$log_weights)
+    }
     if (factors == 0L) {
       value <- evaluate(list(nodes = matrix(numeric(), 1, 0), log_weights = 0))
     } else {
@@ -288,10 +311,11 @@ computeSiteWAIC <- function(fitModel, threshold = NULL, draws = NULL,
     " sites have p_waic > 0.4; WAIC may be unreliable. Check held-out-site predictions.", call. = FALSE)
   observations <- list(y = y, site_index = site_index, sites = site_names,
     species = as.character(info$speciesNames), threshold = threshold)
-  if (info$model != "binary") {
+  if (info$model %in% c("occupancy", "two_stage")) {
     observations$sample_index <- sample_index
     observations$primer <- if (info$model == "two_stage") as.character(info$primerNames[primer_index]) else NULL
   }
+  if (counts) observations$log_effort <- log_effort
   structure(list(WAIC = sum(pointwise$waic),
     SE = sqrt(nrow(pointwise) * stats::var(pointwise$waic)),
     elpd_waic = sum(pointwise$elpd_waic), p_waic = sum(penalty), pointwise = pointwise,

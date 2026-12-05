@@ -16,6 +16,22 @@ waic_test_fit <- function(y = matrix(c(0, 1), 2, 1), factors = 1L) {
       sigmah_output = matrix(1, iterations, 1))))
 }
 
+# A count fit made the same way: sample rows of counts, each row's site and
+# effort, and a size of 2 for every species.
+waic_count_fit <- function(y, site_index, effort, factors = 1L) {
+  fit <- waic_test_fit(y, factors = as.integer(factors))
+  n <- max(site_index)
+  S <- ncol(y)
+  fit$infos$model <- fit$infos$jsdmModel <- "counts"
+  fit$infos$n <- n
+  fit$infos$siteNames <- paste0("site", seq_len(n))
+  fit$infos$count <- list(family = "negbin", occupancy = FALSE, y = y,
+    site_index = site_index, log_effort = log(effort))
+  fit$X_psi <- matrix(numeric(), n, 0)
+  fit$results_output$jsdm_output$size_output <- array(2, c(S, 3L, 1L))
+  fit
+}
+
 test_that("the default WAIC scores observed states rather than the saved latent score", {
   fit <- waic_test_fit()
   # Symmetry gives P(y = 0) = P(y = 1) = 1/2 exactly.
@@ -263,4 +279,53 @@ test_that("the default quadrature ladder reaches orders 101 and 161", {
   # Finer orders are built only for draws that need them.
   expect_identical(eval(formals(computeSiteWAIC)$quadrature),
                    c(15L, 25L, 41L, 65L, 101L, 161L))
+})
+
+test_that("count site likelihood integrates the factor over all of a site's rows", {
+  y <- matrix(c(3, 0, 5, 1, 2, 2), 3, 2)
+  fit <- waic_count_fit(y, site_index = c(1L, 1L, 2L), effort = c(1, 2, 0.5), factors = 1)
+  score <- computeSiteWAIC(fit)
+  site1 <- function(u) vapply(u, function(v) prod(stats::dnbinom(
+    y[1:2, ], size = 2, mu = c(1, 2) * exp(0.8 * v))) * stats::dnorm(v), numeric(1))
+  expect_equal(unname(score$log_lik[1, 1]),
+               log(stats::integrate(site1, -Inf, Inf, rel.tol = 1e-10)$value), tolerance = 1e-6)
+})
+
+test_that("with no factors the count site likelihood is a sum of log densities", {
+  y <- matrix(c(3, 0, 5, 1, 2, 2), 3, 2)
+  fit <- waic_count_fit(y, site_index = c(1L, 1L, 2L), effort = c(1, 2, 0.5), factors = 0)
+  score <- computeSiteWAIC(fit)
+  want <- c(sum(stats::dnbinom(y[1:2, ], size = 2, mu = c(1, 2), log = TRUE)),
+            sum(stats::dnbinom(y[3, ], size = 2, mu = 0.5, log = TRUE)))
+  expect_equal(unname(score$log_lik[1, ]), want, tolerance = 1e-10)
+})
+
+test_that("a real count fit can be scored and a spatial one is refused as before", {
+  sim <- simulate_fixture(model = "counts", n = 30, S = 3, M = 2, useSpatField = FALSE, seed = 6)
+  fit <- fit_fixture(sim, spatial = FALSE, countModel = list(occupancy = FALSE, offset = "Effort"))
+  # A 20-draw fixture fit can have sites with p_waic > 0.4, as in the other
+  # real-fit tests above.
+  score <- suppressWarnings(computeSiteWAIC(fit))
+  expect_true(is.finite(score$WAIC))
+  expect_identical(nrow(score$pointwise), 30L)
+  sim_spatial <- simulate_fixture(model = "counts", n = 30, S = 3, M = 2, useSpatField = TRUE, seed = 6)
+  fit_spatial <- fit_fixture(sim_spatial, spatial = TRUE,
+                             countModel = list(occupancy = FALSE, offset = "Effort"))
+  expect_error(computeSiteWAIC(fit_spatial), "non-spatial")
+})
+
+test_that("a count fit refuses a threshold", {
+  y <- matrix(c(3, 0, 5, 1, 2, 2), 3, 2)
+  fit <- waic_count_fit(y, site_index = c(1L, 1L, 2L), effort = c(1, 2, 0.5), factors = 0)
+  expect_error(computeSiteWAIC(fit, threshold = 1), "threshold does not apply to a count fit")
+  expect_null(computeSiteWAIC(fit)$observations$threshold)
+})
+
+test_that("a missing count drops out of the count site likelihood", {
+  y <- matrix(c(3, NA, 5, 1, 2, 2), 3, 2)
+  fit <- waic_count_fit(y, site_index = c(1L, 1L, 2L), effort = c(1, 2, 0.5), factors = 0)
+  score <- computeSiteWAIC(fit)
+  want <- c(sum(stats::dnbinom(y[1:2, ], size = 2, mu = c(1, 2), log = TRUE), na.rm = TRUE),
+            sum(stats::dnbinom(y[3, ], size = 2, mu = 0.5, log = TRUE)))
+  expect_equal(unname(score$log_lik[1, ]), want, tolerance = 1e-10)
 })
