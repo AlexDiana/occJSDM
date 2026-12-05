@@ -139,3 +139,36 @@ Against the predictions:
 - Cost at zero: the revised ratio of 1.0 to 1.2 held for occupancy fits (1.13) and was just exceeded in two-stage fits (1.21); the original 1.1 to 1.5 held for both.
 - Occupancy probabilities: predicted the `mean` arm lower by 0 to 0.01; it was lower by about 0.002.
 - Verdict: predicted a pass, with about a three-in-five chance; it passes.
+
+## Verdict
+
+**Passes**, under the narrower truth: all four parts pass in occupancy and in two-stage fits. In the spec's words, the option is fit to be considered as a default, with the measured cost at zero in front of Doug and Alex. It is not made a default by this work.
+
+How the verdict was reached, in order:
+
+- Under the harness's standard truth (each covariate's effects spread across species with a standard deviation of about 1 to 2), stage 1 read **no shortfall to fix in this design**: the default prior's binary estimate of a true community average of 0.5 was 0.472. Stage 2 was not run under that truth, so how the default prior does in occupancy fits there is not known.
+- Doug then chose a narrower truth (spread exactly 0.5, as in the binary evidence). Stage 1 under it again read no shortfall by the spec's line (0.461), but the default prior's intervals covered the truth in only 39 of 50 replicates.
+- Doug amended the gate to stage 2 so that coverage under 44 of 50 also counts as the shortfall. **That amendment was written after seeing the result it let through.** Nothing in the pass rule itself changed.
+- Stage 2 under the narrower truth, run in a cloud session on the same data up to rounding: passes in both model types.
+
+Each prediction is set beside what happened in the section of its stage. In brief: the predictions for the option (mixing, gain, honest at zero, no harm, and the pass) held throughout; the predictions for the default prior's shortfall failed twice in binary fits, where it was smaller than Claude expected, and the revised one failed once in occupancy fits, where it was larger.
+
+## What was reported and not judged
+
+The cost at zero, in plain terms. When a covariate's true community average is zero, the option's estimate of it is a little noisier than the default prior's: off by about 0.07 on average (root mean square) against about 0.06, that is 15% to 22% more error in occupancy and two-stage fits, and about the same (0.036 against 0.035) in binary fits. Both are honest there, covering the truth in 47 or 48 of 50. When the true average is 0.5, the default prior is off by 0.12 to 0.15 in occupancy and two-stage fits and misses the truth in 21 of 50 replicates, while the option is off by under 0.015 and misses in 3. How much the extra noise at zero matters depends on how often real community averages are near zero, which is for Doug and Alex. No break-even point was computed from these fits.
+
+The other numbers reported and not judged are in each stage's section: every number of the `plain` arm, the R-hat of the constant (never over 1.02 in any fit), the largest R-hat over species' effects (never over 1.1 in any fit of either arm), and the error of the occupancy probabilities (about 0.002 lower with the option).
+
+## Limits
+
+- **One design.** 200 sites, 30 species, 3 field samples, two covariates, no spatial term, ordinary communities in which no species has an occupancy probability under 0.1. Rare communities, where the intercepts' community mean was hardest to mix, are not covered, nor are spatial or count fits.
+- **The truth was chosen to show the problem.** The pass is under a spread of 0.5, chosen to match the evidence in which the problem was seen. Under the harness's wider spread the default prior's shortfall in binary fits was small, and occupancy fits were not run there. The result says what the option does where the default prior falls short, not how often real communities are like that.
+- **The gate was amended after a result.** See *Verdict*.
+- **Fifty replicates.** A pass rules out bad undercoverage, not all of it (see the spec's *How fair the thresholds are*).
+- **Latent traits.** The fits use 2 latent traits, the number simulated. The package would choose 1 for this design.
+- **Two machines.** Both stage 1 runs and the timing run were on the laptop; stage 2 under the narrower truth ran on a Linux cloud machine with a different arithmetic library, on data equal to the laptop's up to about the 15th significant digit.
+
+## Where the files are
+
+- Fit records and summaries, in the main checkout's git-ignored results folder `dev/simstudy/results/b-community-mean-20261204/`: `timing/`, `stage1/` (standard truth), `stage1-narrow/` and `stage2-narrow/`. The stage 2 records are also on the orphan branch `claude/bcm-stage2-narrow-results` (ead458a) on GitHub.
+- Libraries: `lib/` from bd78fa8 (timing and stage 1 under the standard truth), `lib-e5c17af/` (stage 1 under the narrower truth). Stage 2 used a library built in the cloud session from a98243c, whose package code equals e5c17af's.
