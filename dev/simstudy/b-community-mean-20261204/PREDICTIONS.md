@@ -63,3 +63,7 @@ The first truth showed no shortfall, and the reason now looks clearer than it di
 - **Cost at zero.** Expected: the `mean` arm's estimates for covariate 2 scatter more than the `plain` arm's, paired by replicate, with a ratio of root mean square errors of about 1.1 to 1.5, since the `plain` arm's pull towards zero now helps it where the truth is zero.
 - **Occupancy probabilities.** Expected: the `mean` arm's mean absolute error lower than the `plain` arm's by 0 to 0.01.
 - **R-hat of the constant**: expected under 1.1 in at least 45 of 50 fits of each model type.
+
+### Revision after stage 1 under the narrower truth, before any stage 2 fit
+
+Added by Claude on 5 December 2026, after stage 1 under the narrower truth was read and before any stage 2 fit under it. The stage 1 prediction for the `plain` arm failed (0.461 against a predicted 0.33 to 0.43), so the stage 2 expectations for that arm above are too low. Revised: in occupancy and two-stage fits the `plain` arm's average estimate for covariate 1 is about 0.42 to 0.47, covered in about 25 to 42 of 50. Surprise: coverage of 44 or more. The predictions for the `mean` arm (mixing, gain, honest at zero, no harm) and the verdict are unchanged, with the cost at zero revised down to a ratio of root mean square errors of about 1.0 to 1.2, after the 1.04 of binary fits.

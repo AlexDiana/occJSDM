@@ -244,3 +244,21 @@ Stage 1 under the first truth read "no shortfall to fix in this design" (`RECORD
 
 - The spread is chosen to match the evidence in which the problem was seen. A result under this truth says what the constant does where the default prior falls short; it does not say how often real communities are like that.
 - With a spread of 0.5, an intercept spread of 1 and the same detection settings, species differ less in their responses than in their prevalence. That is closer to the binary evidence and to ordinary communities with similar species, not to communities with strongly contrasting responses.
+
+## Amendment of 5 December 2026, after stage 1 under the narrower truth: the gate to stage 2
+
+Written by Claude on 5 December 2026 at Doug's request ("amend and run stage 2"), after stage 1 under the narrower truth had been read. **This amendment was written after seeing the result it lets through**, and the record must say so wherever stage 2 under the narrower truth is reported.
+
+### What stage 1 showed
+
+Under the narrower truth the `plain` arm's average estimate for covariate 1 was 0.461, not under the 0.45 line, so by the rule above stage 2 was not launched. But its 95% intervals covered the truth in only 39 of 50 replicates, against 48 of 50 for the `mean` arm, which passed every part of the control. The 0.45 line measures the size of the default prior's error; the harm that appeared is in coverage, which the line does not measure.
+
+### The change
+
+Under the narrower truth only, the shortfall counts as shown if the `plain` arm's average estimate for covariate 1 is under 0.45, **or** its 95% interval covers the truth in fewer than 44 of 50 replicates, the same count the pass rule asks of the `mean` arm. Under this reading stage 1 under the narrower truth shows the shortfall (39 of 50) and the control holds, so stage 2 under the narrower truth is launched.
+
+Nothing else changes: stage 2's arms, fits, replicates, pass rule, thresholds, handling of errored fits and verdicts are those above. The reading of stage 1 under the first truth ("no shortfall to fix in this design", with coverage 48 of 50) stands, and this change would not alter it.
+
+### Where stage 2 runs
+
+In a Claude cloud session, at Doug's request, from the branch at the commit that adds this amendment, so that the laptop stays free. The machine differs from the laptop's (Linux, about 4 virtual CPUs, a different linear-algebra library), so fits are not number-for-number those the laptop would give; the simulated data are, and this is checked by comparing data checksums with ones computed on the laptop. The run uses at most 4 workers. The record states the machine, R version and linear-algebra library.
