@@ -63,20 +63,44 @@ test_that("computeRhat() returns one Rhat per parameter element", {
   expect_equal(dim(rhat), c(2L, 3L))
 })
 
+test_that("computeRhat() reports the rank-normalised R-hat", {
+  # The statistic of R/rank-rhat.R, element by element (see
+  # test-rank-rhat.R), and not the Gelman-Rubin statistic of coda that the
+  # package reported up to 0.3.2.
+  arr <- diag_array(dim1 = 2L, dim2 = 3L, niter = 51L, nchain = 3L)
+  arr[2L, 3L, , 2L] <- arr[2L, 3L, , 2L] + 1
+  rhat <- occJSDM:::computeRhat(arr)
+  for (x in 1:2) for (y in 1:3) {
+    expect_equal(rhat[x, y], reference_rhat(arr[x, y, , ]), tolerance = 1e-12,
+                 info = paste(x, y))
+  }
+})
+
 test_that("computeRhat() is all NA with a single chain", {
-  # Documented behaviour: the Gelman-Rubin statistic is undefined for one
-  # chain. It must return NA rather than erroring, because
-  # returnConvergenceDiagnostics() calls it unconditionally.
+  # Documented behaviour: the package reports no R-hat for one chain. It must
+  # return NA rather than erroring, because returnConvergenceDiagnostics()
+  # calls it unconditionally.
   rhat <- occJSDM:::computeRhat(diag_array(nchain = 1L))
   expect_true(all(is.na(rhat)))
 })
 
 test_that("computeRhat() returns NA for a parameter that never moved", {
-  # coda::gelman.diag() errors on a zero-variance chain. A fixed parameter is
-  # normal in this package (tau outside the continuous model, for one), so the
-  # guard has to hold or diagnostics fall over on ordinary fits.
+  # A fixed parameter is normal in this package (tau outside the continuous
+  # model, for one), so the guard has to hold or diagnostics fall over on
+  # ordinary fits.
   arr <- diag_array(dim1 = 2L, dim2 = 1L)
   arr[1L, 1L, , ] <- 3.7
+  rhat <- occJSDM:::computeRhat(arr)
+  expect_true(is.na(rhat[1L, 1L]))
+  expect_false(is.na(rhat[2L, 1L]))
+})
+
+test_that("computeRhat() returns NA when one chain of a parameter never moved", {
+  # As it always has: the table gives no R-hat for a parameter one of whose
+  # chains is stuck, and the lessons tell readers to treat a missing R-hat as
+  # a flag.
+  arr <- diag_array(dim1 = 2L, dim2 = 1L)
+  arr[1L, 1L, , 2L] <- 3.7
   rhat <- occJSDM:::computeRhat(arr)
   expect_true(is.na(rhat[1L, 1L]))
   expect_false(is.na(rhat[2L, 1L]))
@@ -178,6 +202,15 @@ test_that("summarisePosterior() credible interval brackets the mean", {
   out <- occJSDM:::summarisePosterior(diag_array(niter = 100L))
   expect_true(all(out$q2.5 <= out$mean))
   expect_true(all(out$mean <= out$q97.5))
+})
+
+test_that("summarisePosterior() reports the rank-normalised R-hat in its rhat column", {
+  arr <- diag_array(dim1 = 2L, dim2 = 2L, niter = 60L, nchain = 2L)
+  out <- occJSDM:::summarisePosterior(arr)
+  for (row in seq_len(nrow(out))) {
+    expect_equal(out$rhat[row], reference_rhat(arr[out$idx1[row], out$idx2[row], , ]),
+                 tolerance = 1e-12, info = paste("row", row))
+  }
 })
 
 test_that("summarisePosterior() carries NA rhat through from a single chain", {
@@ -349,24 +382,24 @@ test_that("computeDiagnostics() warns on a block that has not converged", {
 # multivariate = FALSE, gelman.diag() forms parameters-by-parameters
 # covariance matrices, so a block of a few thousand coefficients cost minutes
 # and gigabytes after the sampler had finished. blockRhatESS() computes the
-# same two statistics one parameter at a time. coda is the oracle throughout:
-# the contract is equality with what coda returned, to numerical tolerance,
-# including in the degenerate cases, not merely plausible values.
+# two statistics one parameter at a time. For the effective sample size coda
+# is the oracle throughout: the contract is equality with what coda returned,
+# to numerical tolerance, including in the degenerate cases, not merely
+# plausible values. The R-hat was coda's too up to 0.3.2. It is now the
+# rank-normalised R-hat (R/rank-rhat.R, tested in test-rank-rhat.R), and its
+# oracle here is that statistic computed for each parameter taken out of the
+# block (reference_rhat_block() in helper-rank-rhat.R).
 
-# What computeDiagnostics() took from coda up to 0.3.0, for a block of shape
+# The effective sample size computeDiagnostics() took from coda up to 0.3.0,
+# and the R-hat of each parameter computed apart, for a block of shape
 # [n_params, niter, nchain].
-coda_block <- function(arr) {
+reference_block <- function(arr) {
   d <- dim(arr)
   chains <- coda::mcmc.list(lapply(seq_len(d[3L]), function(ch) {
     coda::mcmc(t(matrix(arr[, , ch], nrow = d[1L], ncol = d[2L])))
   }))
-  rhat <- if (d[3L] > 1L) {
-    coda::gelman.diag(chains, autoburnin = FALSE,
-                      multivariate = FALSE)$psrf[, 1L]
-  } else {
-    rep(NA_real_, d[1L])
-  }
-  list(rhat = unname(rhat), ess = unname(coda::effectiveSize(chains)))
+  rhat <- if (d[3L] > 1L) reference_rhat_block(arr) else rep(NA_real_, d[1L])
+  list(rhat = rhat, ess = unname(coda::effectiveSize(chains)))
 }
 
 block_rhat_ess <- function(arr) {
@@ -388,89 +421,89 @@ ar1_block <- function(rho, niter = 200L, nchain = 2L, offset = 0.3,
   arr + rep(offset * seq_len(nchain), each = n_params * niter)
 }
 
-expect_matches_coda <- function(arr, tolerance = 1e-8) {
+expect_matches_reference <- function(arr, tolerance = 1e-8) {
   new <- block_rhat_ess(arr)
-  old <- coda_block(arr)
+  old <- reference_block(arr)
   expect_equal(new$rhat, old$rhat, tolerance = tolerance)
   expect_equal(new$ess, old$ess, tolerance = tolerance)
 }
 
-test_that("blockRhatESS() equals coda on autocorrelated chains", {
+test_that("blockRhatESS() equals the references on autocorrelated chains", {
   # Positive, negative, near-zero and near-unit-root autocorrelation, so the
   # AR order chosen for the spectral density ranges from 0 upwards.
-  expect_matches_coda(ar1_block(c(0, 0.3, 0.6, 0.9, 0.98, -0.5, -0.9),
+  expect_matches_reference(ar1_block(c(0, 0.3, 0.6, 0.9, 0.98, -0.5, -0.9),
                                 nchain = 3L))
-  expect_matches_coda(ar1_block(c(0.5, 0.8), niter = 5000L))
+  expect_matches_reference(ar1_block(c(0.5, 0.8), niter = 5000L))
 })
 
-test_that("blockRhatESS() equals coda on a block of one parameter", {
+test_that("blockRhatESS() equals the references on a block of one parameter", {
   # The scalar blocks (sigma-type parameters) arrive as [1, niter, nchain].
   # The old code needed a matrix() guard to stop R dropping the dimension;
   # this is the same boundary.
-  expect_matches_coda(ar1_block(0.4))
+  expect_matches_reference(ar1_block(0.4))
 })
 
-test_that("blockRhatESS() equals coda on short chains", {
+test_that("blockRhatESS() equals the references on short chains", {
   # The tier-1 fixtures keep 20 draws per chain, and the AR order allowed for
   # the spectral density is capped by the chain length, so short chains take
   # a different branch from long ones.
   for (niter in c(10L, 20L, 37L)) {
-    expect_matches_coda(ar1_block(c(0, 0.5, 0.9, -0.6), niter = niter,
+    expect_matches_reference(ar1_block(c(0, 0.5, 0.9, -0.6), niter = niter,
                                   nchain = 4L, seed = niter))
   }
 })
 
-test_that("blockRhatESS() equals coda when one chain never moved", {
+test_that("blockRhatESS() equals the references when one chain never moved", {
   # A stuck chain alongside a moving one. coda gives the stuck chain no
-  # effective draws and a finite R-hat, and the summary line must not change.
+  # effective draws. The R-hat is finite and over 1.1.
   arr <- ar1_block(c(0.2, 0.7))
   arr[1L, , 1L] <- 0.25
-  expect_matches_coda(arr)
+  expect_matches_reference(arr)
+  expect_gt(block_rhat_ess(arr)$rhat[1L], 1.1)
   expect_equal(block_rhat_ess(arr)$ess[1L],
                unname(coda::effectiveSize(coda::mcmc(arr[1L, , 2L]))),
                tolerance = 1e-8)
 })
 
-test_that("blockRhatESS() equals coda when no chain moved", {
+test_that("blockRhatESS() equals the references when no chain moved", {
   # Every chain stuck, at different values: between-chain variance with no
-  # within-chain variance. coda returns an infinite R-hat and zero effective
-  # draws. computeDiagnostics() reports the Inf and (because it is not finite)
-  # raises no warning, which is existing behaviour this must not alter.
+  # within-chain variance. The R-hat is infinite, as coda's was, and coda
+  # returns zero effective draws. computeDiagnostics() reports the Inf and
+  # (because it is not finite) raises no warning, which is existing behaviour
+  # this must not alter.
   arr <- ar1_block(c(0.2, 0.7))
   arr[1L, , 1L] <- 0.25
   arr[1L, , 2L] <- -0.5
-  expect_matches_coda(arr)
+  expect_matches_reference(arr)
   out <- block_rhat_ess(arr)
   expect_identical(out$rhat[1L], Inf)
   expect_identical(out$ess[1L], 0)
 })
 
-test_that("blockRhatESS() equals coda when the chains are copies of each other", {
-  # Chains run from one seed are identical, so every between-chain quantity is
-  # exactly zero and coda's degrees-of-freedom correction is 0/0. The NaN has
-  # to survive, because computeDiagnostics() drops it with na.rm = TRUE.
+test_that("blockRhatESS() equals the references when the chains are copies of each other", {
+  # Chains run from one seed are identical. The classic statistic was 0/0
+  # for them, a NaN that computeDiagnostics() dropped. The rank-normalised
+  # R-hat compares the two halves of every chain, which copies leave intact,
+  # so it is an ordinary finite number.
   arr <- ar1_block(c(0.2, 0.7))
   arr[, , 2L] <- arr[, , 1L]
-  expect_matches_coda(arr)
-  expect_true(all(is.nan(block_rhat_ess(arr)$rhat)))
+  expect_matches_reference(arr)
+  expect_true(all(is.finite(block_rhat_ess(arr)$rhat)))
 
-  # With three copies the mean of the chain means is only exactly a chain
-  # mean if it is computed in two passes, as mean() does it; (a + a + a) / 3
-  # is not always a. Enough parameters that some would come out finite.
   arr <- ar1_block(rep(0.5, 60L), niter = 50L, nchain = 3L, offset = 0)
   arr[, , 2L] <- arr[, , 1L]
   arr[, , 3L] <- arr[, , 1L]
-  expect_matches_coda(arr)
-  expect_true(all(is.nan(block_rhat_ess(arr)$rhat)))
+  expect_matches_reference(arr)
+  expect_true(all(is.finite(block_rhat_ess(arr)$rhat)))
 })
 
-test_that("blockRhatESS() equals coda on chains that are a straight line", {
+test_that("blockRhatESS() equals the references on chains that are a straight line", {
   # coda tests each chain for being a linear trend before fitting the AR
   # model, and calls the spectral density zero if it is (which also covers the
   # constant chain). A drifting chain is the nearest a real fit gets to it.
   arr <- ar1_block(c(0.2, 0.7), niter = 100L)
   arr[1L, , 1L] <- 0.01 * seq_len(100L)
-  expect_matches_coda(arr)
+  expect_matches_reference(arr)
 })
 
 test_that("blockRhatESS() reports the pooled variance of each parameter", {
@@ -501,7 +534,7 @@ test_that("blockRhatESS() hands a chain its own code declines to coda", {
       out
     },
     .package = "occJSDM")
-  expect_matches_coda(arr)
+  expect_matches_reference(arr)
 })
 
 test_that("blockRhatESS() does not hand coda a parameter that is not variable", {
@@ -512,7 +545,7 @@ test_that("blockRhatESS() does not hand coda a parameter that is not variable", 
   arr[2L, 5L, 1L] <- Inf
   out <- block_rhat_ess(arr)
   expect_identical(out$variable, c(TRUE, FALSE, TRUE))
-  old <- coda_block(arr[c(1L, 3L), , ])
+  old <- reference_block(arr[c(1L, 3L), , ])
   expect_equal(out$rhat[out$variable], old$rhat, tolerance = 1e-8)
   expect_equal(out$ess[out$variable], old$ess, tolerance = 1e-8)
 })
@@ -521,13 +554,17 @@ test_that("blockRhatESS() has no R-hat to give for a single chain", {
   arr <- ar1_block(c(0.2, 0.7), nchain = 1L)
   out <- block_rhat_ess(arr)
   expect_identical(out$rhat, rep(NA_real_, 2L))
-  expect_equal(out$ess, coda_block(arr)$ess, tolerance = 1e-8)
+  expect_equal(out$ess, reference_block(arr)$ess, tolerance = 1e-8)
 })
 
 # computeDiagnostics() against the implementation it replaced ----------------
 #
 # legacy_computeDiagnostics() is the 0.3.0 function, verbatim (see
-# helper-legacy-diagnostics.R). Same input, same console output.
+# helper-legacy-diagnostics.R). Same input, same console output, except for
+# what depends on which R-hat is reported: the R-hat line of each block and
+# the convergence warnings. Those were coda's Gelman-Rubin statistic in the
+# legacy function and are the rank-normalised R-hat now, so without_rhat()
+# takes them out of both sides and the tests after these assert them directly.
 
 # A results_output holding every shape and special case the reporting loop
 # branches on.
@@ -578,11 +615,19 @@ capture_with <- function(fun, results_output) {
   list(messages = msgs, warnings = warns)
 }
 
+without_rhat <- function(captured) {
+  list(messages = captured$messages[!grepl("^  R-hat \\|", captured$messages)],
+       warnings = captured$warnings[!grepl("^Convergence issue", captured$warnings)])
+}
+
 test_that("computeDiagnostics() prints what the coda implementation printed", {
   results_output <- synthetic_results_output()
   new <- capture_with(computeDiagnostics, results_output)
   old <- capture_with(legacy_computeDiagnostics, results_output)
-  expect_identical(new, old)
+  expect_identical(without_rhat(new), without_rhat(old))
+  # One R-hat line a block, as before.
+  expect_identical(sum(grepl("^  R-hat \\|", new$messages)),
+                   sum(grepl("^  R-hat \\|", old$messages)))
 
   # Guard against the comparison passing because the input exercised nothing.
   text <- paste(new$messages, collapse = "")
@@ -608,8 +653,8 @@ test_that("computeDiagnostics() prints what the coda implementation printed for 
   for (niter in 2:3) {
     results_output <- synthetic_results_output(niter = niter)
     expect_identical(
-      capture_with(computeDiagnostics, results_output),
-      capture_with(legacy_computeDiagnostics, results_output),
+      without_rhat(capture_with(computeDiagnostics, results_output)),
+      without_rhat(capture_with(legacy_computeDiagnostics, results_output)),
       info = paste("niter", niter))
   }
 })
@@ -619,7 +664,90 @@ test_that("computeDiagnostics() prints what the coda implementation printed for 
   # spatial blocks a synthetic list does not have.
   for (fit in list(fixture_twostage(), fixture_continuous())) {
     expect_identical(
-      capture_with(computeDiagnostics, fit$results_output),
-      capture_with(legacy_computeDiagnostics, fit$results_output))
+      without_rhat(capture_with(computeDiagnostics, fit$results_output)),
+      without_rhat(capture_with(legacy_computeDiagnostics, fit$results_output)))
   }
+})
+
+# The R-hat computeDiagnostics() reports ------------------------------------
+
+# A results_output with one scalar block besides B0, which computeDiagnostics()
+# reads the chain dimensions from.
+one_block_output <- function(m) {
+  set.seed(5L)
+  list(jsdm_output = list(
+    B0_output = array(stats::rnorm(2L * length(m)), dim = c(2L, dim(m))),
+    sigmah_output = m))
+}
+
+rhat_warnings <- function(captured) {
+  captured$warnings[grepl("^Convergence issue", captured$warnings)]
+}
+
+test_that("computeDiagnostics() prints the rank-normalised R-hat of each block", {
+  results_output <- synthetic_results_output()
+  new <- capture_with(computeDiagnostics, results_output)
+  B <- results_output$jsdm_output$B_output
+  rhat <- reference_rhat_block(array(B, dim = c(15L, dim(B)[3:4])))
+  expect_true(sprintf("  R-hat | Max:  %7.3f | Mean: %7.3f\n", max(rhat), mean(rhat)) %in%
+                new$messages)
+  expect_true(any(grepl("Convergence issue in 'B_output'", new$warnings)))
+})
+
+test_that("computeDiagnostics() does not warn about heavy-tailed chains that agree", {
+  # The false warning this statistic was adopted to remove (see
+  # test-rank-rhat.R): the legacy function warns, the package does not.
+  set.seed(2L)
+  results_output <- one_block_output(matrix(exp(3 * stats::rnorm(2000L)), ncol = 2L))
+  expect_match(rhat_warnings(capture_with(legacy_computeDiagnostics, results_output)),
+               "Convergence issue in 'sigmah_output'", fixed = TRUE)
+  expect_identical(rhat_warnings(capture_with(computeDiagnostics, results_output)),
+                   character())
+})
+
+test_that("computeDiagnostics() warns about chains that disagree in location or in scale", {
+  set.seed(3L)
+  shifted <- one_block_output(cbind(stats::rnorm(1000L), stats::rnorm(1000L) + 2))
+  rescaled <- one_block_output(cbind(stats::rnorm(1000L), 3 * stats::rnorm(1000L)))
+  for (results_output in list(shifted, rescaled)) {
+    expect_match(rhat_warnings(capture_with(computeDiagnostics, results_output)),
+                 "Convergence issue in 'sigmah_output'. Max R-hat > 1.1", fixed = TRUE)
+  }
+})
+
+test_that("computeDiagnostics() warns about a block one of whose chains never moved", {
+  # The stuck chain sits inside the range of the other, so the two have nearly
+  # the same mean. The classic statistic warned about it too; this must not be
+  # lost.
+  set.seed(3L)
+  results_output <- one_block_output(cbind(rep(0.25, 1000L), stats::rnorm(1000L)))
+  expect_match(rhat_warnings(capture_with(legacy_computeDiagnostics, results_output)),
+               "Convergence issue in 'sigmah_output'", fixed = TRUE)
+  expect_match(rhat_warnings(capture_with(computeDiagnostics, results_output)),
+               "Convergence issue in 'sigmah_output'", fixed = TRUE)
+})
+
+test_that("computeDiagnostics() says so when chains are too short for an R-hat", {
+  # Half a chain needs two draws, so chains of two or three give no R-hat.
+  # Printed as such, not as a maximum of -Inf.
+  for (niter in 2:3) {
+    new <- capture_with(computeDiagnostics, synthetic_results_output(niter = niter))
+    text <- paste(new$messages, collapse = "")
+    expect_match(text, "R-hat | [Requires at least 4 draws per chain to compute]",
+                 fixed = TRUE, info = paste("niter", niter))
+    expect_false(grepl("-Inf", text, fixed = TRUE), info = paste("niter", niter))
+    expect_identical(rhat_warnings(new), character(), info = paste("niter", niter))
+  }
+})
+
+test_that("computeDiagnostics() leaves the draws and the random number stream as they were", {
+  # A diagnostic only: nothing it is given changes, and a fit's stored draws
+  # do not depend on it.
+  results_output <- synthetic_results_output()
+  before <- rapply(results_output, function(a) a + 0, how = "list")
+  set.seed(12L)
+  seed <- .Random.seed
+  capture_with(computeDiagnostics, results_output)
+  expect_identical(.Random.seed, seed)
+  expect_identical(results_output, before)
 })

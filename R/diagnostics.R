@@ -64,12 +64,13 @@ computeESSparams <- function(param_output) {
   ESS_param
 }
 
-#' Compute Gelman-Rubin Rhat for an MCMC output array
+#' Compute Rhat for an MCMC output array
 #'
-#' Per-element potential scale reduction factor (Rhat), via
-#' [coda::gelman.diag()]. Elements with fewer than two chains, or where any
-#' chain never moved (zero variance, which makes [coda::gelman.diag()]
-#' error), are returned as `NA`.
+#' Per-element rank-normalised R-hat (see [rankNormalisedRhat()]). Up to
+#' 0.3.2 this was the Gelman-Rubin statistic of [coda::gelman.diag()].
+#' Elements with fewer than two chains, or where any chain never moved (zero
+#' variance), are returned as `NA`, as they always were, and so are elements
+#' whose chains have fewer than four draws.
 #'
 #' @param param_output A numeric array with 2, 3, or 4 dimensions
 #'   (`[dim1, dim2, niter, nchain]`, or a 2- or 3-dimensional array missing
@@ -82,6 +83,7 @@ computeRhat <- function(param_output) {
 
   dim1 <- dim(param_output)[1]
   dim2 <- dim(param_output)[2]
+  niter <- dim(param_output)[3]
   nchain <- dim(param_output)[4]
 
   Rhat <- matrix(NA_real_, dim1, dim2)
@@ -92,16 +94,12 @@ computeRhat <- function(param_output) {
 
   for (x in seq_len(dim1)) {
     for (y in seq_len(dim2)) {
-      chains <- lapply(seq_len(nchain), function(i) coda::mcmc(param_output[x, y, , i]))
-      variances <- vapply(chains, function(ch) stats::var(as.numeric(ch)), numeric(1))
+      chains <- lapply(seq_len(nchain), function(i) param_output[x, y, , i])
+      variances <- vapply(chains, stats::var, numeric(1))
       if (any(variances == 0)) {
         Rhat[x, y] <- NA_real_
       } else {
-        mcmc_list <- coda::mcmc.list(chains)
-        Rhat[x, y] <- tryCatch(
-          coda::gelman.diag(mcmc_list, autoburnin = FALSE)$psrf[1, 1],
-          error = function(e) NA_real_
-        )
+        Rhat[x, y] <- rankNormalisedRhat(unlist(chains), 1L, niter, nchain)
       }
     }
   }
@@ -157,8 +155,9 @@ paramOutputToLong <- function(param_output, param_name = "parameter",
 #' Summarise a posterior array into a tidy diagnostics table
 #'
 #' Computes posterior mean, standard deviation, 95% credible interval,
-#' Rhat, and effective sample size for every element of a posterior array,
-#' pooling draws across chains for the summary statistics.
+#' Rhat (rank-normalised, see [computeRhat()]), and effective sample size for
+#' every element of a posterior array, pooling draws across chains for the
+#' summary statistics.
 #'
 #' @param param_output A numeric array with 2, 3, or 4 dimensions
 #'   (`[dim1, dim2, niter, nchain]`, or a 2- or 3-dimensional array missing
@@ -257,7 +256,13 @@ plotTraceplot <- function(param_output, param_name = "parameter",
 #'
 #' @return A tibble with columns `param`, `idx1`, `idx2`, `label1`, `label2`,
 #'   `mean`, `sd`, `q2.5`, `q97.5`, `rhat`, `ess`, one row per parameter
-#'   element.
+#'   element. `rhat` is the rank-normalised R-hat of Vehtari and others
+#'   (2021), described in \code{\link{computeDiagnostics}}; up to occJSDM
+#'   0.3.2 it was the Gelman-Rubin statistic of the `coda` package, so its
+#'   values differ from those of earlier versions for the same draws. It is
+#'   `NA` for a single chain, for chains of fewer than four draws and for a
+#'   parameter one of whose chains never moved. `ess` is the effective sample
+#'   size of the `coda` package, as before.
 #' @export
 returnConvergenceDiagnostics <- function(fitmodel) {
   results_output <- fitmodel$results_output
@@ -347,9 +352,9 @@ returnConvergenceDiagnostics <- function(fitmodel) {
 #'
 #' `rowMeans()` makes one pass. `mean()`, and so `var()` and `cov()`, add a
 #' second pass that removes the rounding error of the first, which is what
-#' makes the mean of identical values exactly that value. The convergence
-#' statistics below have exact zeros in their degenerate cases (chains that are
-#' copies of each other), so they need the same mean.
+#' makes the mean of identical values exactly that value. The pooled variance
+#' below has an exact zero in its degenerate case (a parameter that never
+#' moved), so it needs the same mean.
 #'
 #' @param x A numeric matrix.
 #' @return A vector of row means.
@@ -357,55 +362,6 @@ returnConvergenceDiagnostics <- function(fitmodel) {
 rowMeansRefined <- function(x) {
   m <- rowMeans(x)
   m + rowMeans(x - m)
-}
-
-#' Covariance of each row of one matrix with the same row of another
-#'
-#' @param x,y Numeric matrices of the same shape, with at least two columns.
-#' @return A vector with one covariance per row, with divisor `ncol(x) - 1`.
-#' @noRd
-rowCovariances <- function(x, y = x) {
-  rowSums((x - rowMeansRefined(x)) * (y - rowMeansRefined(y))) / (ncol(x) - 1)
-}
-
-#' Gelman-Rubin R-hat from the mean and variance of every chain
-#'
-#' The point estimate of the univariate potential scale reduction factor, as
-#' `coda::gelman.diag(x, autoburnin = FALSE, multivariate = FALSE)$psrf[, 1]`
-#' returns it, including the correction for the degrees of freedom of the
-#' pooled variance estimate. The arithmetic follows `gelman.diag()` line for
-#' line and keeps its variable names, so that the degenerate cases come out
-#' the same: `Inf` when no chain moved but the chains differ, `NaN` when the
-#' chains are copies of each other. The difference is that `gelman.diag()`
-#' takes each quantity from the diagonal of a parameters-by-parameters matrix,
-#' and this computes only the diagonal.
-#'
-#' @param chain_mean,chain_var Matrices with one row per parameter and one
-#'   column per chain: the mean and the sample variance of each chain.
-#' @param niter Number of draws per chain.
-#' @return A vector of R-hat values, one per parameter.
-#' @noRd
-gelmanRhat <- function(chain_mean, chain_var, niter) {
-  Niter <- niter
-  Nchain <- ncol(chain_mean)
-  xbar <- chain_mean
-  s2 <- chain_var
-
-  w <- rowMeansRefined(s2)
-  b <- Niter * rowCovariances(xbar)
-  muhat <- rowMeansRefined(xbar)
-  var.w <- rowCovariances(s2) / Nchain
-  var.b <- (2 * b^2) / (Nchain - 1)
-  cov.wb <- (Niter / Nchain) *
-    (rowCovariances(s2, xbar^2) - 2 * muhat * rowCovariances(s2, xbar))
-  V <- (Niter - 1) * w / Niter + (1 + 1 / Nchain) * b / Niter
-  var.V <- ((Niter - 1)^2 * var.w + (1 + 1 / Nchain)^2 * var.b +
-              2 * (Niter - 1) * (1 + 1 / Nchain) * cov.wb) / Niter^2
-  df.V <- (2 * V^2) / var.V
-  df.adj <- (df.V + 3) / (df.V + 1)
-  R2.fixed <- (Niter - 1) / Niter
-  R2.random <- (1 + 1 / Nchain) * (1 / Niter) * (b / w)
-  sqrt(df.adj * (R2.fixed + R2.random))
 }
 
 #' R-hat and effective sample size for a block of parameters
@@ -417,11 +373,15 @@ gelmanRhat <- function(chain_mean, chain_var, niter) {
 #' parameters-by-parameters matrices even with `multivariate = FALSE`, so a
 #' block of a few thousand coefficients took minutes and gigabytes.
 #'
-#' The values are coda's. The effective sample size of each chain is computed
-#' in C++ (`chain_moments_ess_cpp()`) by the same method as
-#' `coda::effectiveSize()` and summed over chains. For the rare chain where
-#' the autoregression behind it is numerically singular, the C++ code declines
-#' and that one parameter is given to `coda::effectiveSize()` itself.
+#' The effective sample size is coda's. For each chain it is computed in C++
+#' (`chain_moments_ess_cpp()`) by the same method as `coda::effectiveSize()`
+#' and summed over chains. For the rare chain where the autoregression behind
+#' it is numerically singular, the C++ code declines and that one parameter is
+#' given to `coda::effectiveSize()` itself.
+#'
+#' The R-hat is the rank-normalised R-hat of Vehtari and others (2021), from
+#' [rankNormalisedRhat()]. Up to 0.3.2 it was the Gelman-Rubin statistic of
+#' `coda::gelman.diag()`, computed from each chain's mean and variance.
 #'
 #' A parameter is `variable` when the variance of all its draws, pooled over
 #' chains, exceeds `1e-12`. The others (fixed parameters, and any with an
@@ -436,7 +396,8 @@ gelmanRhat <- function(chain_mean, chain_var, niter) {
 #'   of chains; `length(arr)` must be their product.
 #' @return A list of four vectors with one entry per parameter: `var`, the
 #'   pooled variance; `variable`, whether it exceeds the threshold; `rhat`
-#'   (`NA` with fewer than two chains); and `ess`. `rhat` and `ess` mean
+#'   (`NA` with fewer than two chains, or fewer than four draws in each); and
+#'   `ess`. `rhat` and `ess` mean
 #'   nothing where `variable` is `FALSE`. And `chain_mean`, a matrix with one
 #'   row per parameter and one column per chain: each chain's mean.
 #' @noRd
@@ -463,7 +424,7 @@ blockRhatESS <- function(arr, n_params, niter, nchain) {
   }
 
   rhat <- if (nchain > 1) {
-    gelmanRhat(chains$mean, chains$var, niter)
+    rankNormalisedRhat(arr, n_params, niter, nchain)
   } else {
     rep(NA_real_, n_params)
   }
@@ -495,6 +456,37 @@ blockRhatESS <- function(arr, n_params, niter, nchain) {
 #' [runOccJSDM()] supplies for such a fit, the embedding rows of `B` are
 #' reported without a warning and the scales of the prior on the log scale;
 #' the checks that do test such a fit are in [returnGroupedConvergence()].
+#'
+#' @section The R-hat reported:
+#' The R-hat is the rank-normalised R-hat of Vehtari and others (2021), as
+#' the `posterior` package computes it. Every chain is cut into its first and
+#' second half, each draw is replaced by the normal score of its rank among
+#' all the draws of the parameter, and the usual R-hat is taken over the half
+#' chains. The same is done on the distance of each draw from the median. The
+#' larger of the two numbers is reported. A heavy tail does not inflate it,
+#' and it sees chains that differ in spread, and chains that drift together,
+#' as well as chains that differ in location.
+#'
+#' Up to occJSDM 0.3.2 the R-hat was the Gelman-Rubin statistic of the `coda`
+#' package. The values printed here, and those in the `rhat` column of
+#' \code{\link{returnConvergenceDiagnostics}}, therefore differ from those of
+#' earlier versions for the same draws, and a block can gain or lose its
+#' warning. The draws stored in a fit do not depend on the diagnostics and
+#' are unchanged. The effective sample size is the same statistic as before.
+#'
+#' For the same disagreement between chains the rank-normalised R-hat is
+#' usually the closer to 1. Two chains whose centres are one posterior
+#' standard deviation apart give about 1.15, and gave about 1.5. The warning
+#' is still raised over 1.1, which is therefore a looser screen than it was:
+#' with two chains it now takes centres about 0.8 standard deviations apart,
+#' where it took about 0.45. Vehtari and others recommend 1.01. No R-hat is
+#' given for a single chain, or for chains of fewer than four draws.
+#'
+#' @references
+#' Vehtari, A., Gelman, A., Simpson, D., Carpenter, B. and Burkner, P.-C.
+#' (2021). Rank-normalization, folding, and localization: an improved R-hat
+#' for assessing convergence of MCMC (with discussion). \emph{Bayesian
+#' Analysis} 16, 667-718. \doi{10.1214/20-BA1221}
 #'
 #' @param results_output The `results_output` element of a fitted model, as
 #'   returned by \code{\link{runOccJSDM}} (`fitModel$results_output`).
@@ -613,7 +605,9 @@ computeDiagnostics <- function(results_output, embedding_rows = NULL){
       min_ess <- suppressWarnings(min(ess, na.rm = TRUE))
       mean_ess <- mean(ess, na.rm = TRUE)
 
-      if (nchain > 1) {
+      if (nchain > 1 && niter < 4) {
+        message("  R-hat | [Requires at least 4 draws per chain to compute]")
+      } else if (nchain > 1) {
         max_rhat <- suppressWarnings(max(rhat, na.rm = TRUE))
         mean_rhat <- mean(rhat, na.rm = TRUE)
         message(sprintf("  R-hat | Max:  %7.3f | Mean: %7.3f", max_rhat, mean_rhat))
