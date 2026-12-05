@@ -62,3 +62,36 @@ Against the predictions:
 - No result was a surprise by the file's own definitions.
 
 What this means: with true effects that vary across species as widely as the harness's standard truth (a standard deviation of about 1 to 2 on the logit scale), the default prior's pull of the community average towards zero is small, about 6% of a true average of 0.5, and its intervals still cover. The shortfall of the binary evidence, made with a spread of about 0.5, is not reproduced. The spec names the alternative: a truth with a narrower spread, which needs a larger change to the simulator and is Doug's decision.
+
+## Stage 1 under the narrower truth
+
+Under the spec's amendment of 5 December 2026: each covariate's true effects have a spread across species of exactly 0.5. Predictions for this truth committed at 2026-12-05 10:02:00 GMT (2a317e7). The run log's first line is 2026-12-05 10:10:49 GMT, so the predictions came first. Library commit e5c17af (`lib-e5c17af` in the results folder), scripts at 2a317e7 (tree clean), mains power, Low Power Mode off, no other R job running. 100 binary fits, 4 chains of 5,000 and 5,000, 5 workers; all 100 fitted in 44.6 minutes with no error. Summary: `summarise.R --dir RES/stage1-narrow --stage 1`, written to `stage1-narrow/summary-stage1.txt` and `stage1-narrow/per-fit-stage1.csv` in the results folder.
+
+Reading: **no shortfall to fix in this design**, again. The `plain` arm's average estimate for covariate 1 is 0.461, which is not under the 0.45 line. By the spec's rule stage 2 is not launched, and the next step is Doug's.
+
+The control holds: the `mean` arm passes every part in binary fits.
+
+- Mixing: 50 of 50 fits with both community averages under an R-hat of 1.1.
+- Gain, covariate 1 (truth 0.5): mean error 0.005, covered in 48 of 50.
+- Honest at zero, covariate 2 (truth 0): mean error -0.011, covered in 48 of 50.
+- No harm (reported in stage 1, not judged): pooled single-species coverage 0.953 (`mean`) against 0.954 (`plain`), over 3,000 rows each.
+
+Reported, not judged:
+
+- The `plain` arm: covariate 1 estimate 0.461 (mean error -0.039), covered in only 39 of 50, fewer than the 44 the rule asks of the `mean` arm; covariate 2 mean error -0.011, covered in 47 of 50; 50 of 50 fits mixed.
+- Scatter at zero, paired by replicate: standard deviation of the covariate 2 error 0.035 (`mean`) against 0.033 (`plain`), a ratio of 1.04; root mean square 0.036 against 0.035; correlation 0.90. The `mean` arm was further from 0 in 22 of 50 pairs.
+- R-hat of the constant: median 1.000 and 1.001, largest 1.002, all under 1.1.
+- Largest R-hat over species' effects: median 1.001 (`mean`) and 1.002 (`plain`), largest 1.003 in both.
+- Wall time per fit about 2 minutes (median 132 to 133 s), peak worker memory up to 0.9 GB.
+
+Against the predictions for this truth:
+
+- Shortfall: predicted an estimate of 0.33 to 0.43 and an 85% chance that the shortfall would be shown; got 0.461 and no shortfall. That prediction fails, and by the file's own definition (an estimate of 0.45 or more) it is a surprise. The reasoning behind it, that the leftover scale held near 0.33 would pull each species' effect strongly towards zero, overstated the pull: narrowing the spread from about 1 to 2 down to 0.5 moved the `plain` arm's error only from -0.028 to -0.039.
+- The `plain` arm's coverage for covariate 1: predicted 10 to 35 of 50; got 39, above the range.
+- Mixing: predicted at least 48 of 50; got 50.
+- Gain: predicted an error under 0.03 and 44 to 49 covered; got 0.005 and 48.
+- Honest at zero: predicted an error under 0.03 and 44 to 49 covered; got -0.011 and 48.
+- No harm: predicted the `mean` arm at or above the `plain` arm, by 0 to 0.05; got 0.001 below, within the 0.02 of the rule but outside the predicted range.
+- Cost at zero, reported only in stage 2's predictions: a ratio of root mean square errors of about 1.1 to 1.5 was expected there; in these binary fits it is 1.04.
+
+What this means: under both truths the default prior's community average falls short by only 6% to 8% in binary fits of this size, well short of the quarter seen in the binary evidence. Under the narrower truth the shortfall is enough to cost coverage (39 of 50 against 48 of 50 with the constant), but not enough to cross the 0.45 line that the spec chose as the sign of the problem. The binary evidence was made with a different simulator, 4 latent traits and chains of 2,000 and 2,000, and something in that design other than the spread made the shortfall larger. The constant itself did everything the control asks under both truths, at no measurable cost at zero in binary fits.
