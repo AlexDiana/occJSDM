@@ -751,3 +751,91 @@ test_that("computeDiagnostics() leaves the draws and the random number stream as
   expect_identical(.Random.seed, seed)
   expect_identical(results_output, before)
 })
+
+# The size of a count fit -----------------------------------------------------
+#
+# A count fit's size block is checked on the log scale, as `log(size_output)`
+# in the summary and as the `log_size` rows of the table. It is the block
+# whose false warnings led to the rank-normalised R-hat: the count model's
+# checks recorded the classic statistic at 1.29 on the raw sizes and 1.124 on
+# their logs, for chains whose rank-normalised R-hat was 1.015.
+
+# Sizes of three species in two chains that agree. The log size of the first
+# has a heavy tail (a t distribution with 2 degrees of freedom).
+heavy_tailed_sizes <- function() {
+  set.seed(5L)
+  log_size <- array(0, dim = c(3L, 1000L, 2L))
+  log_size[1L, , ] <- 1 + stats::rt(2000L, df = 2)
+  log_size[2:3, , ] <- stats::rnorm(4000L)
+  exp(log_size)
+}
+
+count_results_output <- function(size) {
+  set.seed(6L)
+  list(jsdm_output = list(
+    B0_output = array(stats::rnorm(length(size)), dim = dim(size)),
+    size_output = size))
+}
+
+test_that("the classic statistic warned falsely about heavy-tailed sizes, raw and logged", {
+  # What the package reported up to 0.3.2 for these draws: over 1.1 on both
+  # scales, although the chains are draws from one distribution.
+  size <- heavy_tailed_sizes()
+  expect_gt(classic_rhat(size[1L, , ]), 1.1)
+  expect_gt(classic_rhat(log(size[1L, , ])), 1.1)
+})
+
+test_that("computeDiagnostics() does not warn about heavy-tailed sizes of a count fit", {
+  size <- heavy_tailed_sizes()
+  new <- capture_with(computeDiagnostics, count_results_output(size))
+  expect_true(any(grepl("Parameter Set: log(size)", new$messages, fixed = TRUE)))
+  expect_identical(rhat_warnings(new), character())
+  rhat <- reference_rhat_block(log(size))
+  expect_lt(max(rhat), 1.01)
+  expect_true(sprintf("  R-hat | Max:  %7.3f | Mean: %7.3f\n", max(rhat), mean(rhat)) %in%
+                new$messages)
+})
+
+test_that("computeDiagnostics() still warns about sizes whose chains disagree", {
+  size <- heavy_tailed_sizes()
+  size[2L, , 2L] <- size[2L, , 2L] * exp(2)
+  new <- capture_with(computeDiagnostics, count_results_output(size))
+  expect_match(rhat_warnings(new),
+               "Convergence issue in 'log(size_output)'. Max R-hat > 1.1", fixed = TRUE)
+})
+
+test_that("returnConvergenceDiagnostics() gives the log_size rows the rank-normalised R-hat", {
+  size <- heavy_tailed_sizes()
+  fit <- list(results_output = count_results_output(size),
+              infos = list(speciesNames = c("sp1", "sp2", "sp3")))
+  diag <- returnConvergenceDiagnostics(fit)
+  rows <- diag[diag$param == "log_size", ]
+  expect_identical(rows$label1, c("sp1", "sp2", "sp3"))
+  expect_equal(rows$rhat, reference_rhat_block(log(size)), tolerance = 1e-12)
+  expect_lt(rows$rhat[1L], 1.01)
+})
+
+test_that("a fitted count model's log_size rows carry the rank-normalised R-hat", {
+  # Real sampler output: 20 draws on 2 chains.
+  fit <- cached_fixture("counts_for_rhat", function() {
+    sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 2,
+                            useSpatField = FALSE, seed = 8)
+    set.seed(21L)
+    fit_fixture(sim, spatial = FALSE,
+                countModel = list(occupancy = FALSE, offset = "Effort"))
+  })
+  size <- fit$results_output$jsdm_output$size_output
+  diag <- returnConvergenceDiagnostics(fit)
+  rows <- diag[diag$param == "log_size", ]
+  rhat <- reference_rhat_block(log(size))
+  # In so short a fit a size can have a chain that never moved. The table
+  # gives such a parameter no R-hat, as it always has (see the computeRhat()
+  # tests); the summary counts it.
+  stuck <- apply(size, 1L, function(m) any(apply(m, 2L, stats::var) == 0))
+  expect_true(any(!stuck))
+  expect_equal(rows$rhat[!stuck], rhat[!stuck], tolerance = 1e-12)
+  expect_true(all(is.na(rows$rhat[stuck])))
+  new <- capture_with(computeDiagnostics, fit$results_output)
+  expect_true(sprintf("  R-hat | Max:  %7.3f | Mean: %7.3f\n", max(rhat), mean(rhat)) %in%
+                new$messages)
+})
