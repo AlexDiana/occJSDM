@@ -179,9 +179,9 @@ returnTraitsCoeff <- function(fitModel){
 
   if(g > 0){
     traitsCoeffOutput <- fitModel$results_output$jsdm_output$G_output
-    # Under the grouped prior row 1 is the community-average response, which
-    # returnCommunityResponse() reaches. The trait rows are what is left.
-    if (is_grouped_fit(fitModel)) {
+    # When the fit has the constant, row 1 is the community-average response,
+    # which returnCommunityResponse() reaches. The trait rows are what is left.
+    if (has_b_constant(fitModel)) {
       traitsCoeffOutput <- traitsCoeffOutput[-1, , , , drop = FALSE]
     }
     traitsCoeffOutput <- apply(traitsCoeffOutput, c(1,2), c)
@@ -206,6 +206,13 @@ returnTraitsCoeff <- function(fitModel){
 # prior existed has no coef_prior and counts as the fixed type.
 is_grouped_fit <- function(fitModel){
   identical(fitModel$infos$coef_prior$type, "grouped")
+}
+
+# TRUE when row 1 of the trait slopes is the constant (the community average
+# response): under the grouped prior, or under the default prior with
+# b_mean = "community".
+has_b_constant <- function(fitModel){
+  coef_prior_has_constant(fitModel$infos$coef_prior)
 }
 
 quantile_summary <- function(x, confidence){
@@ -283,12 +290,13 @@ returnCovariateScales <- function(fitModel, confidence = .95){
 #' Posterior summaries of the community-average response to each covariate.
 #'
 #' @details
-#' Under the grouped coefficient prior the first row of the trait slopes is
-#' the response each covariate has in the average species. This returns its
-#' posterior mean and quantiles for every occupancy design column.
+#' Under the grouped coefficient prior, and under the default prior with
+#' `b_mean = "community"`, the first row of the trait slopes is the response
+#' each covariate has in the average species. This returns its posterior mean
+#' and quantiles for every occupancy design column.
 #'
 #' @param fitModel Output from the function runOccJSDM, made with the grouped
-#' prior
+#' prior or with `b_mean = "community"` in the default prior
 #' @param confidence Confidence level of the quantiles
 #'
 #' @return A data frame with one row per occupancy design column and columns
@@ -296,13 +304,14 @@ returnCovariateScales <- function(fitModel, confidence = .95){
 #' `median` and `upper`. A fit with no occupancy covariates gives a data frame
 #' with the same columns and no rows.
 #'
-#' @seealso \link[=grouped-prior]{grouped-prior} for the prior that these fits use.
+#' @seealso \link[=grouped-prior]{grouped-prior} for the prior that these fits use,
+#' and the `listPriors` help of \link[=runOccJSDM]{runOccJSDM} for `b_mean`.
 #'
 #' @export
 returnCommunityResponse <- function(fitModel, confidence = .95){
 
-  if (!is_grouped_fit(fitModel)) {
-    stop("returnCommunityResponse() needs a fit made with the grouped prior")
+  if (!has_b_constant(fitModel)) {
+    stop("returnCommunityResponse() needs a fit made with the grouped prior or with b_mean = 'community'")
   }
   G <- fitModel$results_output$jsdm_output$G_output
   p <- dim(G)[2]
