@@ -659,7 +659,10 @@ computeDiagnostics <- function(results_output, embedding_rows = NULL){
         report_block(log(arr), log_name, log_name)
       } else if (param_name == "size_output" && is.numeric(arr)) {
         # The size sampler works on log(size), and the raw draws have extreme
-        # right tails that inflate R-hat, so the check runs on the log scale.
+        # right tails, so the check runs on the log scale. Those tails inflated
+        # the Gelman-Rubin R-hat reported up to 0.3.2. The rank-normalised
+        # R-hat is indifferent to them, but the effective sample size is still
+        # computed from means and variances.
         report_block(log(arr), "log(size_output)")
       } else {
         report_block(arr, param_name)

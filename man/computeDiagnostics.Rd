@@ -51,3 +51,36 @@ because nothing informs that scale then. With `embedding_rows`, which
 reported without a warning and the scales of the prior on the log scale;
 the checks that do test such a fit are in [returnGroupedConvergence()].
 }
+\section{The R-hat reported}{
+
+The R-hat is the rank-normalised R-hat of Vehtari and others (2021), as
+the `posterior` package computes it. Every chain is cut into its first and
+second half, each draw is replaced by the normal score of its rank among
+all the draws of the parameter, and the usual R-hat is taken over the half
+chains. The same is done on the distance of each draw from the median. The
+larger of the two numbers is reported. A heavy tail does not inflate it,
+and it sees chains that differ in spread, and chains that drift together,
+as well as chains that differ in location.
+
+Up to occJSDM 0.3.2 the R-hat was the Gelman-Rubin statistic of the `coda`
+package. The values printed here, and those in the `rhat` column of
+\code{\link{returnConvergenceDiagnostics}}, therefore differ from those of
+earlier versions for the same draws, and a block can gain or lose its
+warning. The draws stored in a fit do not depend on the diagnostics and
+are unchanged. The effective sample size is the same statistic as before.
+
+For the same disagreement between chains the rank-normalised R-hat is
+usually the closer to 1. Two chains whose centres are one posterior
+standard deviation apart give about 1.15, and gave about 1.5. The warning
+is still raised over 1.1, which is therefore a looser screen than it was:
+with two chains it now takes centres about 0.8 standard deviations apart,
+where it took about 0.45. Vehtari and others recommend 1.01. No R-hat is
+given for a single chain, or for chains of fewer than four draws.
+}
+
+\references{
+Vehtari, A., Gelman, A., Simpson, D., Carpenter, B. and Burkner, P.-C.
+(2021). Rank-normalization, folding, and localization: an improved R-hat
+for assessing convergence of MCMC (with discussion). \emph{Bayesian
+Analysis} 16, 667-718. \doi{10.1214/20-BA1221}
+}

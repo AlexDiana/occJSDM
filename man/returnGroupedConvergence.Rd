@@ -87,6 +87,13 @@ effect is small (a spread across sites under 0.5 on the scale of the linear
 predictor, for the typical species), as when no species responds to the
 embedding.
 
+The R-hat is the rank-normalised R-hat that \code{\link[=computeDiagnostics]{computeDiagnostics()}}
+reports and describes. Up to occJSDM 0.3.2 it was the Gelman-Rubin
+statistic of the \code{coda} package, and the limit of 1.1, the fits described
+under "How far the limits have been tested" and the R-hat values quoted
+there all used that statistic. They have not been repeated with this one,
+which is usually the closer to 1 for the same disagreement between chains.
+
 \code{gradients} and \code{disagreement} are about the fitted sites, and hold for
 new sites that resemble them. They understate how far the chains differ at
 sites unlike the fitted ones, such as parts of a map whose habitat was not
