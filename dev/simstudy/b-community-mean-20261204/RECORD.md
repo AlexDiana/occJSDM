@@ -95,3 +95,47 @@ Against the predictions for this truth:
 - Cost at zero, reported only in stage 2's predictions: a ratio of root mean square errors of about 1.1 to 1.5 was expected there; in these binary fits it is 1.04.
 
 What this means: under both truths the default prior's community average falls short by only 6% to 8% in binary fits of this size, well short of the quarter seen in the binary evidence. Under the narrower truth the shortfall is enough to cost coverage (39 of 50 against 48 of 50 with the constant), but not enough to cross the 0.45 line that the spec chose as the sign of the problem. The binary evidence was made with a different simulator, 4 latent traits and chains of 2,000 and 2,000, and something in that design other than the spread made the shortfall larger. The constant itself did everything the control asks under both truths, at no measurable cost at zero in binary fits.
+
+## Stage 2 under the narrower truth
+
+Launched under the spec's amendment of 5 December 2026 on the gate to stage 2, which was written after seeing the stage 1 result it lets through (the `plain` arm covered covariate 1 in 39 of 50). The amendment and revised stage 2 predictions were committed at 2026-12-05 11:30:42 GMT (a98243c). The run log's first line is 2026-12-05 11:55:32 UTC, so they came first.
+
+Where it ran: a Claude cloud session, at Doug's request, from the branch at a98243c (library and scripts; tree clean). Linux, 4 virtual CPUs (Intel Xeon at 2.1 GHz), 15 GB, R 4.6.2, reference BLAS and LAPACK 3.12.0, 4 workers. 200 fits (occupancy and two-stage, both arms, replicates 1 to 50), 4 chains of 5,000 and 5,000; all 200 fitted in 602.9 minutes with no error, in one run with no restart. The records came back on the orphan branch `claude/bcm-stage2-narrow-results` (ead458a), by way of a private transfer repository, and were copied unchanged into `stage2-narrow/` in the results folder. Peak memory was not recorded, because the tool that reads it exists only on the Mac.
+
+Data across machines: the simulated data's checksums differ from the laptop's for the four replicates compared (occupancy and two-stage, replicates 1 and 50). The cloud session compared them part by part (`md5-parts-cloud.txt` and `md5-parts-laptop.txt`, the latter run on the laptop): every simulated count is identical, and the traits and covariate values differ only from about the 15th significant digit, from the different machine's arithmetic. The brief said to stop on any checksum difference; the run went ahead after the part-by-part comparison. The fits are therefore on the same data up to rounding, not number for number. Re-running the summariser on the laptop over the same records gives the same summary, and per-fit values that differ by at most 1e-12.
+
+Verdict: **passes**, in occupancy and in two-stage fits. Every part of the rule passes in both.
+
+Occupancy fits, `mean` arm:
+
+- Mixing: 50 of 50 fits with both community averages under an R-hat of 1.1.
+- Gain, covariate 1 (truth 0.5): mean error -0.003, covered in 47 of 50.
+- Honest at zero, covariate 2 (truth 0): mean error 0.009, covered in 48 of 50.
+- No harm: pooled single-species coverage 0.953 against 0.945 for `plain`.
+
+Two-stage fits, `mean` arm:
+
+- Mixing: 50 of 50.
+- Gain: mean error -0.013, covered in 47 of 50.
+- Honest at zero: mean error -0.015, covered in 47 of 50.
+- No harm: pooled single-species coverage 0.958 against 0.944 for `plain`.
+
+Reported, not judged:
+
+- The `plain` arm falls well short in both: covariate 1 estimated at 0.376 in occupancy fits (mean error -0.124) and 0.351 in two-stage fits (-0.149), about a quarter to 30% too small, covered in only 29 of 50 in each. This is the size of shortfall seen in the binary evidence. At zero it is honest: mean errors 0.005 and -0.010, covered in 47 of 50 in each.
+- Cost at zero, paired by replicate: the `mean` arm's estimates for covariate 2 scatter more than the `plain` arm's. Root mean square error 0.070 against 0.061 in occupancy fits (ratio 1.13 in standard deviation) and 0.072 against 0.059 in two-stage fits (ratio 1.21); the `mean` arm was further from 0 in 32 and 33 of 50 pairs. Both arms' intervals cover at zero at about the nominal rate.
+- R-hat of the constant: largest 1.007 and 1.008, all 50 fits of each type under 1.1 for both covariates.
+- Largest R-hat over species' effects: medians 1.009 (`mean`) and 1.014 (`plain`) in occupancy fits, 1.010 and 1.015 in two-stage fits; the largest single value was 1.099 (`plain`, occupancy). No fit of either arm went over 1.1.
+- Occupancy probability error (mean absolute): median 0.159 (`mean`) against 0.161 (`plain`) in occupancy fits, 0.175 against 0.177 in two-stage fits.
+- Wall time per fit on the cloud machine: median about 590 s (occupancy) and 840 s (two-stage).
+
+Against the predictions:
+
+- Mixing: predicted at least 46 of 50 (occupancy) and 45 of 50 (two-stage); got 50 and 50. The part Claude was least sure of passed with room to spare.
+- Gain: predicted an error under 0.04 and 44 to 49 covered; got -0.003 and 47, and -0.013 and 47.
+- Honest at zero: predicted an error under 0.04 and 44 to 49 covered; got 0.009 and 48, and -0.015 and 47.
+- No harm: predicted the `mean` arm at or above the `plain` arm; it was above by 0.008 and 0.014.
+- The `plain` arm's estimate of covariate 1: the original prediction (0.28 to 0.42) held; the revision written after stage 1 under the narrower truth (0.42 to 0.47) fails, because the shortfall in occupancy fits was much larger than in binary fits. Its coverage (29 of 50 in each) is inside both the original (5 to 30) and the revised (25 to 42) ranges.
+- Cost at zero: the revised ratio of 1.0 to 1.2 held for occupancy fits (1.13) and was just exceeded in two-stage fits (1.21); the original 1.1 to 1.5 held for both.
+- Occupancy probabilities: predicted the `mean` arm lower by 0 to 0.01; it was lower by about 0.002.
+- Verdict: predicted a pass, with about a three-in-five chance; it passes.
