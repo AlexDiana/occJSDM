@@ -31,3 +31,35 @@ The same reasoning applies, with each species' effect known less precisely becau
 - **Cost at zero.** Expected: the `mean` arm's estimates for covariate 2 scatter a little more than the `plain` arm's, paired by replicate, by less than 0.02 in root mean square, because the `plain` arm's pull towards zero is weak with this spread.
 - **Occupancy probabilities.** Expected: the two arms' mean absolute errors within 0.002 of each other.
 - **Largest R-hat over species' effects.** Expected: often above 1.01 and occasionally above 1.1 in both arms, about equally.
+
+## Under the narrower truth
+
+Written by Claude on 5 December 2026, after stage 1 under the first truth had been read (section *Stage 1* of `RECORD.md`) and before any study fit under the narrower truth (the spec's amendment of 5 December 2026). One thing seen beforehand: a check of the new code ran two replicates (901 and 902, which the study does not use) with chains of 50 and 50 under the narrower truth, and its summary was printed. Chains that short say nothing about the study's fits; the numbers are not used below.
+
+### The reasoning
+
+The first truth showed no shortfall, and the reason now looks clearer than it did when the first predictions were written. Under the default prior a species' effect is its trait part, plus its latent-trait part, plus a leftover whose scale (`sigma_b`) sits near 0.33 because its prior holds it there (`TODO.md`, *A general study of the fixed hierarchical priors*). When the true spread is 1 to 2, most of it has to go through the latent traits, whose responses are then large; shifting the species' latent-trait values a little then moves the community average a long way at small cost, so the average can reach 0.5 without the constant. With a spread of 0.5, the leftover scale of 0.33 covers most of it and the latent-trait responses are small, so moving the average through them is costly, and each species' effect is pulled towards zero with a leftover scale not much larger than its own uncertainty. That is the setting of the binary evidence, where the shortfall was about a quarter.
+
+### Stage 1, binary fits
+
+- **Shortfall of the `plain` arm.** Expected: the average estimate for covariate 1 is about 0.33 to 0.43, so under the 0.45 line; Claude puts the chance that the shortfall is shown at about 85%. Its coverage for covariate 1 is expected to be about 10 to 35 of 50. Surprise: an estimate of 0.45 or more, or coverage of 44 or more.
+- **Mixing of the `mean` arm.** Expected: at least 48 of 50. With small latent-trait responses the constant has less to trade off against than under the first truth. Surprise: fewer than 45.
+- **Gain of the `mean` arm.** Expected: mean error for covariate 1 under 0.03 in size, coverage 44 to 49 of 50. Surprise: an error of 0.05 or more, or coverage under 44.
+- **Honest at zero, `mean` arm.** Expected: mean error for covariate 2 under 0.03 in size, coverage 44 to 49 of 50. Surprise: as for the gain.
+- **No harm** (reported in stage 1). Expected: the `mean` arm's pooled single-species coverage at or above the `plain` arm's, by 0 to 0.05, because the `plain` arm pulls every species' effect for covariate 1 downwards. Surprise: the `mean` arm more than 0.02 below.
+- **Reading of stage 1.** Expected: the control holds and the shortfall is shown, so stage 2 is launched.
+
+### Stage 2, occupancy and two-stage fits (if launched)
+
+- **The `plain` arm**, reported: a larger shortfall than in binary fits, because each species' effect is known less precisely through the hidden occupancy states: an average estimate for covariate 1 of about 0.28 to 0.42, covered in about 5 to 30 of 50. Surprise: 0.45 or more.
+- **Mixing.** Expected: at least 46 of 50 in occupancy fits and at least 45 of 50 in two-stage fits. This remains the part Claude is least sure of. Surprise: under 45 in occupancy fits.
+- **Gain.** Expected: mean error for covariate 1 under 0.04 in size, coverage 44 to 49 of 50, in both model types. Surprise: an error of 0.05 or more, or coverage under 44.
+- **Honest at zero.** Expected: mean error for covariate 2 under 0.04 in size, coverage 44 to 49 of 50. Surprise: as for the gain.
+- **No harm.** Expected: the `mean` arm's pooled single-species coverage at or above the `plain` arm's, in both model types. Surprise: more than 0.02 below.
+- **Verdict.** Expected, if stage 2 runs: passes. Claude puts the chance of a pass at about three in five, with mixing the most likely part to fail and a coverage count just under 44 the next most likely.
+
+### Reported and not judged
+
+- **Cost at zero.** Expected: the `mean` arm's estimates for covariate 2 scatter more than the `plain` arm's, paired by replicate, with a ratio of root mean square errors of about 1.1 to 1.5, since the `plain` arm's pull towards zero now helps it where the truth is zero.
+- **Occupancy probabilities.** Expected: the `mean` arm's mean absolute error lower than the `plain` arm's by 0 to 0.01.
+- **R-hat of the constant**: expected under 1.1 in at least 45 of 50 fits of each model type.
