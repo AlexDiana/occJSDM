@@ -111,6 +111,13 @@ cat("outdir:   ", outdir, "\n", sep = "")
 jobs <- expand.grid(arm = arms, model = models, replicate = reps, stringsAsFactors = FALSE)
 jobs$file <- file.path(outdir, sprintf("%s-%s-r%03d.rds", jobs$model, jobs$arm, jobs$replicate))
 done <- file.exists(jobs$file)
+# A record of the other truth in this folder would be skipped silently.
+for (f in jobs$file[done]) {
+  t_rec <- readRDS(f)$truth %||% "standard"
+  if (!identical(t_rec, truth_name))
+    stop(basename(f), " in ", outdir, " is a record of the ", t_rec, " truth, not ", truth_name,
+         "; records of the two truths go to different folders")
+}
 cat("skipped:  ", sum(done), " fits whose record file exists\n", sep = "")
 jobs <- jobs[!done, , drop = FALSE]
 cat("to fit:   ", nrow(jobs), "\n", sep = "")

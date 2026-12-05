@@ -224,7 +224,7 @@ Stage 1 under the first truth read "no shortfall to fix in this design" (`RECORD
 
 - Everything as in *The truth* above, and the same draws: the data are simulated from the same seeds, with the same seed label per model type, so a replicate's intercepts, traits, latent traits, covariates and detection settings are those of the first truth.
 - After the effects are drawn, each covariate's effects across species are scaled about their average so that their standard deviation across the 30 species (`sd()`, divisor 29) is exactly 0.5. The community averages are then set to exactly 0.5 and 0 as before.
-- Scaling a covariate's effects about their average is the same as scaling its trait effects, its latent-trait responses and its species leftovers by one factor and adding a constant, so the fitted model is still right apart from the constant.
+- Scaling a covariate's effects about their average is the same as scaling its trait effects, its latent-trait responses and its species leftovers by one factor and adding a constant, so the fitted model is still right in its structure apart from the constant. Its priors fit the narrower truth less well than the first: the scales of the trait effects, latent-trait responses and leftovers are the same for every covariate, while the truth's are scaled by a different factor for each. That is a property of this truth, not a fault in the fit.
 - The intercepts, detection, latent site factors and everything else are unchanged. The intercepts keep their own spread.
 
 ### The simulator setting

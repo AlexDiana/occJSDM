@@ -164,15 +164,20 @@ test_that("b_sd sets each covariate's true spread exactly and keeps the shape an
   expect_null(ja$b_sd)
 })
 
-test_that("the scaled effects are the ones that reach the linear predictor", {
-  a <- bm_sim(seed = 9L); b <- bm_sim(b_sd = c(0.5, 0.5), b_mean = c(0.5, 0), seed = 9L)
-  ja <- a$true_params$jsdmParams_true; jb <- b$true_params$jsdmParams_true
-  dB <- jb$B - ja$B                                   # covariate x species
-  dEta <- jb$eta - ja$eta                             # site x species
-  # Every site's change must be a combination of the covariates' changes.
-  res <- stats::lm.fit(t(dB), t(dEta))$residuals
-  expect_lt(max(abs(res)), 1e-10)
-  expect_gt(max(abs(dEta)), 0.01)
+test_that("the recorded effects are the ones in the linear predictor", {
+  # eta is rebuilt from the recorded truth and the standardised design; with
+  # no spatial field it is B0 + X B + U L, so a B that differs from the one
+  # used in eta in any way fails here.
+  rebuild <- function(sim) {
+    j <- sim$true_params$jsdmParams_true
+    X0 <- as.matrix(sim$data_list$info[, fixture_occ_covariates()])
+    X <- occJSDM:::create_covariates_matrix(X0, spline_vars = FALSE)$X
+    matrix(j$B0, nrow(X), length(j$B0), byrow = TRUE) + X %*% j$B + j$U %*% j$L
+  }
+  for (s in list(bm_sim(seed = 9L), bm_sim(b_mean = c(0.5, 0), seed = 9L),
+                 bm_sim(b_sd = c(0.5, 0.25), seed = 9L),
+                 bm_sim(b_sd = c(0.5, 0.5), b_mean = c(0.5, 0), seed = 9L)))
+    expect_equal(unname(rebuild(s)), unname(s$true_params$jsdmParams_true$eta), tolerance = 1e-12)
 })
 
 test_that("b_sd and b_mean together give both numbers exactly", {
@@ -184,9 +189,28 @@ test_that("b_sd and b_mean together give both numbers exactly", {
 })
 
 test_that("b_sd must be one positive finite number per occupancy design column", {
-  for (bad in list(0.5, c(0.5, 0.5, 1), c(0.5, NA), c("a", "b"), c(0.5, Inf), c(0.5, 0), c(0.5, -1)))
+  for (bad in list(0.5, c(0.5, 0.5, 1), c(0.5, NA), c("a", "b"), c(0.5, Inf), c(0.5, 0), c(0.5, -1),
+                   matrix(c(0.5, 0.5), 1, 2)))
     expect_error(bm_sim(b_sd = bad, seed = 7L),
                  "b_sd must be 2 positive finite numbers, one per occupancy design column")
+})
+
+test_that("b_sd refuses one species and effects that are all equal", {
+  sim1 <- function() {
+    # simulateData() itself, with one species and no spatial field
+    occJSDM:::simulateData(n = 20, S = 1, p = 2, g = 1, gt = 1, d = 1, tau = 1, rnb = 1,
+                           ds = 0, ns = 20, sigma_b = 0.5, sigma_bs = 0.5, sigma_ts = 0.5,
+                           sigma_h = 1, sigma_s = 0.5, l_s = 0.3, useSpatField = FALSE,
+                           usingSplines = FALSE, model = "binary", b_sd = c(0.5, 0.5))
+  }
+  set.seed(1L)
+  expect_error(sim1(), "b_sd needs more than one species")
+  # Equal effects across species cannot be scaled; the check sits before
+  # anything else uses the spread, so it is reached through local_mocked_bindings.
+  testthat::local_mocked_bindings(computeBtcoef = function(G, Tr, A, C, Btilde) matrix(1, nrow(Btilde), ncol(Btilde)),
+                                  .package = "occJSDM")
+  expect_error(bm_sim(b_sd = c(0.5, 0.5), seed = 7L),
+               "b_sd cannot scale a covariate whose effects are equal across species")
 })
 
 test_that("b_sd scales the measured rows only when there is an embedding", {

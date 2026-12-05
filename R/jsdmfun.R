@@ -684,8 +684,8 @@ simulateData <- function(
     # and in computePsiCoef(), so the recorded B is the one in eta.
     B_shift <- NULL
     if(!is.null(b_sd)){
-      if(!is.numeric(b_sd) || length(b_sd) != nrow(B) || any(!is.finite(b_sd)) ||
-         any(b_sd <= 0))
+      if(!is.numeric(b_sd) || !is.null(dim(b_sd)) || length(b_sd) != nrow(B) ||
+         any(!is.finite(b_sd)) || any(b_sd <= 0))
         stop("b_sd must be ", nrow(B),
              " positive finite numbers, one per occupancy design column")
       if(ncol(B) < 2) stop("b_sd needs more than one species")

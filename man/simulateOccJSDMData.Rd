@@ -118,7 +118,7 @@ simulateOccJSDMData(list_datasettings, list_params, list_jsdmParams, model)
   \code{G}, \code{A}, \code{C} and \code{Bt} alone give by the shift.
   Embedding rows of \code{B} are not shifted.}
   \item{b_sd}{Optional; \code{NULL} (no change) by default. A numeric
-  vector of positive numbers, one per occupancy design column, as for
+  vector of positive finite numbers, one per occupancy design column, as for
   \code{b_mean}. It fixes each covariate's true spread across species
   exactly: every species' effect for that covariate is moved away from or
   towards the covariate's average by the same factor, so that the
