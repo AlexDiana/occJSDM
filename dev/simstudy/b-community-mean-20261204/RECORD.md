@@ -170,5 +170,5 @@ The other numbers reported and not judged are in each stage's section: every num
 
 ## Where the files are
 
-- Fit records and summaries, in the main checkout's git-ignored results folder `dev/simstudy/results/b-community-mean-20261204/`: `timing/`, `stage1/` (standard truth), `stage1-narrow/` and `stage2-narrow/`. The stage 2 records are also on the orphan branch `claude/bcm-stage2-narrow-results` (ead458a) on GitHub.
+- Fit records and summaries, in the main checkout's git-ignored results folder `dev/simstudy/results/b-community-mean-20261204/`: `timing/`, `stage1/` (standard truth), `stage1-narrow/` and `stage2-narrow/`. The orphan branch `claude/bcm-stage2-narrow-results` (ead458a) that brought the stage 2 records back was deleted from GitHub on 5 December 2026, at Doug's request, after every file was checked identical to the copy in the results folder.
 - Libraries: `lib/` from bd78fa8 (timing and stage 1 under the standard truth), `lib-e5c17af/` (stage 1 under the narrower truth). Stage 2 used a library built in the cloud session from a98243c, whose package code equals e5c17af's.
