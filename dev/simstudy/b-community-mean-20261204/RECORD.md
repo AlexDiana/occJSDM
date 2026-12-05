@@ -13,3 +13,20 @@ The sixteen names:
 - `sim_binary`, `sim_continuous`, `sim_occupancy`, `sim_two_stage`, `sim_grouped`: the whole list returned by the simulator
 
 Result: `identical()` is TRUE for all sixteen names. No configuration stopped with an error in either library, and the saved `results_output` objects hold no timing, so nothing was left out of the comparison.
+
+## Timing
+
+Run on 5 December 2026 from 06:22:43 GMT, at commit bd78fa8 (library and scripts, tree clean), into the results folder's `timing/`. Six fits, one per model type and arm, on replicate 901, which the study does not use: 4 chains of 5,000 burn-in and 5,000 kept sweeps, one thread, 5 workers. Power: mains, Low Power Mode off. No other R job was running; Backblaze was uploading on about one core when the run started. All six fitted in 8.5 minutes, and all six records are complete with no error (the plain arm has no constant, as expected). No estimate, interval or R-hat was read.
+
+Wall time and peak memory per fit:
+
+- binary, plain: 106 s, 683 MB
+- binary, mean: 112 s, 691 MB
+- occupancy, plain: 332 s, 631 MB
+- occupancy, mean: 332 s, 631 MB
+- two-stage, plain: 444 s, 695 MB
+- two-stage, mean: 404 s, 789 MB
+
+Cost of the study, for each model type 100 fits times the mean wall time of its two timing fits, divided by 5 workers: binary 36 minutes, occupancy 111 minutes, two-stage 141 minutes, about 4.8 hours in all (stage 1 about 36 minutes, stage 2 about 4.2 hours). Peak memory stays under 0.8 GB per worker, so about 4 GB for five.
+
+Decision: the total is well under the spec's limit of about a day, so the study goes on as specified, with 50 replicates and chains of 5,000 and 5,000.
