@@ -1,0 +1,2 @@
+# Fitted model objects (about 4 MB each); rebuild with fit_dolphins.R.
+results/*.rds
