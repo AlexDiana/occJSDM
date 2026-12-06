@@ -1,6 +1,6 @@
-# occJSDM (development version)
+# occJSDM 0.4.0
 
-In development, not yet released.
+Seventh beta, released on GitHub as `v0.4.0-beta`. It adds a model for counts of individuals and an experimental prior for satellite embeddings used as occupancy covariates, and it corrects the Polya-Gamma draw in cells where a species is almost certainly absent or almost certainly present. Because of that correction a binary, occupancy or two-stage fit can give different numbers from the same seed. The shipped example fits (`quickstartresults` and `sampleresults`) were made before the correction and have not been refitted, so the Quickstart's seed no longer reproduces `quickstartresults` exactly; in that example no estimate moves by more than two seeds differ.
 
 ## New features
 
