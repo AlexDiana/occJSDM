@@ -170,7 +170,7 @@ The table also contains `mean`, `sd`, `q2.5` and `q97.5`: posterior summaries of
 
 ### Find the parameters that need attention
 
-The code below flags every parameter with an Rhat above 1.01 or an ESS below 400, the screens [Lesson 2](occJSDM-lesson-2.md#are-the-calculations-stable-enough-to-interpret) uses. These are screening rules, not sharp boundaries between trustworthy and untrustworthy results. The `rhat` column of `returnConvergenceDiagnostics()` is the rank-normalised split-chain Rhat, the same statistic as `posterior::rhat()`. Earlier versions of occJSDM reported the older Gelman-Rubin Rhat from the `coda` package, and the saved tables in this lesson were made with it, so the Rhat values you get by running the function now can differ a little from those shown. The `ess` column is still the classical `coda` effective sample size. The `posterior` calculations below distinguish bulk from tail ESS, and their numbers can differ from the package's; do not relabel the package's `ess` column as bulk or tail ESS.
+The code below flags every parameter with an Rhat above 1.01 or an ESS below 400, the screens [Lesson 2](occJSDM-lesson-2.md#are-the-calculations-stable-enough-to-interpret) uses. These are screening rules, not sharp boundaries between trustworthy and untrustworthy results. The `rhat` column of `returnConvergenceDiagnostics()` is the rank-normalised split-chain Rhat, the same statistic as `posterior::rhat()`. The `ess` column is the classical `coda` effective sample size. The `posterior` calculations below distinguish bulk from tail ESS, and their numbers can differ from the package's; do not relabel the package's `ess` column as bulk or tail ESS.
 
 The [Stan diagnostics guide](https://mc-stan.org/learn-stan/diagnostics-warnings.html) explains the rank-normalised Rhat, bulk and tail ESS, and the commonly used 1.01 Rhat screen. Our legacy ESS screen of 400 is a prompt to inspect precision, not a guarantee about every posterior summary. In practice, screen with the `rhat` and `ess` columns of the package's table. For any parameter whose interval endpoints matter to your conclusions, also compute the bulk and tail ESS of the `posterior` package, because the tail ESS describes those endpoints.
 
@@ -210,7 +210,27 @@ flagged_alternative |>
   knitr::kable(digits = c(0, 0, 0, 4, 0, 0, 0, 0))
 ```
 
-Here the rows identify the actual parameter to investigate. For example, `theta0` for OTU_6 has a low effective sample size even though its Rhat is below 1.01. Looking at Rhat alone would miss that warning. The first environmental slope for OTU_6 is flagged for Rhat instead.
+```{r flagged-alternative-words, include=FALSE}
+# The species and parameters named in the sentence below, taken from the table.
+# beta0_psi and theta0 name the species in label1; the others name it in label2.
+species_first <- flagged_alternative$param %in% c("beta0_psi", "theta0")
+flagged_species_alternative <- unique(ifelse(species_first, flagged_alternative$label1, flagged_alternative$label2))
+flagged_names_alternative <- dplyr::case_when(
+  flagged_alternative$param == "theta0" ~ "its field-contamination rate (`theta0`)",
+  flagged_alternative$param == "beta0_psi" ~ "its baseline occupancy (`beta0_psi`)",
+  flagged_alternative$param == "beta_theta" & flagged_alternative$label1 == "(Intercept)" ~ "its collection intercept (`beta_theta`)",
+  TRUE ~ paste0("`", flagged_alternative$param, "` for ", flagged_alternative$label1)
+)
+flagged_screen_sentence <- if (all(flagged_alternative$high_rhat) && !any(flagged_alternative$low_ess)) {
+  "Each is flagged for Rhat while its effective sample size passes the screen, so looking at ESS alone would miss them."
+} else {
+  "The last three columns say which screen each row fails; looking at one screen alone can miss a row that fails the other."
+}
+# The sentence is written for flags that all belong to one species.
+stopifnot(length(flagged_species_alternative) == 1L)
+```
+
+Here the rows identify the actual parameters to investigate. All `r nrow(flagged_alternative)` belong to `r knitr::combine_words(flagged_species_alternative)`: `r knitr::combine_words(flagged_names_alternative)`. `r flagged_screen_sentence` Flags often come together for one species like this, because a detection of that species can be explained by occupancy, by collection or by field contamination, and chains that disagree about one of those explanations tend to disagree about the others.
 
 ### Read a traceplot for a collection covariate
 
