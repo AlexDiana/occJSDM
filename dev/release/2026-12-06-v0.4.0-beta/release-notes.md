@@ -1,6 +1,6 @@
 # occJSDM 0.4.0 beta
 
-The seventh GitHub prerelease of occJSDM. It corrects one random draw in the sampler, adds a model for counts of individuals, and adds an experimental prior for satellite embeddings used as occupancy covariates.
+The seventh GitHub prerelease of occJSDM. It corrects one random draw in the sampler, and it adds two experimental features: the first stage of a model for counts of individuals, and a prior for satellite embeddings used as occupancy covariates.
 
 ## Who is affected, and what to do
 
@@ -11,10 +11,12 @@ The seventh GitHub prerelease of occJSDM. It corrects one random draw in the sam
 
 ## New
 
--   **Counts of individuals.** `runOccJSDM()` with `countModel = list(occupancy = FALSE)` fits a negative binomial joint species distribution model to counts of animals seen or specimens caught, with an optional effort offset. It is not for sequence read counts. In simulation the size of a species with a mean count below about 0.5 was usually not recovered, and `returnSizeSummary()` flags the sizes that are set mostly by the prior. See `?countModel`.
+-   **Experimental: the first stage of a count model.** `runOccJSDM()` with `countModel = list(occupancy = FALSE)` fits a plain negative binomial joint species distribution model to counts of animals seen or specimens caught, with an optional effort offset and no occupancy part. It is the first step of a staged build: the model with an occupancy part, which is the aim of that work, is not built. Its checks so far are on simulated data of one size (250 sites and 40 species), not a simulation study. There, intercepts and coefficients were recovered, and the sizes of species with mean counts below about 0.5 were not; `returnSizeSummary()` flags the sizes that are set mostly by the prior. It is not for sequence read counts. See `?countModel`.
 -   **Experimental: a satellite embedding as occupancy covariates.** Name the embedding columns in `listParams$embeddingVars`, and they are fitted beside the measured covariates under a new grouped prior. It is off by default and is not validated: in its simulation study so far it passed on prediction, rare species and habitat gradients and failed two other criteria, and its settings and defaults may change. See `?"grouped-prior"`.
 
 The full list is in [NEWS.md](https://github.com/AlexDiana/occJSDM/blob/v0.4.0-beta/NEWS.md). The known limitations still apply; see the README's [Known limitations](https://github.com/AlexDiana/occJSDM#known-limitations).
+
+These notes were edited on 6 December 2026, after publication, to say that the count model is an experimental first stage. The `NEWS.md` and README inside the tag were written before that edit and describe it more firmly.
 
 Install this release with its vignettes:
 
