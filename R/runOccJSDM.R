@@ -504,6 +504,18 @@ create_waic_quantities <- function(n_obs){
 #' In a count fit the intercepts are the log expected counts per unit of
 #' effort, and the community prior is the default for the same reason.
 #'
+#' \code{b_mean} is experimental and off by default (\code{"zero"}, the
+#' prior of earlier versions). With \code{b_mean = "community"} under the
+#' default fixed prior, each covariate's species effects get a shared
+#' community average that is estimated, where the default centres them on what
+#' the traits predict. The average has a Normal(0, 1) prior. It needs more
+#' than one species. The grouped prior always has a community average, so
+#' \code{"community"} changes nothing there and \code{"zero"} is an error.
+#' With \code{"community"}, \code{jsdm_output$G_output} gains a leading row,
+#' the constant, before the trait rows (as the grouped-prior help says for its
+#' fits), and \code{returnTraitsCoeff()} leaves it out.
+#' \code{\link{returnCommunityResponse}} reads the average from such a fit.
+#'
 #' Embeddings can be used as occupancy covariates with an experimental prior
 #' that is off unless \code{embeddingVars} or \code{b_prior} is set. It is
 #' documented in the \link[=grouped-prior]{grouped-prior} help page.
@@ -1153,12 +1165,13 @@ runOccJSDM <- function(data,
   # precompute jsdm params
   {
     # The occupancy coefficient prior (R/coef-prior.R). Under the grouped
-    # prior the covariate side regresses B on an intercept as well as the
-    # traits, so its trait matrix Tr_b gains a column of ones; otherwise Tr_b
-    # is Tr. The spatial side always uses Tr.
+    # prior, and the default prior with b_mean = "community", the covariate
+    # side regresses B on a constant as well as the traits, so its trait
+    # matrix Tr_b gains a column of ones; otherwise Tr_b is Tr. The spatial
+    # side always uses Tr.
     occ_columns <- occ_design_columns(X_psi, list_Xpsi_mat, X0_psi)
     coef_prior <- read_coef_prior(listPriors, listParams, S, gt, occ_columns)
-    Tr_b <- if (coef_prior$type == "grouped") cbind(1, Tr) else Tr
+    Tr_b <- if (coef_prior_has_constant(coef_prior)) cbind(1, Tr) else Tr
     g_b <- ncol(Tr_b)
 
     list_data <- list(

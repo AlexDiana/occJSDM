@@ -51,3 +51,18 @@ for (design in c("occupancy", "two_stage")) {
     })
   }
 }
+
+test_that("a single species cannot have a community mean for its covariate effects", {
+  fit_with_mean <- function(species) {
+    set.seed(23)
+    suppressMessages(suppressWarnings(runOccJSDM(
+      single_species_survey("occupancy", species),
+      occCovariates = "X_psi.env",
+      listParams = list(n_factors = 0L, n_lattrait = 0L),
+      listPriors = list(b_mean = "community"),
+      MCMCparams = list(nchain = 2L, nburn = 10L, niter = 20L, nthin = 1L)
+    )))
+  }
+  expect_error(fit_with_mean(1L), "b_mean = 'community' needs more than one species")
+  expect_no_error(fit_with_mean(2L))
+})

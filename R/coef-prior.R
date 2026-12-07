@@ -6,6 +6,12 @@
 # occCovariates but not in embeddingVars are ordinary measured covariates.
 # `columns` has one row per design column: column, variable, kind.
 read_coef_prior <- function(priors, params, S, gt, columns) {
+  b_mean <- get_param(priors, "b_mean", NULL)
+  if (!is.null(b_mean) &&
+      (!is.character(b_mean) || length(b_mean) != 1L || is.na(b_mean) ||
+       !b_mean %in% c("zero", "community")))
+    stop("b_mean must be 'zero' or 'community'")
+  if (!is.null(b_mean)) b_mean <- unname(b_mean)
   emb_vars <- get_param(params, "embeddingVars", NULL)
   has_emb <- length(emb_vars) > 0L
   type <- get_param(priors, "b_prior", NULL)
@@ -20,8 +26,15 @@ read_coef_prior <- function(priors, params, S, gt, columns) {
     if (has_emb) stop("embeddingVars cannot be used with b_prior = 'fixed'")
     for (nm in c("sigma_b_scale", "sigma_emb_scale", "axis_scale"))
       if (nm %in% names(priors)) stop(nm, " requires the grouped prior")
+    if (identical(b_mean, "community")) {
+      if (S < 2) stop("b_mean = 'community' needs more than one species")
+      return(list(type = "fixed", b_mean = "community"))
+    }
     return(list(type = "fixed"))
   }
+  if (identical(b_mean, "zero"))
+    stop("b_mean = 'zero' cannot be used with the grouped prior, ",
+         "which always has the community mean")
   if (S < 2) stop("the grouped prior needs more than one species")
   if (has_emb) {
     unknown <- setdiff(emb_vars, columns$variable)
@@ -113,6 +126,14 @@ check_embedding_varies <- function(data_info, occCovariates, params,
     stop("embeddingVars columns must vary across sites: ",
          paste(constant, collapse = ", "))
   invisible(NULL)
+}
+
+# TRUE when the covariate side regresses B on a constant as well as the
+# traits: the grouped prior always does, the fixed prior only with
+# b_mean = "community".
+coef_prior_has_constant <- function(coef_prior) {
+  if (is.null(coef_prior)) return(FALSE)
+  identical(coef_prior$type, "grouped") || identical(coef_prior$b_mean, "community")
 }
 
 # "measured" or "embedding" for every design column, named by column.
