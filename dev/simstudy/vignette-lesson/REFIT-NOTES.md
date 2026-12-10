@@ -82,6 +82,8 @@ Source lines are in the `.Rmd`; "md" lines are in the regenerated `.md` render. 
 
 **Inline values that changed** (no edit needed): baseline range (line 235) 0.22 to 0.78, now 0.21 to 0.78; trait coefficients (line 343) `log10_body_mass` on `hmi` -0.55 (-0.91 to -0.22), now -0.54 (-0.87 to -0.24), and `red_listed` on protection 0.81 (0.25 to 1.38), now 0.80 (0.22 to 1.35); positively associated pairs (line 467) 38, now 37; typical interval width (line 493) 3.1, now 3; protection effect at new sites (line 593) 0.14 to 0.43, now 0.14 to 0.44.
 
+**Update, 5 December 2026 (rank-normalised R-hat).** `returnConvergenceDiagnostics()` now reports the rank-normalised R-hat, under which no parameter of `quickstartresults` exceeds 1.01 (largest 1.009), so the guard `stopifnot(featured_rhat > 1.01)` stopped the render again. Of the ten flags above, the four for a low `ess` remain. Doug asked for the passage to be rewritten: chunk `featured-flag` now features the flagged parameter with the lowest `ess` (the effect of protection on Mammalia_Eulipotyphla_2, `ess` 240) beside the same effect in the species where its `ess` is highest, and stops unless that parameter is a protection effect flagged for `ess` and not for `rhat`. The sentences listed above for lines 194, 202, 206 and 208 were rewritten to describe a low `ess`, so their suggested replacements no longer apply. The sentence at line 207 was left as it was, because it is true again: 10,000 + 10,000 without thinning (seed 20261101, 2.9 minutes on battery) leaves 0 of 221 flagged under the new statistic. The suggestion for line 143 is still open.
+
 **Records and tests:** `tests/testthat/test-quickstart-data.R` expects 2 to 10 flags in `quickstartresults`; the refit has exactly 10, so it passes at the upper edge. The test was left unchanged. `dev/release/2026-11-01-quickstart-data/RECORD.md` describes the fixed-prior fit (its flags, the 10,000 + 10,000 run that cleared every flag, the trait coefficients, 76 of 190 pairs); it is a dated record and was not edited.
 
 ### Lesson 0
@@ -153,3 +155,51 @@ $F/run-shipped.sh                  # sampleresults, then quickstartresults
 ```
 
 In the first archive `$F`, the diagnostic alternative-arm fits are `$F/diagnose-alternative/fit.R` (logs and summaries beside it), and the Quickstart claim check is `$F/quickstart-long-check.R`.
+
+## Rebuild of 5 December 2026 (rank-normalised R-hat)
+
+Doug asked for the lesson archive to be rebuilt on `claude/rank-normalised-rhat`, so that the saved diagnostic tables carry the rank-normalised R-hat. Everything above this section describes the 4 November build and is kept as its record.
+
+### What was rebuilt
+
+- Archive: `/Users/douglasyu/src/occJSDM-lesson-archives/lesson-archive-rank-rhat-20261205`, with its own `library` (the branch at 2207da1, R 4.6.1, Accelerate BLAS), `run-rebuild.py`, `verify-relaxed.sh`, `logs/` and `build-steps.jsonl`. AC power, Low Power Mode off, one thread per fit. The steps are those of the 4 November `run-rebuild.py`, without the gate on the shipped `sampleresults`, which was not refitted. Neither was `quickstartresults`.
+- Same seeds, data, contamination priors, MCMC schedules and fit arguments as on 4 November. The alternative-prior arm still keeps `b0_prior = "fixed"`.
+- The perfect, default, alternative and longer alternative fits took 25, 84, 66 and 128 s; the one-factor prediction and unbalanced fits took 77 and 82 s.
+- **The fits are not identical to those of 4 November.** The sampler on `main` has changed since 5290373 (the merges of pull requests 47, 50 and 51 and of the grouped prior stack, 41 and 44 to 46, all touch the sampler files), so the same seeds give different draws from the same posteriors. Posterior means in the diagnostics tables moved by at most 0.05, 0.06 and 0.08 posterior standard deviations in the perfect, default and longer alternative fits (medians 0.015, 0.011 and 0.010). The R-hat change itself does not alter draws: seeded fits are identical on `main` and on this branch.
+- All eleven bundle verifiers, the WAIC verifier and the source-check tests pass. `verify_diagnostics.R` pinned 2 flags in the longer alternative fit and now pins 3.
+- The WAIC validation tables are in `rank-rhat-rebuild-validation/`. `community-prior-validation/` keeps the 4 November tables.
+- The optional score check was also run (`logs/39-prediction-verify-score-mcse.log`): the Monte Carlo standard error of the paired Brier difference is 0.00023 (0.00026 before).
+
+### Convergence of each fit
+
+- Perfect observation: 31 parameters, none flagged, largest R-hat 1.002, smallest ESS 2,096.
+- Default priors: 101 parameters, none flagged, largest R-hat 1.005 (1.006 before), smallest ESS 890 (907).
+- Alternative priors, longer fit: 3 of 100 flagged, all OTU_6 and all for R-hat only: `theta0` (R-hat 1.015, ESS 433), `beta0_psi` (1.014, 769) and the collection intercept (1.012, 491). Before: 2 flagged, the collection intercept (1.016, 343) and `theta0` (1.014, 385), each on both screens. No parameter of this fit now has an ESS under 400.
+- One-factor prediction fit: 101 parameters, none flagged (2 before), largest R-hat of a species' average predicted probability 1.007, smallest ESS 872.
+- Unbalanced fit: no parameter flagged, largest R-hat 1.007 (1.009).
+
+### Lessons
+
+Lessons 0, 2, 3 and 4 were re-rendered against the archive's library. Most changes are inline values that moved in the last digit or two. The sentences below were edited, because the new statistic or the new fits made them wrong:
+
+- Lesson 2, line 292, and Lesson 3, lines 148, 173 and 175: the package's R-hat is now described as the rank-normalised one, and the end-of-fit warning as 1.05.
+- Lesson 3, line 213. Old: "For example, `theta0` for OTU_6 has a low effective sample size even though its Rhat is below 1.01. Looking at Rhat alone would miss that warning. The first environmental slope for OTU_6 is flagged for Rhat instead." This was already listed above as stale. It now names the flagged parameters and their species from the table, says that each is flagged for R-hat while its ESS passes, and says why flags come together for one species. The render stops if the flags belong to more than one species.
+- Lesson 4, line 395. Old: "PR #14 merged on 7 October 2026. We rebuilt this three-sample survey with the same seeds, priors and MCMC schedules. All six fits' posterior results were identical to those in the previous archive." Now: "This three-sample survey and its fits were last rebuilt on 5 December 2026, with the same seeds and MCMC schedules as before."
+- Lesson 4, line 418. Old: "The nominal advantage changes from about 0.47 points with 1,000 draws to 1.31 with 4,000. In the larger check, its across-site SE is about 0.76 and its approximate Monte Carlo SE is 0.73." Those were the 7 October numbers. The values are now inline from the saved table: -0.37 with 1,000 draws and 0.61 with 4,000 (1.68 and 1.45 on 4 November), SE 0.65, Monte Carlo SE 0.75. The sentence adds that the sign depends on the number of draws when it does.
+- Lesson 4, line 420. Old: "Both models flag 99 of the 100 sites." Now inline: 98 for the one-factor fit and 100 for the two-factor fit.
+- Lesson 4, line 439: the hard-coded Monte Carlo standard error 0.00026 is now 0.00023, and the step name is "39-prediction-verify-score-mcse". The difference is now 1.9 of those standard errors from zero (1.7 as rendered before).
+
+Checked and still true without an edit:
+
+- Lesson 2, line 294: OTU_6's field-contamination rate is still the parameter that was slow to agree across chains.
+- Lesson 2, line 330, inline: the alternative-prior fit has 3 parameters outside one screen or the other, largest R-hat 1.015, smallest ESS 433.
+- Lesson 3, line 292: the lowest `theta0` ESS still belongs to OTU_6, so the trace figure still shows OTU_6. Line 316, inline: its ESS is now 433.
+- Lesson 3, line 748, inline: the generating curve lies inside the band for six of ten species (five on 4 November).
+- Lesson 4, line 304: the paired Brier difference is 0.00043 (0.00021), still "slightly favouring the fit with two". Line 358: "There are no flagged rows under these checks" is now true of the parameter table as well.
+
+Not done here:
+
+- The other suggestions listed above for the 4 November build (for example Lesson 2's displayed `b0_prior = "fixed"` and the README lines) are still Doug's to decide.
+- The TODO note on the ordination contribution (correlations and slopes from `output-lesson.rds`) should be rechecked against the new bundle.
+- `dev/simstudy/vignette-lesson/test_lesson_links.R` stops because it looks for `vignettes/occJSDM.Rmd`, which no longer exists. That is older than this rebuild.
+

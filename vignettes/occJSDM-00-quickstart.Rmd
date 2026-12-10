@@ -159,14 +159,17 @@ flagged
 ```{r featured-flag, include=FALSE}
 # Not part of a normal analysis, so you would not run this chunk on your own data.
 # It is here only to pick two contrasting species for the traceplot below: the
-# flagged parameter with the highest rhat, and the same parameter (same covariate
-# or primer) for the species where its rhat is lowest.
+# flagged parameter with the lowest ess, and the same parameter (same covariate
+# or primer) for the species where its ess is highest.
 # It also works out the numbers that the text around the traceplot quotes.
-featured <- flagged[which.max(flagged$rhat), ]
+featured <- flagged[which.min(flagged$ess), ]
 featured_param <- featured$param
 featured_rhat <- featured$rhat
-# The text below assumes the featured parameter is flagged for R-hat; fail loudly after a refit if not.
-stopifnot(featured_rhat > 1.01)
+featured_ess <- featured$ess
+# The text below describes an effect of protection that is flagged for a low ess
+# and not for its rhat; fail loudly after a refit if that is not what is featured.
+stopifnot(featured_ess < 400, featured_rhat <= 1.01,
+          featured_param == "beta_psi", featured$label1 == "protectedprotected")
 # beta0_psi and theta0 name the species in label1; the others in label2, with the
 # covariate or primer in label1.
 species_only <- featured_param %in% c("beta0_psi", "theta0")
@@ -174,8 +177,8 @@ species_of <- function(rows) if (species_only) rows$label1 else rows$label2
 same_rows <- diagnostics[diagnostics$param == featured_param &
                            (species_only | diagnostics$label1 == featured$label1), ]
 featured_species <- species_of(featured)
-healthy_species <- species_of(same_rows)[which.min(same_rows$rhat)]
-healthy_rhat <- min(same_rows$rhat)
+healthy_species <- species_of(same_rows)[which.max(same_rows$ess)]
+healthy_ess <- max(same_rows$ess)
 n_rhat_flags <- sum(flagged$rhat > 1.01)
 n_ess_flags <- sum(flagged$ess < 400)
 draw_args <- list(fit, featured_param, species = c(featured_species, healthy_species))
@@ -183,15 +186,19 @@ if (featured_param %in% c("beta_psi", "beta_theta")) draw_args$covariate <- feat
 if (featured_param %in% c("p", "q")) draw_args$primer <- featured$label1
 featured_draws <- do.call(returnPosteriorDraws, draw_args)[1, , , , drop = TRUE]  # species by draw by chain
 species_pair <- match(c(featured_species, healthy_species), fit$infos$speciesNames)
-chain_means <- apply(featured_draws[1, , ], 2, mean)
-high_chain <- which.max(chain_means)
+n_draws <- prod(dim(featured_draws)[2:3])  # draws kept, over both chains
+whole <- function(x) format(round(x), big.mark = ",")
 # Species named in the flagged rows, and how many sites each is estimated to occupy.
 flagged_species <- intersect(fit$infos$speciesNames, c(flagged$label1, flagged$label2))
 occupied_estimate <- colSums(computeConditionalOccupancyProbs(fit))
 featured_occupied <- round(occupied_estimate[[featured_species]])
+# How many of the flags are effects of protection, and how the sites split.
+n_protection_flags <- sum(flagged$param == "beta_psi" & flagged$label1 == "protectedprotected")
+site_protected <- info$protected[!duplicated(info$Site)]
+n_protected <- sum(site_protected == "protected")
 ```
 
-`r nrow(flagged)` of the `r nrow(diagnostics)` parameters are flagged here: `r n_rhat_flags` for a high `rhat` and `r n_ess_flags` for a low `ess`. Take the field false-positive rate (`theta0`) of `r featured_species`, whose `rhat` is `r sprintf("%.3f", featured_rhat)`. `plotTraceplot()` shows its two chains beside those of `r healthy_species`, whose `theta0` has the lowest `rhat` (`r sprintf("%.3f", healthy_rhat)`):
+`r nrow(flagged)` of the `r nrow(diagnostics)` parameters are flagged here: `r n_rhat_flags` for a high `rhat` and `r n_ess_flags` for a low `ess`. Take the one with the lowest `ess`: the effect of protection (`beta_psi` for `protectedprotected`) on `r featured_species`, whose `ess` is `r whole(featured_ess)`. `plotTraceplot()` shows its two chains beside those of `r healthy_species`, whose effect of protection has the highest `ess` (`r whole(healthy_ess)`):
 
 ```{r traceplot, fig.height=3}
 plotTraceplot(featured_draws,
@@ -199,16 +206,18 @@ plotTraceplot(featured_draws,
               dimnames1 = fit$infos$speciesNames[species_pair])
 ```
 
-For `r healthy_species` the two chains overlap throughout. For `r featured_species`, chain `r high_chain` makes more frequent and higher excursions than the other, so its mean is `r round(max(chain_means), 3)` against `r round(min(chain_means), 3)`. In short, the chains disagree about how high the rate can go, and that disagreement is what `rhat` measures.
+For `r healthy_species` the two chains jump freely from one draw to the next, so the trace looks like a band of noise. For `r featured_species` both chains wander: a draw lands close to the one before it, so the trace stays high or low for many draws at a time, and in places one chain's colour stands clear of the other's. Draws like that repeat much of what their neighbours already said, and that is what `ess` measures. The `r whole(n_draws)` draws kept for this parameter are worth about `r whole(featured_ess)` independent ones, against about `r whole(healthy_ess)` for `r healthy_species`.
+
+The two chains still cover the same range, which is why `rhat` is close to 1 (`r sprintf("%.3f", featured_rhat)`). A high `rhat` would look different: one chain would sit higher than the other, or spread more widely.
 
 What to do about a flagged parameter:
 
-- **Ask whether it matters for your question.** For instance, a flagged field false-positive rate (`theta0`) matters less if you are interested in covariate effects (`beta_psi` and `beta_theta`), but it matters more if you want to know where a species really occurs.
+- **Ask whether it matters for your question.** For instance, this flag matters if your question is how species respond to protection, but much less if you are interested in the detection and false-positive rates (`p`, `q` and `theta0`).
 - **Run longer chains and check again.** For this dataset and fit, we have found that a run of 10,000 burn-in and 10,000 kept iterations, without thinning, cleared every flag. More iterations do not always help, though.
-- **If a parameter will not settle, the data may not pin it down.** Here the flags belong to `r knitr::combine_words(flagged_species)`. `r featured_species` is estimated to occupy about `r featured_occupied` of the `r n_sites` sites. Its field false-positive rate can only be learned from the sites it does not occupy, `r if (featured_occupied > n_sites / 2) "and here there are few of them" else "and how many of those there are limits how well the rate is known"`.
+- **If a parameter will not settle, the data may not pin it down.** Here the flags belong to `r knitr::combine_words(flagged_species)`, and `r n_protection_flags` of the `r nrow(flagged)` are effects of protection. A species' response to protection can only be learned by comparing how often it occupies protected sites with how often it occupies unprotected ones. The survey has `r n_protected` protected and `r n_sites - n_protected` unprotected sites, and `r featured_species` is estimated to occupy about `r featured_occupied` of the `r n_sites`, so the comparison rests on two small groups of sites.
 - **Report it.** Say which parameters missed the rule and by how much.
 
-When it finishes, `runOccJSDM()` also checks each block of parameters, including some that the `diagnostics` table does not cover, and warns about any block whose largest `rhat` exceeds 1.1 or whose smallest `ess` is below 50. You see these warnings only if you fit live; this fit produced none.
+When it finishes, `runOccJSDM()` also checks each block of parameters, including some that the `diagnostics` table does not cover, and warns about any block whose largest `rhat` exceeds 1.05 or whose smallest `ess` is below 50. You see these warnings only if you fit live; this fit produced none.
 
 For this quickstart, we now move on to the results.
 

@@ -12,7 +12,13 @@ returnConvergenceDiagnostics(fitmodel)
 \value{
 A tibble with columns `param`, `idx1`, `idx2`, `label1`, `label2`,
   `mean`, `sd`, `q2.5`, `q97.5`, `rhat`, `ess`, one row per parameter
-  element.
+  element. `rhat` is the rank-normalised R-hat of Vehtari and others
+  (2021), described in \code{\link{computeDiagnostics}}; up to occJSDM
+  0.3.2 it was the Gelman-Rubin statistic of the `coda` package, so its
+  values differ from those of earlier versions for the same draws. It is
+  `NA` for a single chain, for chains of fewer than four draws and for a
+  parameter one of whose chains never moved. `ess` is the effective sample
+  size of the `coda` package, as before.
 }
 \description{
 Convenience wrapper around [summarisePosterior()] that assembles one

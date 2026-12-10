@@ -104,13 +104,13 @@ glimpse(outputs$coefficients)
     #> $ term          <chr> "OTU_1", "OTU_2", "OTU_3", "OTU_4", "OTU_5", "OTU_6", "O…
     #> $ block         <chr> "Environment", "Environment", "Environment", "Environmen…
     #> $ truth         <dbl> 0.8281640, -3.6499301, -0.9103899, 0.2796435, -0.4922653…
-    #> $ estimate      <dbl> 0.368728331, -2.677501057, -1.320302652, -0.079739935, -…
-    #> $ lower         <dbl> -0.24816454, -3.75825149, -2.04463751, -0.53042457, -1.4…
-    #> $ upper         <dbl> 1.03021500, -1.74928250, -0.70747930, 0.36941340, -0.213…
+    #> $ estimate      <dbl> 0.361146968, -2.667765523, -1.314160757, -0.077683493, -…
+    #> $ lower         <dbl> -0.25716841, -3.74036262, -2.02057705, -0.52746451, -1.4…
+    #> $ upper         <dbl> 1.01242679, -1.75456271, -0.70675568, 0.36159206, -0.196…
     #> $ excludes_zero <lgl> FALSE, TRUE, TRUE, FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, …
-    #> $ rhat          <dbl> 1.0008209, 1.0019851, 1.0008552, 1.0002090, 1.0004654, 1…
-    #> $ ess_bulk      <dbl> 4817.2308, 2037.3570, 3352.5564, 10536.1114, 4651.3091, …
-    #> $ ess_tail      <dbl> 9388.807, 3621.931, 5251.131, 15276.444, 7665.387, 7450.…
+    #> $ rhat          <dbl> 1.000626, 1.000716, 1.000252, 1.000245, 1.000626, 1.0005…
+    #> $ ess_bulk      <dbl> 5331.7419, 1885.4440, 3493.5919, 10016.4370, 4942.8069, …
+    #> $ ess_tail      <dbl> 8943.553, 3565.838, 6386.659, 15123.599, 7860.364, 6895.…
     #> $ arm           <chr> "perfect", "perfect", "perfect", "perfect", "perfect", "…
 
 - `lesson` is Lesson 2’s bundle. `input` holds the simulated survey and its truth. `observations` has one row per PCR observation of each species, with the true site and sample states and where each positive came from. `cases` holds the four detection cases Lesson 2 selected, and `cells` each fit’s estimate for every species at every site. `diagnostics` holds the saved diagnostic tables of the three fits, and `manifests` each fit’s settings. The other elements are Lesson 2’s remaining summaries and records that identify the files the bundle was built from.
@@ -165,16 +165,16 @@ knitr::kable(diagnostic_summary, digits = 3)
 
 | fit                 | parameters | unavailable | maximum_Rhat | minimum_ESS |
 |:--------------------|-----------:|------------:|-------------:|------------:|
-| PCR observations    |        101 |           0 |        1.006 |     906.616 |
-| Perfect observation |         31 |           0 |        1.002 |    2091.900 |
+| PCR observations    |        101 |           0 |        1.005 |     890.467 |
+| Perfect observation |         31 |           0 |        1.002 |    2096.250 |
 
-The perfect-observation fit’s table covers 31 parameters, the occupancy intercepts and environmental slopes, because that fit has no detection stages; its largest Rhat is 1.002 and its smallest ESS 2,092. The PCR fit’s 101 parameters add the collection, field-contamination and laboratory parameters; its largest Rhat is 1.006 and its smallest ESS 907.
+The perfect-observation fit’s table covers 31 parameters, the occupancy intercepts and environmental slopes, because that fit has no detection stages; its largest Rhat is 1.002 and its smallest ESS 2,096. The PCR fit’s 101 parameters add the collection, field-contamination and laboratory parameters; its largest Rhat is 1.005 and its smallest ESS 890.
 
 Diagnostics check the computation, not ecological accuracy: chains can agree closely on an imprecise estimate, and they cannot separate ecological explanations that the data cannot tell apart. The subsections below get the same table for your own fit and find the individual parameters that need attention.
 
 ### Get the diagnostics for your own fit
 
-Use the `fitmodel` returned by `runOccJSDM()`. At the end of fitting, `runOccJSDM()` calls `computeDiagnostics()`. It prints a block-by-block summary of Rhat and effective sample size to the console, and warns if any block has an Rhat above 1.1 or an ESS below 50. Those are loose screening thresholds that catch gross failures. For the stricter, per-parameter checks below, use the table-returning function. The first two lines of the chunk load the archived teaching fit, for readers reproducing this lesson; with your own data, skip them and use your own `fitmodel`.
+Use the `fitmodel` returned by `runOccJSDM()`. At the end of fitting, `runOccJSDM()` calls `computeDiagnostics()`. It prints a block-by-block summary of Rhat and effective sample size to the console, and warns if any block has an Rhat above 1.05 or an ESS below 50. Those are loose screening thresholds that catch gross failures. For the stricter, per-parameter checks below, use the table-returning function. The first two lines of the chunk load the archived teaching fit, for readers reproducing this lesson; with your own data, skip them and use your own `fitmodel`.
 
 ``` r
 saved_fit <- readRDS("/path/to/full-fits/default-fit.rds")
@@ -199,9 +199,9 @@ The table also contains `mean`, `sd`, `q2.5` and `q97.5`: posterior summaries of
 
 ### Find the parameters that need attention
 
-The code below flags every parameter with an Rhat above 1.01 or an ESS below 400, the screens [Lesson 2](occJSDM-lesson-2.md#are-the-calculations-stable-enough-to-interpret) uses. These are screening rules, not sharp boundaries between trustworthy and untrustworthy results. In this package revision, `returnConvergenceDiagnostics()` uses the classical `coda` Rhat and effective sample size calculations. The newer `posterior` calculations below use rank-normalized split-chain Rhat and distinguish bulk from tail ESS. Their numbers can differ; do not relabel the package’s `ess` column as bulk or tail ESS.
+The code below flags every parameter with an Rhat above 1.01 or an ESS below 400, the screens [Lesson 2](occJSDM-lesson-2.md#are-the-calculations-stable-enough-to-interpret) uses. These are screening rules, not sharp boundaries between trustworthy and untrustworthy results. The `rhat` column of `returnConvergenceDiagnostics()` is the rank-normalised split-chain Rhat, the same statistic as `posterior::rhat()`. The `ess` column is the classical `coda` effective sample size. The `posterior` calculations below distinguish bulk from tail ESS, and their numbers can differ from the package’s; do not relabel the package’s `ess` column as bulk or tail ESS.
 
-The [Stan diagnostics guide](https://mc-stan.org/learn-stan/diagnostics-warnings.html) explains the newer diagnostics and the commonly used 1.01 Rhat screen. Our legacy ESS screen of 400 is a prompt to inspect precision, not a guarantee about every posterior summary. In practice, screen with the `rhat` and `ess` columns of the package’s table. For any parameter whose interval endpoints matter to your conclusions, also compute the newer `posterior` diagnostics, because the tail ESS describes those endpoints.
+The [Stan diagnostics guide](https://mc-stan.org/learn-stan/diagnostics-warnings.html) explains the rank-normalised Rhat, bulk and tail ESS, and the commonly used 1.01 Rhat screen. Our legacy ESS screen of 400 is a prompt to inspect precision, not a guarantee about every posterior summary. In practice, screen with the `rhat` and `ess` columns of the package’s table. For any parameter whose interval endpoints matter to your conclusions, also compute the bulk and tail ESS of the `posterior` package, because the tail ESS describes those endpoints.
 
 The code uses the package’s diagnostic table saved with each teaching fit. When working with your own model, replace the first assignment with the call above.
 
@@ -243,10 +243,11 @@ flagged_alternative |>
 
 | param      | label1      | label2 |   rhat | ess | unavailable | high_rhat | low_ess |
 |:-----------|:------------|:-------|-------:|----:|:------------|:----------|:--------|
-| beta_theta | (Intercept) | OTU_6  | 1.0161 | 343 | FALSE       | TRUE      | TRUE    |
-| theta0     | OTU_6       | 1      | 1.0141 | 385 | FALSE       | TRUE      | TRUE    |
+| theta0     | OTU_6       | 1      | 1.0147 | 433 | FALSE       | TRUE      | FALSE   |
+| beta0_psi  | OTU_6       | 1      | 1.0140 | 769 | FALSE       | TRUE      | FALSE   |
+| beta_theta | (Intercept) | OTU_6  | 1.0120 | 491 | FALSE       | TRUE      | FALSE   |
 
-Here the rows identify the actual parameter to investigate. For example, `theta0` for OTU_6 has a low effective sample size even though its Rhat is below 1.01. Looking at Rhat alone would miss that warning. The first environmental slope for OTU_6 is flagged for Rhat instead.
+Here the rows identify the actual parameters to investigate. All 3 belong to OTU_6: its field-contamination rate (`theta0`), its baseline occupancy (`beta0_psi`), and its collection intercept (`beta_theta`). Each is flagged for Rhat while its effective sample size passes the screen, so looking at ESS alone would miss them. Flags often come together for one species like this, because a detection of that species can be explained by occupancy, by collection or by field contamination, and chains that disagree about one of those explanations tend to disagree about the others.
 
 ### Read a traceplot for a collection covariate
 
@@ -355,7 +356,7 @@ occJSDM::plotTraceplot(
 
 ![](occJSDM-lesson-3_files/figure-gfm/flagged-field-trace-1.png)<!-- -->
 
-There are 48,000 retained draws here, but their dependence means they carry much less independent information. The package’s ESS for this parameter is about 385. That is a numerical limitation on posterior summaries, not a count of field samples. This fit should not be described as having cleared every diagnostic simply because it was run for longer.
+There are 48,000 retained draws here, but their dependence means they carry much less independent information. The package’s ESS for this parameter is about 433. That is a numerical limitation on posterior summaries, not a count of field samples. This fit should not be described as having cleared every diagnostic simply because it was run for longer.
 
 The traces make this slow movement visible: each chain spends stretches at relatively high or low contamination rates. The true rate is 5.3%, near the bottom of the panels, but the fit also gives substantial weight to much higher rates. The example therefore raises two separate concerns: how precisely the sampler has estimated its posterior summaries, and how well that posterior recovers the ecological truth.
 
@@ -422,10 +423,10 @@ outputs$coefficients |>
 
 | fit | block | maximum_Rhat | minimum_bulk_ESS | minimum_tail_ESS |
 |:---|:---|---:|---:|---:|
-| PCR observations | Environment | 1.010 | 817 | 1122 |
-| PCR observations | Trait | 1.008 | 968 | 1903 |
-| Perfect observation | Environment | 1.002 | 2037 | 3622 |
-| Perfect observation | Trait | 1.010 | 963 | 2045 |
+| PCR observations | Environment | 1.004 | 921 | 1178 |
+| PCR observations | Trait | 1.005 | 966 | 2056 |
+| Perfect observation | Environment | 1.002 | 1885 | 3566 |
+| Perfect observation | Trait | 1.004 | 986 | 1630 |
 
 Direct checks of environmental and trait coefficient sampling.
 
@@ -766,7 +767,7 @@ The axis runs from -19.4 to 30.9, the lowest and highest values observed at the 
 
 This figure and the coefficient plot answer different questions. The coefficient plot says whether an effect is credibly different from zero on the log-odds scale. This curve shows how large the effect is as a change in occupancy probability. As the curves above showed, the same coefficient moves occupancy most near a 50% baseline.
 
-The generating curve lies inside the 95% band at every point of the grid for five of the ten species. The largest gap between the posterior median and the truth is 0.33 on the probability scale, for OTU_5. These departures are the fit’s, not the function’s. Both functions summarise the same draws under the same conditions, and the standardized gradient-1 curves above miss the truth for the same species, OTU_1, OTU_2, OTU_3, OTU_5 and OTU_10. On your own survey there is no dashed line, so read the band’s width as your uncertainty. Trust the curve’s shape least at the ends of the axis, where few sites lie: this plot has no rug, but the rug on `plotOccupancyGradient()` shows where your sites are.
+The generating curve lies inside the 95% band at every point of the grid for six of the ten species. The largest gap between the posterior median and the truth is 0.32 on the probability scale, for OTU_5. These departures are the fit’s, not the function’s. Both functions summarise the same draws under the same conditions, and the standardized gradient-1 curves above miss the truth for the same species, OTU_1, OTU_2, OTU_5 and OTU_10. On your own survey there is no dashed line, so read the band’s width as your uncertainty. Trust the curve’s shape least at the ends of the axis, where few sites lie: this plot has no rug, but the rug on `plotOccupancyGradient()` shows where your sites are.
 
 ### Baseline occupancy
 
@@ -816,16 +817,16 @@ outputs$baseline |>
 
 | species | truth | estimate | lower | upper |
 |:--------|:------|:---------|:------|:------|
-| OTU_1   | 91.3% | 79.5%    | 58.5% | 93.7% |
-| OTU_2   | 4.7%  | 21.2%    | 6.7%  | 44.7% |
-| OTU_3   | 64.8% | 46.8%    | 21.9% | 74.1% |
-| OTU_4   | 56.2% | 69.9%    | 47.6% | 87.5% |
-| OTU_5   | 15.8% | 34.3%    | 18.1% | 55.0% |
-| OTU_6   | 80.1% | 78.1%    | 55.0% | 91.1% |
-| OTU_7   | 80.2% | 71.7%    | 56.1% | 84.8% |
-| OTU_8   | 26.2% | 28.2%    | 15.6% | 43.0% |
-| OTU_9   | 34.8% | 41.0%    | 24.4% | 59.5% |
-| OTU_10  | 33.7% | 16.7%    | 6.5%  | 32.0% |
+| OTU_1   | 91.3% | 79.9%    | 58.3% | 93.9% |
+| OTU_2   | 4.7%  | 21.6%    | 7.0%  | 45.7% |
+| OTU_3   | 64.8% | 46.6%    | 21.9% | 73.9% |
+| OTU_4   | 56.2% | 69.4%    | 47.1% | 87.2% |
+| OTU_5   | 15.8% | 34.6%    | 18.0% | 55.8% |
+| OTU_6   | 80.1% | 78.4%    | 56.2% | 91.1% |
+| OTU_7   | 80.2% | 72.0%    | 56.5% | 85.0% |
+| OTU_8   | 26.2% | 28.2%    | 15.5% | 43.3% |
+| OTU_9   | 34.8% | 40.6%    | 24.1% | 59.0% |
+| OTU_10  | 33.7% | 16.6%    | 6.5%  | 31.4% |
 
 Baseline probabilities: all predictor contributions set to zero.
 
@@ -1511,78 +1512,78 @@ occJSDM::plotLatentPresences(
 
 | Site | Sample | Primer | PCR | OTU | Source | TrueSite | CondOccProb | TrueSample | CondSampleProb |
 |---:|---:|---:|---:|---:|:---|---:|---:|---:|---:|
-| 1 | 1 | 1 | 1 | 0 | No detection | 1 | 0.983 | 0 | 0.018 |
-| 1 | 1 | 1 | 2 | 0 | No detection | 1 | 0.983 | 0 | 0.018 |
-| 1 | 1 | 1 | 3 | 0 | No detection | 1 | 0.983 | 0 | 0.018 |
-| 1 | 1 | 1 | 4 | 0 | No detection | 1 | 0.983 | 0 | 0.018 |
-| 1 | 1 | 1 | 5 | 0 | No detection | 1 | 0.983 | 0 | 0.018 |
-| 1 | 1 | 1 | 6 | 0 | No detection | 1 | 0.983 | 0 | 0.018 |
-| 1 | 1 | 2 | 1 | 0 | No detection | 1 | 0.983 | 0 | 0.018 |
-| 1 | 1 | 2 | 2 | 1 | Laboratory false positive | 1 | 0.983 | 0 | 0.018 |
-| 1 | 1 | 2 | 3 | 0 | No detection | 1 | 0.983 | 0 | 0.018 |
-| 1 | 1 | 2 | 4 | 0 | No detection | 1 | 0.983 | 0 | 0.018 |
-| 1 | 1 | 2 | 5 | 0 | No detection | 1 | 0.983 | 0 | 0.018 |
-| 1 | 1 | 2 | 6 | 0 | No detection | 1 | 0.983 | 0 | 0.018 |
-| 1 | 2 | 1 | 1 | 0 | No detection | 1 | 0.983 | 1 | 0.986 |
-| 1 | 2 | 1 | 2 | 0 | No detection | 1 | 0.983 | 1 | 0.986 |
-| 1 | 2 | 1 | 3 | 0 | No detection | 1 | 0.983 | 1 | 0.986 |
-| 1 | 2 | 1 | 4 | 0 | No detection | 1 | 0.983 | 1 | 0.986 |
-| 1 | 2 | 1 | 5 | 115 | True detection | 1 | 0.983 | 1 | 0.986 |
-| 1 | 2 | 1 | 6 | 0 | No detection | 1 | 0.983 | 1 | 0.986 |
-| 1 | 2 | 2 | 1 | 517 | True detection | 1 | 0.983 | 1 | 0.986 |
-| 1 | 2 | 2 | 2 | 52 | True detection | 1 | 0.983 | 1 | 0.986 |
-| 1 | 2 | 2 | 3 | 0 | No detection | 1 | 0.983 | 1 | 0.986 |
-| 1 | 2 | 2 | 4 | 0 | No detection | 1 | 0.983 | 1 | 0.986 |
-| 1 | 2 | 2 | 5 | 0 | No detection | 1 | 0.983 | 1 | 0.986 |
-| 1 | 2 | 2 | 6 | 89 | True detection | 1 | 0.983 | 1 | 0.986 |
-| 1 | 3 | 1 | 1 | 0 | No detection | 1 | 0.983 | 1 | 0.979 |
-| 1 | 3 | 1 | 2 | 0 | No detection | 1 | 0.983 | 1 | 0.979 |
-| 1 | 3 | 1 | 3 | 0 | No detection | 1 | 0.983 | 1 | 0.979 |
-| 1 | 3 | 1 | 4 | 37 | True detection | 1 | 0.983 | 1 | 0.979 |
-| 1 | 3 | 1 | 5 | 81 | True detection | 1 | 0.983 | 1 | 0.979 |
-| 1 | 3 | 1 | 6 | 0 | No detection | 1 | 0.983 | 1 | 0.979 |
-| 1 | 3 | 2 | 1 | 0 | No detection | 1 | 0.983 | 1 | 0.979 |
-| 1 | 3 | 2 | 2 | 0 | No detection | 1 | 0.983 | 1 | 0.979 |
-| 1 | 3 | 2 | 3 | 0 | No detection | 1 | 0.983 | 1 | 0.979 |
-| 1 | 3 | 2 | 4 | 90 | True detection | 1 | 0.983 | 1 | 0.979 |
-| 1 | 3 | 2 | 5 | 0 | No detection | 1 | 0.983 | 1 | 0.979 |
-| 1 | 3 | 2 | 6 | 0 | No detection | 1 | 0.983 | 1 | 0.979 |
-| 6 | 16 | 1 | 1 | 0 | No detection | 1 | 0.544 | 0 | 0.008 |
-| 6 | 16 | 1 | 2 | 0 | No detection | 1 | 0.544 | 0 | 0.008 |
-| 6 | 16 | 1 | 3 | 0 | No detection | 1 | 0.544 | 0 | 0.008 |
-| 6 | 16 | 1 | 4 | 0 | No detection | 1 | 0.544 | 0 | 0.008 |
-| 6 | 16 | 1 | 5 | 0 | No detection | 1 | 0.544 | 0 | 0.008 |
-| 6 | 16 | 1 | 6 | 0 | No detection | 1 | 0.544 | 0 | 0.008 |
-| 6 | 16 | 2 | 1 | 0 | No detection | 1 | 0.544 | 0 | 0.008 |
-| 6 | 16 | 2 | 2 | 0 | No detection | 1 | 0.544 | 0 | 0.008 |
-| 6 | 16 | 2 | 3 | 0 | No detection | 1 | 0.544 | 0 | 0.008 |
-| 6 | 16 | 2 | 4 | 0 | No detection | 1 | 0.544 | 0 | 0.008 |
-| 6 | 16 | 2 | 5 | 0 | No detection | 1 | 0.544 | 0 | 0.008 |
-| 6 | 16 | 2 | 6 | 0 | No detection | 1 | 0.544 | 0 | 0.008 |
-| 6 | 17 | 1 | 1 | 0 | No detection | 1 | 0.544 | 0 | 0.000 |
-| 6 | 17 | 1 | 2 | 0 | No detection | 1 | 0.544 | 0 | 0.000 |
-| 6 | 17 | 1 | 3 | 0 | No detection | 1 | 0.544 | 0 | 0.000 |
-| 6 | 17 | 1 | 4 | 0 | No detection | 1 | 0.544 | 0 | 0.000 |
-| 6 | 17 | 1 | 5 | 0 | No detection | 1 | 0.544 | 0 | 0.000 |
-| 6 | 17 | 1 | 6 | 0 | No detection | 1 | 0.544 | 0 | 0.000 |
-| 6 | 17 | 2 | 1 | 0 | No detection | 1 | 0.544 | 0 | 0.000 |
-| 6 | 17 | 2 | 2 | 0 | No detection | 1 | 0.544 | 0 | 0.000 |
-| 6 | 17 | 2 | 3 | 0 | No detection | 1 | 0.544 | 0 | 0.000 |
-| 6 | 17 | 2 | 4 | 0 | No detection | 1 | 0.544 | 0 | 0.000 |
-| 6 | 17 | 2 | 5 | 0 | No detection | 1 | 0.544 | 0 | 0.000 |
-| 6 | 17 | 2 | 6 | 0 | No detection | 1 | 0.544 | 0 | 0.000 |
-| 6 | 18 | 1 | 1 | 0 | No detection | 1 | 0.544 | 1 | 0.174 |
-| 6 | 18 | 1 | 2 | 0 | No detection | 1 | 0.544 | 1 | 0.174 |
-| 6 | 18 | 1 | 3 | 0 | No detection | 1 | 0.544 | 1 | 0.174 |
-| 6 | 18 | 1 | 4 | 0 | No detection | 1 | 0.544 | 1 | 0.174 |
-| 6 | 18 | 1 | 5 | 0 | No detection | 1 | 0.544 | 1 | 0.174 |
-| 6 | 18 | 1 | 6 | 0 | No detection | 1 | 0.544 | 1 | 0.174 |
-| 6 | 18 | 2 | 1 | 0 | No detection | 1 | 0.544 | 1 | 0.174 |
-| 6 | 18 | 2 | 2 | 105 | True detection | 1 | 0.544 | 1 | 0.174 |
-| 6 | 18 | 2 | 3 | 596 | True detection | 1 | 0.544 | 1 | 0.174 |
-| 6 | 18 | 2 | 4 | 0 | No detection | 1 | 0.544 | 1 | 0.174 |
-| 6 | 18 | 2 | 5 | 0 | No detection | 1 | 0.544 | 1 | 0.174 |
-| 6 | 18 | 2 | 6 | 0 | No detection | 1 | 0.544 | 1 | 0.174 |
+| 1 | 1 | 1 | 1 | 0 | No detection | 1 | 0.985 | 0 | 0.018 |
+| 1 | 1 | 1 | 2 | 0 | No detection | 1 | 0.985 | 0 | 0.018 |
+| 1 | 1 | 1 | 3 | 0 | No detection | 1 | 0.985 | 0 | 0.018 |
+| 1 | 1 | 1 | 4 | 0 | No detection | 1 | 0.985 | 0 | 0.018 |
+| 1 | 1 | 1 | 5 | 0 | No detection | 1 | 0.985 | 0 | 0.018 |
+| 1 | 1 | 1 | 6 | 0 | No detection | 1 | 0.985 | 0 | 0.018 |
+| 1 | 1 | 2 | 1 | 0 | No detection | 1 | 0.985 | 0 | 0.018 |
+| 1 | 1 | 2 | 2 | 1 | Laboratory false positive | 1 | 0.985 | 0 | 0.018 |
+| 1 | 1 | 2 | 3 | 0 | No detection | 1 | 0.985 | 0 | 0.018 |
+| 1 | 1 | 2 | 4 | 0 | No detection | 1 | 0.985 | 0 | 0.018 |
+| 1 | 1 | 2 | 5 | 0 | No detection | 1 | 0.985 | 0 | 0.018 |
+| 1 | 1 | 2 | 6 | 0 | No detection | 1 | 0.985 | 0 | 0.018 |
+| 1 | 2 | 1 | 1 | 0 | No detection | 1 | 0.985 | 1 | 0.985 |
+| 1 | 2 | 1 | 2 | 0 | No detection | 1 | 0.985 | 1 | 0.985 |
+| 1 | 2 | 1 | 3 | 0 | No detection | 1 | 0.985 | 1 | 0.985 |
+| 1 | 2 | 1 | 4 | 0 | No detection | 1 | 0.985 | 1 | 0.985 |
+| 1 | 2 | 1 | 5 | 115 | True detection | 1 | 0.985 | 1 | 0.985 |
+| 1 | 2 | 1 | 6 | 0 | No detection | 1 | 0.985 | 1 | 0.985 |
+| 1 | 2 | 2 | 1 | 517 | True detection | 1 | 0.985 | 1 | 0.985 |
+| 1 | 2 | 2 | 2 | 52 | True detection | 1 | 0.985 | 1 | 0.985 |
+| 1 | 2 | 2 | 3 | 0 | No detection | 1 | 0.985 | 1 | 0.985 |
+| 1 | 2 | 2 | 4 | 0 | No detection | 1 | 0.985 | 1 | 0.985 |
+| 1 | 2 | 2 | 5 | 0 | No detection | 1 | 0.985 | 1 | 0.985 |
+| 1 | 2 | 2 | 6 | 89 | True detection | 1 | 0.985 | 1 | 0.985 |
+| 1 | 3 | 1 | 1 | 0 | No detection | 1 | 0.985 | 1 | 0.980 |
+| 1 | 3 | 1 | 2 | 0 | No detection | 1 | 0.985 | 1 | 0.980 |
+| 1 | 3 | 1 | 3 | 0 | No detection | 1 | 0.985 | 1 | 0.980 |
+| 1 | 3 | 1 | 4 | 37 | True detection | 1 | 0.985 | 1 | 0.980 |
+| 1 | 3 | 1 | 5 | 81 | True detection | 1 | 0.985 | 1 | 0.980 |
+| 1 | 3 | 1 | 6 | 0 | No detection | 1 | 0.985 | 1 | 0.980 |
+| 1 | 3 | 2 | 1 | 0 | No detection | 1 | 0.985 | 1 | 0.980 |
+| 1 | 3 | 2 | 2 | 0 | No detection | 1 | 0.985 | 1 | 0.980 |
+| 1 | 3 | 2 | 3 | 0 | No detection | 1 | 0.985 | 1 | 0.980 |
+| 1 | 3 | 2 | 4 | 90 | True detection | 1 | 0.985 | 1 | 0.980 |
+| 1 | 3 | 2 | 5 | 0 | No detection | 1 | 0.985 | 1 | 0.980 |
+| 1 | 3 | 2 | 6 | 0 | No detection | 1 | 0.985 | 1 | 0.980 |
+| 6 | 16 | 1 | 1 | 0 | No detection | 1 | 0.554 | 0 | 0.010 |
+| 6 | 16 | 1 | 2 | 0 | No detection | 1 | 0.554 | 0 | 0.010 |
+| 6 | 16 | 1 | 3 | 0 | No detection | 1 | 0.554 | 0 | 0.010 |
+| 6 | 16 | 1 | 4 | 0 | No detection | 1 | 0.554 | 0 | 0.010 |
+| 6 | 16 | 1 | 5 | 0 | No detection | 1 | 0.554 | 0 | 0.010 |
+| 6 | 16 | 1 | 6 | 0 | No detection | 1 | 0.554 | 0 | 0.010 |
+| 6 | 16 | 2 | 1 | 0 | No detection | 1 | 0.554 | 0 | 0.010 |
+| 6 | 16 | 2 | 2 | 0 | No detection | 1 | 0.554 | 0 | 0.010 |
+| 6 | 16 | 2 | 3 | 0 | No detection | 1 | 0.554 | 0 | 0.010 |
+| 6 | 16 | 2 | 4 | 0 | No detection | 1 | 0.554 | 0 | 0.010 |
+| 6 | 16 | 2 | 5 | 0 | No detection | 1 | 0.554 | 0 | 0.010 |
+| 6 | 16 | 2 | 6 | 0 | No detection | 1 | 0.554 | 0 | 0.010 |
+| 6 | 17 | 1 | 1 | 0 | No detection | 1 | 0.554 | 0 | 0.000 |
+| 6 | 17 | 1 | 2 | 0 | No detection | 1 | 0.554 | 0 | 0.000 |
+| 6 | 17 | 1 | 3 | 0 | No detection | 1 | 0.554 | 0 | 0.000 |
+| 6 | 17 | 1 | 4 | 0 | No detection | 1 | 0.554 | 0 | 0.000 |
+| 6 | 17 | 1 | 5 | 0 | No detection | 1 | 0.554 | 0 | 0.000 |
+| 6 | 17 | 1 | 6 | 0 | No detection | 1 | 0.554 | 0 | 0.000 |
+| 6 | 17 | 2 | 1 | 0 | No detection | 1 | 0.554 | 0 | 0.000 |
+| 6 | 17 | 2 | 2 | 0 | No detection | 1 | 0.554 | 0 | 0.000 |
+| 6 | 17 | 2 | 3 | 0 | No detection | 1 | 0.554 | 0 | 0.000 |
+| 6 | 17 | 2 | 4 | 0 | No detection | 1 | 0.554 | 0 | 0.000 |
+| 6 | 17 | 2 | 5 | 0 | No detection | 1 | 0.554 | 0 | 0.000 |
+| 6 | 17 | 2 | 6 | 0 | No detection | 1 | 0.554 | 0 | 0.000 |
+| 6 | 18 | 1 | 1 | 0 | No detection | 1 | 0.554 | 1 | 0.179 |
+| 6 | 18 | 1 | 2 | 0 | No detection | 1 | 0.554 | 1 | 0.179 |
+| 6 | 18 | 1 | 3 | 0 | No detection | 1 | 0.554 | 1 | 0.179 |
+| 6 | 18 | 1 | 4 | 0 | No detection | 1 | 0.554 | 1 | 0.179 |
+| 6 | 18 | 1 | 5 | 0 | No detection | 1 | 0.554 | 1 | 0.179 |
+| 6 | 18 | 1 | 6 | 0 | No detection | 1 | 0.554 | 1 | 0.179 |
+| 6 | 18 | 2 | 1 | 0 | No detection | 1 | 0.554 | 1 | 0.179 |
+| 6 | 18 | 2 | 2 | 105 | True detection | 1 | 0.554 | 1 | 0.179 |
+| 6 | 18 | 2 | 3 | 596 | True detection | 1 | 0.554 | 1 | 0.179 |
+| 6 | 18 | 2 | 4 | 0 | No detection | 1 | 0.554 | 1 | 0.179 |
+| 6 | 18 | 2 | 5 | 0 | No detection | 1 | 0.554 | 1 | 0.179 |
+| 6 | 18 | 2 | 6 | 0 | No detection | 1 | 0.554 | 1 | 0.179 |
 
 `plotLatentPresences()` returns a gt table, which displays in HTML; the Markdown version of this page shows the same records as a plain table with decimals. In HTML, colours group the sites and shades group samples and primers; they do not indicate confidence or whether the model is correct.
 
@@ -1652,18 +1653,18 @@ occJSDM::plotLatentPresences(
 
 | Site | Sample | Primer | TrueOccupancy | PredOccProb | TrueCollection | CollectionProb | TrueDetection | DetectionProb |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 1 | 1 | 0.802 | 0.803 | 0.361 | 0.314 | 0.35 | 0.361 |
-| 1 | 1 | 2 | 0.802 | 0.803 | 0.361 | 0.314 | 0.45 | 0.459 |
-| 1 | 2 | 1 | 0.802 | 0.803 | 0.387 | 0.347 | 0.35 | 0.361 |
-| 1 | 2 | 2 | 0.802 | 0.803 | 0.387 | 0.347 | 0.45 | 0.459 |
-| 1 | 3 | 1 | 0.802 | 0.803 | 0.737 | 0.784 | 0.35 | 0.361 |
-| 1 | 3 | 2 | 0.802 | 0.803 | 0.737 | 0.784 | 0.45 | 0.459 |
-| 6 | 16 | 1 | 0.995 | 0.863 | 0.783 | 0.831 | 0.35 | 0.361 |
-| 6 | 16 | 2 | 0.995 | 0.863 | 0.783 | 0.831 | 0.45 | 0.459 |
+| 1 | 1 | 1 | 0.802 | 0.806 | 0.361 | 0.313 | 0.35 | 0.361 |
+| 1 | 1 | 2 | 0.802 | 0.806 | 0.361 | 0.313 | 0.45 | 0.459 |
+| 1 | 2 | 1 | 0.802 | 0.806 | 0.387 | 0.346 | 0.35 | 0.361 |
+| 1 | 2 | 2 | 0.802 | 0.806 | 0.387 | 0.346 | 0.45 | 0.459 |
+| 1 | 3 | 1 | 0.802 | 0.806 | 0.737 | 0.782 | 0.35 | 0.361 |
+| 1 | 3 | 2 | 0.802 | 0.806 | 0.737 | 0.782 | 0.45 | 0.459 |
+| 6 | 16 | 1 | 0.995 | 0.863 | 0.783 | 0.830 | 0.35 | 0.361 |
+| 6 | 16 | 2 | 0.995 | 0.863 | 0.783 | 0.830 | 0.45 | 0.459 |
 | 6 | 17 | 1 | 0.995 | 0.863 | 0.099 | 0.054 | 0.35 | 0.361 |
 | 6 | 17 | 2 | 0.995 | 0.863 | 0.099 | 0.054 | 0.45 | 0.459 |
-| 6 | 18 | 1 | 0.995 | 0.863 | 0.461 | 0.442 | 0.35 | 0.361 |
-| 6 | 18 | 2 | 0.995 | 0.863 | 0.461 | 0.442 | 0.45 | 0.459 |
+| 6 | 18 | 1 | 0.995 | 0.863 | 0.461 | 0.441 | 0.35 | 0.361 |
+| 6 | 18 | 2 | 0.995 | 0.863 | 0.461 | 0.441 | 0.45 | 0.459 |
 
 There are twelve rows because these probabilities do not vary among repeated PCRs with the same site, sample and primer. Collection can vary between samples because `X_theta` varies. Detection varies by primer in this model. Inspecting the actual states in the first table and the generating probabilities in the second avoids treating a single success or failure as a probability estimate.
 
@@ -1852,16 +1853,16 @@ ordination_examples$score_comparison |>
 
 | site | truth | estimate | lower | upper |
 |:-----|------:|---------:|------:|------:|
-| 1    |  0.12 |     0.02 | -0.66 |  0.71 |
-| 11   |  1.53 |    -0.02 | -0.70 |  0.63 |
-| 21   |  0.99 |    -0.03 | -0.72 |  0.63 |
-| 31   | -0.50 |    -0.03 | -0.73 |  0.65 |
-| 41   | -0.88 |    -0.12 | -0.85 |  0.53 |
-| 51   | -1.69 |    -0.04 | -0.72 |  0.64 |
-| 61   |  0.16 |     0.03 | -0.67 |  0.74 |
-| 71   |  1.47 |    -0.05 | -0.77 |  0.62 |
-| 81   | -1.05 |     0.00 | -0.67 |  0.70 |
-| 91   |  0.66 |     0.05 | -0.58 |  0.75 |
+| 1    |  0.12 |     0.03 | -0.65 |  0.72 |
+| 11   |  1.53 |    -0.02 | -0.68 |  0.66 |
+| 21   |  0.99 |    -0.03 | -0.71 |  0.64 |
+| 31   | -0.50 |    -0.03 | -0.72 |  0.64 |
+| 41   | -0.88 |    -0.12 | -0.87 |  0.53 |
+| 51   | -1.69 |    -0.03 | -0.73 |  0.64 |
+| 61   |  0.16 |     0.03 | -0.67 |  0.77 |
+| 71   |  1.47 |    -0.06 | -0.80 |  0.62 |
+| 81   | -1.05 |     0.01 | -0.68 |  0.70 |
+| 91   |  0.66 |     0.05 | -0.59 |  0.74 |
 
 First aligned site coordinate: truth and posterior quantiles.
 
