@@ -8,11 +8,11 @@ returnEmbeddingBlends(fitModel, n_blends = NULL)
 }
 \arguments{
 \item{fitModel}{Output from the function runOccJSDM, made with
-\code{embeddingVars} and at least one latent trait}
+\code{embeddingVars} and at least one latent trait for the embedding}
 
 \item{n_blends}{Number of blends to keep. Defaults to the smallest of the
-number of latent traits, the number of embedding columns and the number of
-species, which is also the most that can be kept.}
+number of the embedding's latent traits, the number of embedding columns
+and the number of species, which is also the most that can be kept.}
 }
 \value{
 A list with three elements.

@@ -309,15 +309,14 @@ create_waic_quantities <- function(n_obs){
 #'   data.frame of species traits (numeric and/or categorical), matched to
 #'   \code{colnames(data$OTU)} by row name.}
 #' }
-#' @param listParams (Optional) list of model-size hyperparameters:
+#' @param listParams (Optional) list of model-size hyperparameters. The
+#' number of latent traits is set by the package: the whole part of the square
+#' root of the smaller of the number of species and the number of occupancy
+#' design columns. A fit with an embedding sets it for each block, as the
+#' grouped-prior page says.
 #' \describe{
 #'   \item{n_factors}{Number of latent JSDM factors used for the residual
 #'   species covariance. Capped to the number of species if larger.}
-#'   \item{n_lattrait}{Number of latent trait factors (\code{gt}). Default
-#'   \code{floor(sqrt(min(S, ncov_psi)))}, where \code{S} is the number of
-#'   species and \code{ncov_psi} is the number of columns in the processed
-#'   occupancy-covariate design matrix. Set to \code{0} to disable latent
-#'   trait factors.}
 #'   \item{n_supportpoints}{Number of spatial support points used to
 #'   approximate the Gaussian process over site coordinates when
 #'   \code{spatCovariates} is non-empty. Defaults to
@@ -1174,6 +1173,16 @@ runOccJSDM <- function(data,
     # is Tr. The spatial side always uses Tr.
     occ_columns <- occ_design_columns(X_psi, list_Xpsi_mat, X0_psi)
     coef_prior <- read_coef_prior(listPriors, listParams, S, gt, occ_columns)
+    # The number of latent traits. In a fit with embedding columns the
+    # measured covariates and the embedding have latent traits of their own,
+    # q_meas and q_emb (read_coef_prior()), held in one matrix A of
+    # q_meas + q_emb columns: from here gt is that total. The spatial
+    # coefficients have latent traits of their own, gt_s, which take the
+    # measured number. In every other fit gt and gt_s are the single number
+    # read above, as before.
+    lt <- coef_lattrait_counts(coef_prior, gt)
+    gt_s <- lt$meas
+    gt <- lt$meas + lt$emb
     Tr_b <- if (coef_prior$type == "grouped") cbind(1, Tr) else Tr
     g_b <- ncol(Tr_b)
 
@@ -1275,8 +1284,8 @@ runOccJSDM <- function(data,
       C_output <- array(NA, dim = c(gt, ncov_psi, niter, nchain))
       Bs_output <- array(NA, dim = c(ps, S, niter, nchain))
       Gs_output <- array(NA, dim = c(g, ps, niter, nchain))
-      As_output <- array(NA, dim = c(S, gt, niter, nchain))
-      Cs_output <- array(NA, dim = c(gt, ps, niter, nchain))
+      As_output <- array(NA, dim = c(S, gt_s, niter, nchain))
+      Cs_output <- array(NA, dim = c(gt_s, ps, niter, nchain))
       U_output  <- array(NA, dim = c(n, d, niter, nchain))
       L_output  <- array(NA, dim = c(d, S, niter, nchain))
       tau_output <- array(NA, dim = c(S, niter, nchain))
@@ -1483,9 +1492,19 @@ runOccJSDM <- function(data,
 
     if(ncov_psi > 0 & gt > 0){
 
-      list_AC_output_reparm <- reparamFactorModel(A_output, C_output)
-      A_output <- list_AC_output_reparm$U_output
-      C_output <- list_AC_output_reparm$L_output
+      # With separate latent traits a rotation over all of them would mix the
+      # two blocks and fill in the zeros of C, so each block is rotated on
+      # its own.
+      if (is.null(coef_prior$lattrait_free)) {
+        list_AC_output_reparm <- reparamFactorModel(A_output, C_output)
+        A_output <- list_AC_output_reparm$U_output
+        C_output <- list_AC_output_reparm$L_output
+      } else {
+        list_AC_output_reparm <- reparam_lattrait_blocks(A_output, C_output,
+                                                         coef_prior$lattrait_free)
+        A_output <- list_AC_output_reparm$A_output
+        C_output <- list_AC_output_reparm$C_output
+      }
 
     }
 
@@ -1600,6 +1619,9 @@ runOccJSDM <- function(data,
   }
   infos$coef_prior <- coef_prior
   infos$covariate_group <- coef_prior_groups(coef_prior, occ_columns)
+  # Present only in a fit with embedding columns: "measured" or "embedding"
+  # for each latent trait, in the order of the columns of A_output.
+  infos$lattrait_group <- coef_prior_lattrait_groups(coef_prior)
   # Present only when the community prior is on in an occupancy or two-stage
   # fit, so default fits keep their shape.
   infos$b0_shift <- b0_shift_record(b0_shift, shift_parts)
