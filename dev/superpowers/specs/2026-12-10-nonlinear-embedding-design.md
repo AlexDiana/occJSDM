@@ -1,6 +1,6 @@
 # Nonlinear species responses in embedding space
 
-Date: 10 December 2026. Status: a design written by Claude at Doug's request ("make a plan to give species nonlinear responses within embedding space itself"), not yet approved. Nothing has been implemented or run beyond the empirical check under *Evidence*. The recommendations are Claude's, made from reading the code on `main` at `4e00672` (PR 56 merged). The choices under *Decisions that are Doug's* have to be made before a task-by-task implementation plan is written.
+Date: 10 December 2026. Status: a design written by Claude at Doug's request ("make a plan to give species nonlinear responses within embedding space itself"), not yet approved. Nothing has been implemented or run beyond the empirical checks on A3 and A4 under *Evidence*. The recommendations are Claude's, made from reading the code on `main` at `4e00672` (PR 56 merged). The choices under *Decisions that are Doug's* have to be made before a task-by-task implementation plan is written.
 
 ## Summary
 
@@ -22,7 +22,15 @@ From A3 (323 OTUs, 1 latent factor, 64 OlmoEarth bands), checked on 10 December 
 - Gradients 2 and 3, the top 5 principal components of the embedding, and the 5 bands with the largest axis scales show nothing. Gradient interactions are weak at most (g1 x g3, p about 0.07).
 - The latent factor carries almost no nonlinear embedding signal (spline R2 0.02), so A3's factor is not already standing in for the curvature.
 
-Two consequences shape the design. The curvature lives along one low-dimensional direction defined by the species' responses, not along any single band or along the directions in which the embedding itself varies most. And the per-species effects are small, so whatever is added must be shrunk hard by default and must show its value at the community level (shared curve shapes, WAIC), not as many confident per-species calls.
+The same check on model A4 (829 OTUs, A3's model on the OTUs in 41 to 160 plots, 268 plots, 1,000 of the fit's 4,000 draws), run on 10 December 2026, replicates this. Scripts, tables and plots are in `nonlinear-embedding-check/A4/`.
+
+- Gradient 1 (77 percent of A4's embedding effect, the same direction as A3's gradient 1) again has curvature beyond every simulated dataset: summed LRT 2143 against a null mean of 1707 and a null maximum of 1852. 10.7 percent of OTUs are nominally significant against 5.7 percent under the null; 51 of the 89 nominal OTUs are humped. Again no OTU survives a false-discovery-rate cut.
+- The signal is not confined to A3's OTUs: 10.1 percent of the 506 OTUs that are new in A4 are nominally significant on gradient 1, against 11.8 percent of A3's 323.
+- Gradients 2 and 3, the top 5 principal components and the 5 top-scale bands again show nothing.
+- Unlike A3, the interactions of gradient 1 with gradients 2 and 3 are both beyond every simulated dataset (summed LRT 982 and 967 against null means of 840 and 844; 8.3 and 6.2 percent nominal against 5.2). The excess is about a third of that of gradient 1's curvature. Gradients 2 by 3 show nothing.
+- The latent factor again carries little nonlinear embedding signal (spline R2 0.07 against linear 0.04).
+
+Three consequences shape the design. The curvature lives mainly along one low-dimensional direction defined by the species' responses, not along any single band or along the directions in which the embedding itself varies most. And the per-species effects are small, so whatever is added must be shrunk hard by default and must show its value at the community level (shared curve shapes, WAIC), not as many confident per-species calls. And with more OTUs, gradient 1's response may also change along gradients 2 and 3, so the design must leave room for a departure on two axes jointly.
 
 ## What the code does today
 
@@ -42,7 +50,7 @@ Two consequences shape the design. The curvature lives along one low-dimensional
 ## Non-goals
 
 - Curvature along every direction of the embedding, or along single bands.
-- Interactions between axes, beyond allowing a second or third axis with its own additive curve.
+- Interactions between axes in the first build, beyond allowing a second or third axis with its own additive curve. A4's interactions of gradient 1 with gradients 2 and 3 make a joint departure on two axes (a tensor-product basis, projected in the same way) the first extension to consider; see *Staged plan*.
 - Curves for the detection or collection stages; occupancy only, as for splines.
 - Learning the curved direction inside the sampler in the first build (see *Staged plan*, stage 3).
 - Per-species tests or p-values.
@@ -174,12 +182,13 @@ In `dev/simstudy/`, with an extension of `simulateOccJSDMData()` that generates 
 3. Curved truth with a shared shape, and 1 or 2 latent factors: whether the factor absorbs the curvature, and whether the U correlation diagnostic flags it.
 4. The truth curves along a direction at 30 and 60 degrees from the plug-in axis: how much curvature is lost.
 5. Few sites relative to the 64 embedding columns: the builder's report and refusal.
+6. Curvature along gradient 1 that changes along gradient 2, at the size A4 shows: how much an additive curve misses, and whether a joint departure on the two axes recovers it.
 
 ## Staged plan
 
-1. **Stage 0, a pilot with no package code (about half a day, plus fit time on Doug's Mac).** Refit A3 with the departure basis of gradient 1, built from A3's own gradient weights and projected orthogonal to A3's design, added as precomputed numeric occupancy covariates. They sit in the measured group under `sigma_b`, which is cruder than the planned prior but enough to ask whether the curved fit beats A3 on site WAIC, how many OTUs show clear curves, and whether the latent factor changes. If it shows nothing, stop.
+1. **Stage 0, a pilot with no package code (about half a day, plus fit time on Doug's Mac).** Refit A3 with the departure basis of gradient 1, built from A3's own gradient weights and projected orthogonal to A3's design, added as precomputed numeric occupancy covariates. They sit in the measured group under `sigma_b`, which is cruder than the planned prior but enough to ask whether the curved fit beats A3 on site WAIC, how many OTUs show clear curves, and whether the latent factor changes. If it shows nothing, stop. A4 is the stronger test bed (more OTUs, and the signal replicates in its 506 new OTUs); run the pilot on whichever of A3 and A4 is taken forward.
 2. **Stage 1, the feature behind a flag (about 5 to 7 days).** The basis builder, the multi-group coefficient prior, the scale draw and move, outputs and convergence additions, unit tests. One branch and draft PR, marked experimental in NEWS and the help.
-3. **Stage 2, simulation study and calibration (about a week of compute and reading).** Tests 1 to 5, recorded in a RECORD.md on the dev/simstudy pattern; defaults calibrated. The PR leaves draft only when test 1 passes.
+3. **Stage 2, simulation study and calibration (about a week of compute and reading).** Tests 1 to 6, recorded in a RECORD.md on the dev/simstudy pattern; defaults calibrated. The PR leaves draft only when test 1 passes.
 4. **Stage 3, optional: a learned projection.** Only if stage 2 shows the plug-in axis loses or invents curvature in realistic settings. A design of its own.
 
 ## Decisions that are Doug's
