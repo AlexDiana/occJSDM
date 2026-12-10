@@ -61,6 +61,33 @@ test_that("bad embedding inputs stop before sampling", {
                "embeddingVars must be numeric covariates without splines: X_emb.1")
 })
 
+# Splines and an embedding combine when splineVars names only measured
+# covariates: the basis columns are measured columns, sharing sigma_b with
+# the linear ones, and the embedding columns stay linear with their own scales.
+test_that("a grouped fit takes splines on its measured covariates", {
+  sim <- simulate_grouped_fixture(p_meas = 2L, p_emb = 8L, S = 12L)
+  occ <- grouped_occ_covariates(sim$data_list)
+  splined <- occ[1]
+  set.seed(45)
+  fit <- fit_grouped(sim, params = list(splineVars = splined))
+  jo <- fit$results_output$jsdm_output; mc <- fit$infos$MCMCparams
+  group <- fit$infos$covariate_group
+  basis <- paste0(splined, "_s", 1:5)
+  expect_identical(names(group), c(basis, occ[2], sim$data_list$embeddingVars))
+  expect_identical(unname(group), rep(c("measured", "embedding"), c(6L, 8L)))
+  expect_identical(dim(jo$B_output)[1], 14L)
+  expect_identical(dim(jo$lambda_output), c(8L, as.integer(mc$niter), as.integer(mc$nchain)))
+  expect_identical(dimnames(jo$lambda_output)[[1]], sim$data_list$embeddingVars)
+  for (nm in c("lambda_output", "sigmaemb_output", "sigmab_output", "B_output"))
+    expect_true(all(is.finite(jo[[nm]])), info = nm)
+  # The response curve of the splined covariate is built from its basis.
+  curve <- returnCovariateEffect(fit, splined, idx_species = 1)
+  expect_identical(nrow(curve), 200L)
+  expect_true(all(is.finite(as.matrix(curve[, c("median", "lower", "upper")]))))
+  expect_identical(returnCovariateScales(fit)$scale[1], "measured group")
+  expect_true(returnGroupedConvergence(fit)$verdict %in% c("ok", "review"))
+})
+
 test_that("a grouped fit runs on parallel chains", {
   # The chain workers read the prior, the trait matrix of the covariate side
   # and the starting scales from the setup list, and return the new draws for
