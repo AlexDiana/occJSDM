@@ -564,6 +564,12 @@ axis_move_record <- function(parts, columns) {
 #' not be in `splineVars` (so `splineVars = TRUE` rejects any
 #' `embeddingVars`). The fit needs more than one species.
 #'
+#' Measured covariates can be splines beside an embedding: name them in
+#' `splineVars`, for example `splineVars = c("temperature", "depth")`, and
+#' leave the embedding columns out. Their basis columns are measured columns,
+#' sharing the measured-group scale with the straight-line covariates, and the
+#' embedding columns stay straight lines with their own scales.
+#'
 #' @section What else changes:
 #' The prior on the measured covariates becomes a learned measured-group
 #' scale, with a half-Cauchy prior. Every covariate also gets a

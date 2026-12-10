@@ -1,3 +1,10 @@
+# occJSDM (development version)
+
+## Documentation
+
+-   `?runOccJSDM` now documents `listParams$splineVars`, which fits chosen occupancy covariates as smooth curves (a cubic B-spline basis of 5 columns, with no smoothing penalty). It was supported before but not documented. The entry says which covariates can be splines, when one falls back to a straight line, and which functions read the fitted curve.
+-   `?"grouped-prior"` now says that measured covariates can be splines beside an embedding: name them in `splineVars` and leave the embedding columns out. A new test fits that combination.
+
 # occJSDM 0.4.0
 
 Seventh beta, released on GitHub as `v0.4.0-beta`. It corrects the Polya-Gamma draw in cells where a species is almost certainly absent or almost certainly present, and it adds two experimental features: the first stage of a model for counts of individuals, and a prior for satellite embeddings used as occupancy covariates. Because of that correction a binary, occupancy or two-stage fit can give different numbers from the same seed. The shipped example fits (`quickstartresults` and `sampleresults`) were made before the correction and have not been refitted, so the Quickstart's seed no longer reproduces `quickstartresults` exactly; in that example no estimate moves by more than two seeds differ.
