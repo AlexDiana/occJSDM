@@ -1,6 +1,6 @@
 # Nonlinear species responses in embedding space
 
-Date: 10 December 2026. Status: a design written by Claude at Doug's request ("make a plan to give species nonlinear responses within embedding space itself"), not yet approved. Nothing has been implemented or run beyond the empirical checks on A3 and A4 under *Evidence*. The recommendations are Claude's, made from reading the code on `main` at `4e00672` (PR 56 merged). The choices under *Decisions that are Doug's* have to be made before a task-by-task implementation plan is written.
+Date: 10 December 2026. Status: a design written by Claude at Doug's request ("make a plan to give species nonlinear responses within embedding space itself"), not yet approved. Nothing has been implemented or run beyond the empirical checks on A3 and A4 under *Evidence*. The recommendations are Claude's, made from reading the code on `main` at `4e00672` (PR 56 merged). On 11 December 2026 Doug chose to run the stage 0 pilot on A4 and then, after it, to build stage 1 and validate that at held-out sites (*Pilot result*, below). Stage 1 was built on 11 December 2026 with the plug-in axis as the default use; the departures from this design are listed under *As built*.
 
 ## Summary
 
@@ -190,6 +190,20 @@ In `dev/simstudy/`, with an extension of `simulateOccJSDMData()` that generates 
 2. **Stage 1, the feature behind a flag (about 5 to 7 days).** The basis builder, the multi-group coefficient prior, the scale draw and move, outputs and convergence additions, unit tests. One branch and draft PR, marked experimental in NEWS and the help.
 3. **Stage 2, simulation study and calibration (about a week of compute and reading).** Tests 1 to 6, recorded in a RECORD.md on the dev/simstudy pattern; defaults calibrated. The PR leaves draft only when test 1 passes.
 4. **Stage 3, optional: a learned projection.** Only if stage 2 shows the plug-in axis loses or invents curvature in realistic settings. A design of its own.
+
+## Pilot result
+
+Stage 0 was run on A4 on 10 and 11 December 2026 (project files `nonlinear-embedding-check/A4/`): A4's design plus 4 columns of a natural spline (df 5) of A4's gradient 1, projected orthogonal to A4's design, as measured covariates, with A4's settings (5.6 hours on the laptop, verdict "review" on the same checks as A4). The median OTU's departure had a standard deviation of 0.16 on the logit scale and 3 of 829 OTUs were clearly above 0.2; the community curve was nearly flat (0.075); the latent factor was unchanged (correlation 0.994) and the measured coefficients close to A4's (0.95 to 0.96). `sigma_b`, shared with the curve columns in the pilot, fell from 0.03 to 0.008, which is why the design gives curves a scale of their own. `computeSiteWAIC()` could not score either fit (its fixed quadrature grid fails with 829 OTUs at a site), so site WAIC was computed with adaptive Gauss-Hermite quadrature (agreeing with the package to 6e-8 where the package converges): the curved fit was lower by 2163 (paired SE 751, better at 155 of 268 plots), but `p_waic` was over 0.4 at every plot in both fits and about half the gain came from a lower `p_waic`, so the comparison was read as a lean, not a verdict.
+
+## As built
+
+Stage 1, 11 December 2026.
+
+- Interface: `listParams$embeddingCurves = list(axes = , df = 4)`, with `axes` a numeric matrix with site row names or a data frame with a `Site` column, matched by name. There is no `from` argument: pass `returnEmbeddingGradients(fit_linear, n_gradients = 1)$site_scores`. Prior entry `curve_scale`, default `0.4 / sqrt(3 * k)`.
+- Basis: a natural spline (`splines::ns`) of the axis, projected orthogonal to `[1, X]`, with the directions whose singular value is at least 5 percent of the basis's size kept and scaled to unit standard deviation. Independent Normal coefficients on these columns are a ridge penalty on the spline, not the second-difference P-spline penalty of *The model*; a smoothness penalty is left for later.
+- Prior: the curve columns are a third group. A curve column's leftover, G and C prior standard deviations are its axis scale (no group scale), with `c_base` as for embedding columns. The embedding scales, `sigma_b` and their moves treat curve columns as neither measured nor embedding.
+- Sampler: one half-Cauchy draw per axis after the embedding scales, and in `binary` fits one scale-expansion proposal per axis after the axis scale move, with its step adapted during burn-in. A fit without curves draws exactly the random numbers it drew before.
+- Outputs: `returnEmbeddingCurves()`, `plotEmbeddingCurves()`, `curvescale_output`, `infos$embedding_curves`, curve acceptance in `infos$axis_move`, and a `rhat_curve` row (flagged) in `returnGroupedConvergence()`. Not built: the correlation between the factor scores and the departures, and prediction at new sites (`predictNewSites()` refuses curve fits).
 
 ## Decisions that are Doug's
 

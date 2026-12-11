@@ -70,6 +70,11 @@ positive number.
 \item \code{sigma_emb_scale}: scale of the embedding leftover scale. Default 1.
 \item \code{axis_scale}: scale of each embedding column's axis scale. Default
 \code{0.7 / K}, where K is the number of embedding columns.
+\item \code{curve_scale}: scale of each curve axis's scale, in a fit with
+\code{listParams$embeddingCurves} (see \code{\link[=returnEmbeddingCurves]{returnEmbeddingCurves()}}). Default
+\code{0.4 / sqrt(3 * k)}, where k is the largest number of curve columns of an
+axis, which puts the prior median of a species' curve, as a standard
+deviation across sites on the logit scale, near 0.4.
 }
 
 The number of blends is \code{listParams$n_lattrait}, the number of latent

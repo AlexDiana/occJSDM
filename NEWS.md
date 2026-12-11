@@ -1,5 +1,10 @@
 # occJSDM (development version)
 
+## New features
+
+-   Experimental, off by default and not yet validated: under the grouped prior, species can have curved responses along a few axes in embedding space. Give the axes in `listParams$embeddingCurves = list(axes = , df = 4)`, a numeric matrix or data frame with one column per axis and one row per site, matched by site name; the usual axis is a gradient of a previous linear fit, `returnEmbeddingGradients(fit, n_gradients = 1)$site_scores`. For each axis a natural spline is made orthogonal to the intercept and to every occupancy covariate column, so the curve holds only what the straight-line terms cannot express, and its columns get one scale per axis with a half-Cauchy prior (`listPriors$curve_scale`). In `binary` fits the scale also gets a scale-expansion step like the axis scales'. The new `returnEmbeddingCurves()` and `plotEmbeddingCurves()` read the curves, `returnGroupedConvergence()` gains a `rhat_curve` row, and `results_output$jsdm_output$curvescale_output` holds the scales. `predictNewSites()` refuses such fits for now. Fits that do not set `embeddingCurves` draw the same random numbers as before. Design: `dev/superpowers/specs/2026-12-10-nonlinear-embedding-design.md`.
+-   `splines` is now listed in `Imports`; the spline covariates already used it.
+
 ## Documentation
 
 -   `?runOccJSDM` now documents `listParams$splineVars`, which fits chosen occupancy covariates as smooth curves (a cubic B-spline basis of 5 columns, with no smoothing penalty). It was supported before but not documented. The entry says which covariates can be splines, when one falls back to a straight line, and which functions read the fitted curve.

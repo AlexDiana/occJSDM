@@ -1944,6 +1944,10 @@ predictNewSites <- function(fitModel,
                             verbose = T
 ){
 
+  if (is_curve_fit(fitModel))
+    stop("predictNewSites() does not yet support fits made with embeddingCurves: ",
+         "the curve columns depend on the axis and the covariates at the new sites ",
+         "(see returnEmbeddingCurves()).", call. = FALSE)
   S <- fitModel$infos$S
   speciesNames <- fitModel$infos$speciesNames
 
