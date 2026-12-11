@@ -118,6 +118,47 @@ is_curve_fit <- function(fitModel) {
   isTRUE(any(fitModel$infos$coef_prior$is_curve))
 }
 
+# The curve columns at new sites, for predictNewSites(). `X_new` is the
+# standardised occupancy design matrix of the new sites without the curve
+# columns (as transform_new_covariates() returns it) and `axes` the axis
+# values there: a numeric matrix or data frame with one row per new site, in
+# the order of `X_new`, and a column named for each axis of the fit (other
+# columns, such as Site, are ignored). Rebuilds D = (ns(z) - [1, X] gamma) W
+# with the knots, gamma and W of the fit, so a fitted site gets back exactly
+# its fitted curve columns. An axis value outside the fitted range is
+# extrapolated linearly, as a natural spline does.
+curve_columns_new <- function(fitModel, X_new, axes) {
+  info <- fitModel$infos$embedding_curves
+  if (is.null(axes))
+    stop("this fit was made with embeddingCurves: give curveAxes, the value of each axis (",
+         paste(names(info$axes), collapse = ", "), ") at the new sites", call. = FALSE)
+  if (!is.data.frame(axes) && !is.matrix(axes))
+    stop("curveAxes must be a matrix or data frame", call. = FALSE)
+  axes <- as.data.frame(axes)
+  miss <- setdiff(names(info$axes), names(axes))
+  if (length(miss))
+    stop("curveAxes has no column for axis ", paste(miss, collapse = ", "), call. = FALSE)
+  if (nrow(axes) != nrow(X_new))
+    stop("curveAxes has ", nrow(axes), " rows but there are ", nrow(X_new),
+         " new sites: give one row per new site, in the order of X_psi", call. = FALSE)
+  X1 <- cbind(1, as.matrix(X_new))
+  parts <- lapply(names(info$axes), function(a) {
+    ax <- info$axes[[a]]
+    z <- axes[[a]]
+    if (!is.numeric(z) || any(!is.finite(z)))
+      stop("curveAxes$", a, " must be numeric and finite", call. = FALSE)
+    if (ncol(X1) != nrow(ax$gamma))
+      stop("the new sites' covariates have ", ncol(X1) - 1L, " columns but the fit's curve ",
+           "basis was built on ", nrow(ax$gamma) - 1L, call. = FALSE)
+    Bz <- unclass(splines::ns(z, knots = ax$knots, Boundary.knots = ax$boundary))
+    Bz <- Bz[, seq_len(ax$df), drop = FALSE]
+    D <- (Bz - X1 %*% ax$gamma) %*% ax$W
+    colnames(D) <- paste0("curve.", a, ".", seq_len(ncol(D)))
+    D
+  })
+  do.call(cbind, parts)
+}
+
 #' returnEmbeddingCurves
 #'
 #' Curved responses along axes in embedding space, from a fit made with

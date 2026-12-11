@@ -1923,6 +1923,13 @@ createSpatialPredMatrix <- function(Xs, l_s_grid, X_tilde, list_Xs_mat){
 #' Resolved the same way as \code{useEnvCov}.
 #' @param summarised Should the output be return in the form of quantiles? Set to TRUE if the number of sites is very large
 #' @param confidence If quantiles are returned, the confidence level of the quantiles.
+#' @param verbose Print progress.
+#' @param curveAxes Only for a fit made with \code{embeddingCurves}
+#' (experimental; see \code{\link{returnEmbeddingCurves}}): a numeric matrix
+#' or data frame with one row per new site, in the order of \code{X_psi}, and
+#' a column named for each axis of the fit, giving the axis value at the new
+#' sites. Required when \code{useEnvCov} is in effect. An axis value outside
+#' the fitted range is extrapolated linearly.
 #'
 #' @return An array of size (,sites,species) with either the quantiles or the
 #' iterations in the first dimension
@@ -1941,13 +1948,10 @@ predictNewSites <- function(fitModel,
                             useBiotic = NULL,
                             summarised = T,
                             confidence = .95,
-                            verbose = T
+                            verbose = T,
+                            curveAxes = NULL
 ){
 
-  if (is_curve_fit(fitModel))
-    stop("predictNewSites() does not yet support fits made with embeddingCurves: ",
-         "the curve columns depend on the axis and the covariates at the new sites ",
-         "(see returnEmbeddingCurves()).", call. = FALSE)
   S <- fitModel$infos$S
   speciesNames <- fitModel$infos$speciesNames
 
@@ -1999,6 +2003,10 @@ predictNewSites <- function(fitModel,
       fitModel$infos$list_X_psi_mat,
       remove_intercept = TRUE
     )
+    # A fit with embeddingCurves: its curve columns at the new sites, built
+    # from the axis values there (R/embedding-curves.R).
+    if (is_curve_fit(fitModel))
+      X_psi <- cbind(X_psi, curve_columns_new(fitModel, X_psi, curveAxes))
 
   } else {
 

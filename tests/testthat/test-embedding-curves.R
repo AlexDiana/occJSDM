@@ -199,7 +199,20 @@ test_that("a grouped binary fit with embeddingCurves runs and returns its curves
   conv <- returnGroupedConvergence(fit)
   expect_true("rhat_curve" %in% conv$checks$check)
   expect_s3_class(plotEmbeddingCurves(fit, curves = cu), "ggplot")
-  expect_error(predictNewSites(fit, X_psi = dat$info), "embeddingCurves")
+  # prediction at new sites: the curve columns are rebuilt from the axis, and
+  # at the fitted sites they are exactly the fitted ones
+  expect_error(predictNewSites(fit, X_psi = dat$info, verbose = FALSE), "curveAxes")
+  X_lin <- occJSDM:::transform_new_covariates(dat$info, fit$infos$list_X_psi_mat, TRUE)
+  D_new <- occJSDM:::curve_columns_new(fit, X_lin, ax)
+  expect_equal(unname(D_new), unname(fit$X_psi[, grp == "curve", drop = FALSE]), tolerance = 1e-10)
+  expect_identical(colnames(D_new), names(grp)[grp == "curve"])
+  pr <- predictNewSites(fit, X_psi = dat$info[1:5, ], curveAxes = ax[1:5, , drop = FALSE],
+                        useBiotic = FALSE, verbose = FALSE)
+  expect_true(all(is.finite(pr)))
+  expect_error(predictNewSites(fit, X_psi = dat$info[1:5, ], curveAxes = ax, verbose = FALSE),
+               "one row per new site")
+  expect_error(predictNewSites(fit, X_psi = dat$info[1:5, ], curveAxes = cbind(g2 = 1:5),
+                               verbose = FALSE), "no column for axis g1")
 })
 
 test_that("embeddingCurves needs embeddingVars and well-formed settings", {
