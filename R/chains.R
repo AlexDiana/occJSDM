@@ -508,6 +508,10 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         sigmaemb_output_chain <- if (embedding_b) rep(NA, niter) else NULL
         lambda_output_chain <- if (embedding_b)
           array(NA, dim = c(sum(coef_prior$is_emb), niter)) else NULL
+        # Only a fit with embeddingCurves: one scale per curve axis.
+        curve_blocks <- coef_curve_blocks(coef_prior)
+        curvescale_output_chain <- if (length(curve_blocks))
+          array(NA, dim = c(length(curve_blocks), niter)) else NULL
       }
 
     }
@@ -648,6 +652,8 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
                                 kept = integer(sum(coef_prior$is_emb)))
           sigma_accepted <- list(burnin = 0L, kept = 0L)
           sigma_b_accepted <- list(burnin = integer(2), kept = integer(2))
+          curve_accepted <- list(burnin = integer(length(curve_blocks)),
+                                 kept = integer(length(curve_blocks)))
           # The staged burn-in: sigma_emb starts at, and is held at, a small
           # value for the first half of burn-in (axis_hold_sweeps()).
           axis_hold <- axis_hold_sweeps(nburn)
@@ -760,6 +766,8 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
             list_jSDMparams$axis_move$sigma_accepted
           sigma_b_accepted[[axis_phase]] <- sigma_b_accepted[[axis_phase]] +
             list_jSDMparams$axis_move$sigma_b_accepted
+          curve_accepted[[axis_phase]] <- curve_accepted[[axis_phase]] +
+            list_jSDMparams$axis_move$curve_accepted
         }
       }
 
@@ -876,6 +884,9 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
               sigmaemb_output_chain[currentIter] <- list_jSDMparams$sigma_emb
               lambda_output_chain[,currentIter] <- list_jSDMparams$lambda[coef_prior$is_emb]
             }
+            if (!is.null(curvescale_output_chain))
+              curvescale_output_chain[, currentIter] <-
+                list_jSDMparams$lambda[vapply(curve_blocks, `[`, integer(1), 1L)]
 
             varPart_output_chain[,,currentIter] <-
               as.matrix(list_jSDMparams$variancePartitioning)
@@ -944,6 +955,9 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       sigma_b_step = list_jSDMparams$axis_move$sigma_b_step,
       sigma_b_accepted_burnin = sigma_b_accepted$burnin,
       sigma_b_accepted_kept = sigma_b_accepted$kept,
+      curve_step = list_jSDMparams$axis_move$curve_step,
+      curve_accepted_burnin = curve_accepted$burnin,
+      curve_accepted_kept = curve_accepted$kept,
       accepted_burnin = axis_accepted$burnin, sweeps_burnin = nburn,
       accepted_kept = axis_accepted$kept, sweeps_kept = niter * nthin) else NULL,
     draws = list(
@@ -956,7 +970,8 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       sigmab = sigmab_output_chain, sigmabs = sigmabs_output_chain, sigmah = sigmah_output_chain,
       idx_ls = idx_ls_output_chain, varPart = varPart_output_chain, tau = tau_output_chain,
       mu_b0 = mu_b0_output_chain,
-      sigmaemb = sigmaemb_output_chain, lambda = lambda_output_chain),
+      sigmaemb = sigmaemb_output_chain, lambda = lambda_output_chain,
+      curvescale = curvescale_output_chain),
     latent_sums = list(z = z_sum, psi = psi_sum, theta = theta_sum, w = w_sum),
     waic = list(jsdm = c(list_waic_jsdm, list(n = n_waic)),
                 w = if (is.null(list_waic_w)) NULL else c(list_waic_w, list(n = n_waic)),

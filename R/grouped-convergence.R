@@ -160,9 +160,16 @@ embedding_effect <- function(chain_mean, X, is_emb, S) {
 # measured and embedding rows are told apart afterwards. Draws that are
 # missing or not finite flag the check they belong to; they are never an
 # error, because this runs at the end of a fit that must still be returned.
+#
+# A fit with embeddingCurves also passes `is_curve`, marking its curve
+# columns, and `curvescale_output` (axes by iterations by chains). Curve
+# columns are then not measured columns, and one more row, rhat_curve, gives
+# the largest R-hat among the logs of the curve scales, flagged like the other
+# shared scales. Without them the checks are exactly as before.
 grouped_convergence <- function(B_output, sigmab_output, sigmaemb_output,
                                 lambda_output, X, is_emb,
-                                limits = GROUPED_LIMITS) {
+                                limits = GROUPED_LIMITS, is_curve = NULL,
+                                curvescale_output = NULL) {
   d <- dim(B_output)
   p <- d[1]; S <- d[2]; niter <- d[3]; nchain <- d[4]
   is_emb <- as.logical(is_emb)
@@ -170,7 +177,10 @@ grouped_convergence <- function(B_output, sigmab_output, sigmaemb_output,
     stop("is_emb must have one entry per row of B_output (", p, "), not ",
          length(is_emb))
   }
-  n_meas <- sum(!is_emb); n_emb <- sum(is_emb)
+  has_curve <- !is.null(is_curve) && any(is_curve)
+  is_curve <- if (has_curve) as.logical(is_curve) else rep(FALSE, p)
+  is_meas <- !is_emb & !is_curve
+  n_meas <- sum(is_meas); n_emb <- sum(is_emb)
   sigmaemb <- matrix(sigmaemb_output, niter, nchain)
 
   # 1. state
@@ -204,6 +214,7 @@ grouped_convergence <- function(B_output, sigmab_output, sigmaemb_output,
   # Coefficient i of species j is entry i + (j - 1) * p.
   block <- blockRhatESS(B_output, p * S, niter, nchain)
   emb_coef <- rep(is_emb, times = S)
+  meas_coef <- rep(is_meas, times = S)
 
   # 2. R-hat on the measured coefficients and on the logs of the scales
   max_rhat <- function(block, keep = TRUE) {
@@ -214,7 +225,7 @@ grouped_convergence <- function(B_output, sigmab_output, sigmaemb_output,
   rhat_scales <- NA_real_
   rhat_axis <- NA_real_
   axis_over <- NA_integer_
-  missing_measured <- n_meas > 0L && anyNA(block$var[!emb_coef])
+  missing_measured <- n_meas > 0L && anyNA(block$var[meas_coef])
   # sigma_emb and, with measured columns, sigma_b: one row each, on the log scale
   shared <- array(c(log(sigmaemb), if (n_meas > 0L) log(matrix(sigmab_output, niter, nchain))),
                   c(niter, nchain, 1L + (n_meas > 0L)))
@@ -223,7 +234,7 @@ grouped_convergence <- function(B_output, sigmab_output, sigmaemb_output,
   missing_scales <- !all(is.finite(shared))
   missing_axis <- !all(is.finite(axis))
   if (nchain > 1L) {
-    if (n_meas > 0L && !missing_measured) rhat_measured <- max_rhat(block, !emb_coef)
+    if (n_meas > 0L && !missing_measured) rhat_measured <- max_rhat(block, meas_coef)
     if (!missing_scales)
       rhat_scales <- max_rhat(blockRhatESS(shared, dim(shared)[1], niter, nchain))
     if (!missing_axis) {
@@ -304,6 +315,19 @@ grouped_convergence <- function(B_output, sigmab_output, sigmaemb_output,
                "part of the verdict")),
     stringsAsFactors = FALSE)
 
+  if (has_curve) {
+    n_ax <- dim(curvescale_output)[1]
+    curve <- array(log(curvescale_output), c(n_ax, niter, nchain))
+    missing_curve <- !all(is.finite(curve))
+    rhat_curve <- if (nchain > 1L && !missing_curve)
+      max_rhat(blockRhatESS(curve, n_ax, niter, nchain)) else NA_real_
+    checks <- rbind(checks, data.frame(
+      check = "rhat_curve", value = rhat_curve, limit = limits$rhat,
+      flagged = missing_curve || flag(rhat_curve > limits$rhat),
+      meaning = rhat_meaning(rhat_curve, "the curve scales", "not assessed", missing_curve),
+      stringsAsFactors = FALSE))
+  }
+
   # With one chain only the state can be checked, so a fit with nothing
   # flagged is "not assessed" rather than "ok" (review of 1 December 2026).
   list(verdict = if (any(checks$flagged)) "review" else if (nchain < 2L) "not assessed" else "ok",
@@ -316,11 +340,12 @@ grouped_convergence <- function(B_output, sigmab_output, sigmaemb_output,
 # sampler has finished and the fit must be returned whatever happens here, so
 # an error in the checks or in printing them becomes a warning. Returns the
 # checks, or NULL when they could not be computed, invisibly.
-report_grouped_convergence <- function(jsdm_output, X, is_emb) {
+report_grouped_convergence <- function(jsdm_output, X, is_emb, is_curve = NULL) {
   check <- tryCatch({
     x <- grouped_convergence(jsdm_output$B_output, jsdm_output$sigmab_output,
                              jsdm_output$sigmaemb_output, jsdm_output$lambda_output,
-                             X, is_emb)
+                             X, is_emb, is_curve = is_curve,
+                             curvescale_output = jsdm_output$curvescale_output)
     print_grouped_convergence(x)
     x
   }, error = function(e) {
@@ -356,6 +381,8 @@ print_grouped_convergence <- function(x) {
                   if (is.na(v("rhat_axis"))) axis_said else
                     sprintf("%s over %.2f, max: %.2f, not part of the verdict",
                             sub(" axis scales.*$", "", axis_said), GROUPED_LIMITS$rhat, v("rhat_axis"))))
+  if ("rhat_curve" %in% x$checks$check)
+    message(sprintf("               | curve scales (log), max: %s", num(v("rhat_curve"))))
   if (x$effect$assessed) {
     message(sprintf("  Gradients    | %d found | agreement between chains at the fitted sites: %.2f (limit %.2f)",
                     x$effect$n_gradients, v("gradients"), GROUPED_LIMITS$gradients))
@@ -500,5 +527,7 @@ returnGroupedConvergence <- function(fitModel) {
   }
   grouped_convergence(jo$B_output, jo$sigmab_output, jo$sigmaemb_output,
                       jo$lambda_output, fitModel$X_psi,
-                      fitModel$infos$coef_prior$is_emb)
+                      fitModel$infos$coef_prior$is_emb,
+                      is_curve = fitModel$infos$coef_prior$is_curve,
+                      curvescale_output = jo$curvescale_output)
 }

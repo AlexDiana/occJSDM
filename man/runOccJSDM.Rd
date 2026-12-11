@@ -72,6 +72,9 @@ runOccJSDM(
   there.}
   \item{embeddingVars}{An experimental entry, documented in the
   \link[=grouped-prior]{grouped-prior} help page.}
+  \item{embeddingCurves}{An experimental entry: curved responses along a
+  few axes in embedding space, \code{list(axes = , df = 4)}. Needs
+  \code{embeddingVars}. Documented in \code{\link{returnEmbeddingCurves}}.}
 }}
 
 \item{threshold}{Threshold used to truncate the reads to binary detections

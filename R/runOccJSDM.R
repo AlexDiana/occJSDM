@@ -344,6 +344,9 @@ create_waic_quantities <- function(n_obs){
 #'   there.}
 #'   \item{embeddingVars}{An experimental entry, documented in the
 #'   \link[=grouped-prior]{grouped-prior} help page.}
+#'   \item{embeddingCurves}{An experimental entry: curved responses along a
+#'   few axes in embedding space, \code{list(axes = , df = 4)}. Needs
+#'   \code{embeddingVars}. Documented in \code{\link{returnEmbeddingCurves}}.}
 #' }
 #' @param threshold Threshold used to truncate the reads to binary detections
 #' for occupancy/two-stage models. Reads greater than or equal to the
@@ -1021,6 +1024,15 @@ runOccJSDM <- function(data,
       X_psi <- list_X_psi$df
       list_Xpsi_mat <- list_X_psi$list_matrix
       X0_psi <- list_X_psi$X0
+      # Curve columns along axes in embedding space (R/embedding-curves.R),
+      # appended after every other occupancy column. NULL without
+      # embeddingCurves.
+      ncov_psi_linear <- ncol(X_psi)
+      embedding_curves <- read_embedding_curves(listParams, X_psi, siteNames)
+      if (!is.null(embedding_curves)) {
+        X_psi <- cbind(X_psi, embedding_curves$D)
+        message(curve_note(embedding_curves))
+      }
     }
 
     # For the spatial field
@@ -1172,7 +1184,12 @@ runOccJSDM <- function(data,
     # prior the covariate side regresses B on an intercept as well as the
     # traits, so its trait matrix Tr_b gains a column of ones; otherwise Tr_b
     # is Tr. The spatial side always uses Tr.
-    occ_columns <- occ_design_columns(X_psi, list_Xpsi_mat, X0_psi)
+    occ_columns <- occ_design_columns(X_psi[, seq_len(ncov_psi_linear), drop = FALSE],
+                                      list_Xpsi_mat, X0_psi)
+    if (!is.null(embedding_curves))
+      occ_columns <- rbind(occ_columns, data.frame(column = colnames(embedding_curves$D),
+                                                   variable = embedding_curves$variable,
+                                                   kind = "curve"))
     coef_prior <- read_coef_prior(listPriors, listParams, S, gt, occ_columns)
     Tr_b <- if (coef_prior$type == "grouped") cbind(1, Tr) else Tr
     g_b <- ncol(Tr_b)
@@ -1302,6 +1319,10 @@ runOccJSDM <- function(data,
       lambda_output <- if (embedding_b)
         array(NA, dim = c(sum(coef_prior$is_emb), niter, nchain),
               dimnames = list(occ_columns$column[coef_prior$is_emb], NULL, NULL)) else NULL
+      # One scale per curve axis, only when the fit has curves.
+      curvescale_output <- if (isTRUE(any(coef_prior$is_curve)))
+        array(NA, dim = c(length(coef_prior$curve_axes), niter, nchain),
+              dimnames = list(coef_prior$curve_axes, NULL, NULL)) else NULL
     }
 
   }
@@ -1413,6 +1434,7 @@ runOccJSDM <- function(data,
         }
         if (!is.null(sigmaemb_output)) sigmaemb_output[,chain] <- dr$sigmaemb
         if (!is.null(lambda_output)) lambda_output[,,chain] <- dr$lambda
+        if (!is.null(curvescale_output)) curvescale_output[,,chain] <- dr$curvescale
       }
 
       latent_sums <- add_latent_sums(latent_sums, res$latent_sums)
@@ -1520,6 +1542,7 @@ runOccJSDM <- function(data,
   # Present only when the fit has embedding columns, for the same reason.
   jsdm_results_output$sigmaemb_output <- sigmaemb_output
   jsdm_results_output$lambda_output <- lambda_output
+  jsdm_results_output$curvescale_output <- curvescale_output
 
   results_output <- list(
     "jsdm_output" = jsdm_results_output,
@@ -1545,11 +1568,13 @@ runOccJSDM <- function(data,
   # follow (R/grouped-convergence.R).
   embedding_fit <- identical(coef_prior$type, "grouped") && any(coef_prior$is_emb)
   computeDiagnostics(results_output,
-                     embedding_rows = if (embedding_fit) coef_prior$is_emb else NULL)
+                     embedding_rows = if (embedding_fit)
+                       !coef_is_measured(coef_prior) else NULL)
   if (!is.null(results_output$jsdm_output$size_output))
     message_prior_dominated_sizes(results_output$jsdm_output$size_output)
   if (embedding_fit) {
-    report_grouped_convergence(jsdm_results_output, X_psi, coef_prior$is_emb)
+    report_grouped_convergence(jsdm_results_output, X_psi, coef_prior$is_emb,
+                               coef_prior$is_curve)
   }
 
   infos <- list(
@@ -1600,13 +1625,19 @@ runOccJSDM <- function(data,
   }
   infos$coef_prior <- coef_prior
   infos$covariate_group <- coef_prior_groups(coef_prior, occ_columns)
+  # Present only in a fit with embeddingCurves: how its curve columns were
+  # built, for returnEmbeddingCurves().
+  if (!is.null(embedding_curves))
+    infos$embedding_curves <- list(axes = embedding_curves$axes,
+                                   variable = embedding_curves$variable)
   # Present only when the community prior is on in an occupancy or two-stage
   # fit, so default fits keep their shape.
   infos$b0_shift <- b0_shift_record(b0_shift, shift_parts)
   # Present only when the scale-expansion moves ran (a grouped fit of
   # model type "binary" with embedding columns).
   infos$axis_move <- axis_move_record(
-    axis_parts, occ_columns$column[coef_prior$type == "grouped" & coef_prior$is_emb])
+    axis_parts, occ_columns$column[coef_prior$type == "grouped" & coef_prior$is_emb],
+    coef_prior$curve_axes)
   infos$MCMCparams <- list(nchain = as.integer(nchain), nburn = as.integer(nburn),
                            niter = as.integer(niter), nthin = as.integer(nthin))
   infos$chain_seeds <- seeds

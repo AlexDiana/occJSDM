@@ -13,7 +13,8 @@ predictNewSites(
   useBiotic = NULL,
   summarised = T,
   confidence = 0.95,
-  verbose = T
+  verbose = T,
+  curveAxes = NULL
 )
 }
 \arguments{
@@ -42,6 +43,15 @@ Resolved the same way as \code{useEnvCov}.}
 \item{summarised}{Should the output be return in the form of quantiles? Set to TRUE if the number of sites is very large}
 
 \item{confidence}{If quantiles are returned, the confidence level of the quantiles.}
+
+\item{verbose}{Print progress.}
+
+\item{curveAxes}{Only for a fit made with \code{embeddingCurves}
+(experimental; see \code{\link{returnEmbeddingCurves}}): a numeric matrix
+or data frame with one row per new site, in the order of \code{X_psi}, and
+a column named for each axis of the fit, giving the axis value at the new
+sites. Required when \code{useEnvCov} is in effect. An axis value outside
+the fitted range is extrapolated linearly.}
 }
 \value{
 An array of size (,sites,species) with either the quantiles or the

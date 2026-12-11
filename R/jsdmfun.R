@@ -1589,12 +1589,24 @@ update_jSDMcoef <- function(list_data,
     C <- list_move$C
     lambda <- list_move$lambda
     axis_move$accepted <- list_move$accepted[coef_prior$is_emb]
+    # The curve scales' move (embedding-curves.R), one proposal per curve
+    # axis. With no curve axes it draws nothing.
+    list_curve <- curve_scale_move(B, G, C, lambda, X, k, Omega, list_move$eta,
+                                   coef_prior, axis_move$curve_step)
+    B <- list_curve$B
+    G <- list_curve$G
+    C <- list_curve$C
+    lambda <- list_curve$lambda
+    axis_move$curve_accepted <- list_curve$accepted
     if (isTRUE(axis_move$adapt)) {
       axis_move$t <- axis_move$t + 1L
       axis_move$step <- axis_step_adapt(axis_move$step,
                                         list_move$log_ratio[coef_prior$is_emb],
                                         axis_move$t)
-      if (any(!coef_prior$is_emb)) {
+      if (length(axis_move$curve_step))
+        axis_move$curve_step <- axis_step_adapt(axis_move$curve_step,
+                                                list_curve$log_ratio, axis_move$t)
+      if (any(coef_is_measured(coef_prior))) {
         axis_move$sigma_b_t <- axis_move$sigma_b_t + 1L
         axis_move$sigma_b_step <- axis_step_adapt(axis_move$sigma_b_step,
                                                   list_b$log_ratio[1],

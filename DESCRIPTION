@@ -32,6 +32,7 @@ Imports:
     tidyr,
     stringr,
     stats,
+    splines,
     ggcorrplot,
     Rcpp,
     ggtern,

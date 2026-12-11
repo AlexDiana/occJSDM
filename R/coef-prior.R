@@ -16,9 +16,10 @@ read_coef_prior <- function(priors, params, S, gt, columns) {
     stop("b_prior must be 'fixed' or 'grouped'")
   }
   type <- unname(type)
+  is_curve <- columns$kind == "curve"
   if (type == "fixed") {
     if (has_emb) stop("embeddingVars cannot be used with b_prior = 'fixed'")
-    for (nm in c("sigma_b_scale", "sigma_emb_scale", "axis_scale"))
+    for (nm in c("sigma_b_scale", "sigma_emb_scale", "axis_scale", "curve_scale"))
       if (nm %in% names(priors)) stop(nm, " requires the grouped prior")
     return(list(type = "fixed"))
   }
@@ -37,7 +38,10 @@ read_coef_prior <- function(priors, params, S, gt, columns) {
     for (nm in c("sigma_emb_scale", "axis_scale"))
       if (nm %in% names(priors)) stop(nm, " requires embeddingVars")
   }
-  is_emb <- columns$variable %in% emb_vars
+  if (any(is_curve) && !has_emb) stop("embeddingCurves requires embeddingVars")
+  if (!any(is_curve) && "curve_scale" %in% names(priors))
+    stop("curve_scale requires embeddingCurves")
+  is_emb <- columns$variable %in% emb_vars & !is_curve
   p_emb <- sum(is_emb)
   read_scale <- function(name, default) {
     value <- get_param(priors, name, default)
@@ -56,10 +60,41 @@ read_coef_prior <- function(priors, params, S, gt, columns) {
     axis_scale <- read_scale("axis_scale", 0.7 / p_emb)
   }
   c_base <- rep(1, length(is_emb))
-  if (gt > 0) c_base[is_emb] <- 1 / sqrt(gt)
-  list(type = "grouped", is_emb = is_emb, sigma_b_scale = sigma_b_scale,
-       sigma_emb_scale = sigma_emb_scale, axis_scale = axis_scale,
-       c_base = c_base)
+  if (gt > 0) c_base[is_emb | is_curve] <- 1 / sqrt(gt)
+  out <- list(type = "grouped", is_emb = is_emb, sigma_b_scale = sigma_b_scale,
+              sigma_emb_scale = sigma_emb_scale, axis_scale = axis_scale,
+              c_base = c_base)
+  if (any(is_curve)) {
+    # One scale per curve axis (embedding-curves.R). Its default puts the
+    # prior median of a species' departure, as a standard deviation across
+    # sites on the logit scale, near 0.4: a column's coefficient has prior
+    # variance about 3 * scale^2 (leftover, community-average and blend terms
+    # each about scale^2), and k unit-variance columns add up.
+    curve_axes <- unique(columns$variable[is_curve])
+    curve_axis <- match(columns$variable, curve_axes)
+    curve_axis[!is_curve] <- NA_integer_
+    k_max <- max(tabulate(curve_axis[is_curve]))
+    curve_scale <- read_scale("curve_scale", 0.4 / sqrt(3 * k_max))
+    out$is_curve <- is_curve
+    out$curve_axis <- curve_axis
+    out$curve_axes <- curve_axes
+    out$curve_scale <- curve_scale
+  }
+  out
+}
+
+# Which design columns are measured: neither embedding nor curve columns.
+coef_is_measured <- function(coef_prior) {
+  is_curve <- coef_prior$is_curve
+  if (is.null(is_curve)) is_curve <- rep(FALSE, length(coef_prior$is_emb))
+  !coef_prior$is_emb & !is_curve
+}
+
+# The curve columns of each curve axis, as a list of column indices (empty
+# when the fit has no curves).
+coef_curve_blocks <- function(coef_prior) {
+  if (is.null(coef_prior$is_curve) || !any(coef_prior$is_curve)) return(list())
+  lapply(seq_along(coef_prior$curve_axes), function(t) which(coef_prior$curve_axis == t))
 }
 
 # One row per column of the occupancy design matrix X: its name, the covariate
@@ -119,7 +154,9 @@ check_embedding_varies <- function(data_info, occCovariates, params,
 coef_prior_groups <- function(coef_prior, columns) {
   is_emb <- if (coef_prior$type == "grouped") coef_prior$is_emb else
     rep(FALSE, nrow(columns))
-  stats::setNames(c("measured", "embedding")[is_emb + 1L], columns$column)
+  group <- c("measured", "embedding")[is_emb + 1L]
+  if (isTRUE(any(coef_prior$is_curve))) group[coef_prior$is_curve] <- "curve"
+  stats::setNames(group, columns$column)
 }
 
 # Starting values of the embedding scale and the covariate scales. A covariate
@@ -131,6 +168,7 @@ coef_scales_start <- function(coef_prior, p) {
   if (coef_prior$type == "grouped") {
     sigma_emb <- coef_prior$sigma_emb_scale
     lambda[coef_prior$is_emb] <- coef_prior$axis_scale
+    for (cols in coef_curve_blocks(coef_prior)) lambda[cols] <- coef_prior$curve_scale
   }
   list(sigma_emb = sigma_emb, lambda = lambda)
 }
@@ -147,7 +185,7 @@ coef_scales_start <- function(coef_prior, p) {
 # untouched. No random numbers are drawn.
 coef_C_start <- function(coef_prior, C, lambda) {
   if (!identical(coef_prior$type, "grouped") || !any(coef_prior$is_emb)) return(C)
-  emb <- which(coef_prior$is_emb)
+  emb <- which(!coef_is_measured(coef_prior))
   C[, emb] <- C[, emb, drop = FALSE] *
     rep(coef_prior$c_base[emb] * lambda[emb], each = nrow(C))
   C
@@ -170,7 +208,9 @@ check_coef_sds <- function(sd_b, p) {
 coef_prior_sds <- function(coef_prior, sigma_b, sigma_emb, lambda, g_b, p) {
   if (coef_prior$type == "fixed")
     return(list(b = rep(sigma_b, p), g = matrix(1, g_b, p), c = rep(1, p)))
-  list(b = ifelse(coef_prior$is_emb, sigma_emb, sigma_b) * lambda,
+  group_sd <- ifelse(coef_prior$is_emb, sigma_emb, sigma_b)
+  if (!is.null(coef_prior$is_curve)) group_sd[coef_prior$is_curve] <- 1
+  list(b = group_sd * lambda,
        g = matrix(lambda, g_b, p, byrow = TRUE),
        c = coef_prior$c_base * lambda)
 }
@@ -199,7 +239,8 @@ sample_coef_scales <- function(R, G, C, coef_prior, sigma_b, sigma_emb, lambda,
                                hold_sigma_emb = FALSE) {
   S <- nrow(R)
   is_emb <- coef_prior$is_emb
-  sigma_b <- sample_scale_half_cauchy(sum(R[, !is_emb]^2), S * sum(!is_emb),
+  meas <- coef_is_measured(coef_prior)
+  sigma_b <- sample_scale_half_cauchy(sum(R[, meas]^2), S * sum(meas),
                                       sigma_b, coef_prior$sigma_b_scale)
   if (any(is_emb)) {
     emb <- which(is_emb)
@@ -214,6 +255,16 @@ sample_coef_scales <- function(R, G, C, coef_prior, sigma_b, sigma_emb, lambda,
       lambda[k] <- sample_scale_half_cauchy(ss_k, S + nrow(G) + nrow(C),
                                             lambda[k], coef_prior$axis_scale)
     }
+  }
+  # Each curve axis has one scale, shared by its columns, multiplying the
+  # prior standard deviation of their leftovers, G columns and C columns
+  # (with c_base on C). Drawn after the embedding scales, so a fit without
+  # curves draws exactly the random numbers it drew before.
+  for (cols in coef_curve_blocks(coef_prior)) {
+    ss_t <- sum(R[, cols]^2) + sum(G[, cols]^2) +
+      sum(sweep(C[, cols, drop = FALSE], 2, coef_prior$c_base[cols], "/")^2)
+    lambda[cols] <- sample_scale_half_cauchy(ss_t, (S + nrow(G) + nrow(C)) * length(cols),
+                                             lambda[cols[1]], coef_prior$curve_scale)
   }
   list(sigma_b = sigma_b, sigma_emb = sigma_emb, lambda = lambda)
 }
@@ -281,6 +332,7 @@ axis_scale_move <- function(B, G, C, lambda, X, kappa, Omega, eta, coef_prior, s
         log1p((lambda[k] / coef_prior$axis_scale)^2)
       if (logu[j] < log_ratio[k]) {
         r <- exp(delta[j])
+        eta <- eta + tcrossprod(x, r1 * b)
         grad <- grad - Omega * tcrossprod(x, r1 * b)
         B[k, ] <- b * r
         G[, k] <- G[, k] * r
@@ -290,7 +342,57 @@ axis_scale_move <- function(B, G, C, lambda, X, kappa, Omega, eta, coef_prior, s
       }
     }
   }
-  list(B = B, G = G, C = C, lambda = lambda, accepted = accepted, log_ratio = log_ratio)
+  list(B = B, G = G, C = C, lambda = lambda, eta = eta, accepted = accepted,
+       log_ratio = log_ratio)
+}
+
+# The same scale-expansion move for the scale of each curve axis
+# (embedding-curves.R), over the block of that axis's columns at once. For
+# axis t with columns J, propose log(tau_t) + delta, delta ~ Normal(0,
+# step_t^2), and multiply the leftovers, the G columns and the C columns of
+# every column in J by r = exp(delta). B[J, ] is multiplied by exactly r, the
+# prior and the Jacobian cancel as in axis_scale_move() (every scaled
+# quantity has prior standard deviation proportional to tau_t), and the log
+# acceptance ratio is
+#   (r - 1) * lin - (r - 1)^2 * quad / 2 + delta
+#     - log1p((tau' / curve_scale)^2) + log1p((tau / curve_scale)^2)
+# with D = X[, J] %*% B[J, ], lin = sum((kappa - Omega * eta) * D) and
+# quad = sum(Omega * D^2), the likelihood conditioned on the Polya-Gamma
+# weights. Axes are visited in order; all proposals are drawn first, then
+# all uniforms. Returns the updated B, G, C, lambda and eta, with `accepted`
+# and `log_ratio` per axis. With no curve axes it returns its input and draws
+# nothing.
+curve_scale_move <- function(B, G, C, lambda, X, kappa, Omega, eta, coef_prior, step) {
+  blocks <- coef_curve_blocks(coef_prior)
+  n_ax <- length(blocks)
+  accepted <- rep(FALSE, n_ax); log_ratio <- rep(NA_real_, n_ax)
+  if (n_ax > 0L) {
+    delta <- stats::rnorm(n_ax, 0, step)
+    logu <- log(stats::runif(n_ax))
+    for (t in seq_len(n_ax)) {
+      J <- blocks[[t]]
+      D <- X[, J, drop = FALSE] %*% B[J, , drop = FALSE]
+      r1 <- expm1(delta[t])
+      lin <- sum((kappa - Omega * eta) * D)
+      quad <- sum(Omega * D^2)
+      tau <- lambda[J[1]]
+      proposed <- tau * exp(delta[t])
+      log_ratio[t] <- r1 * lin - r1^2 * quad / 2 + delta[t] -
+        log1p((proposed / coef_prior$curve_scale)^2) +
+        log1p((tau / coef_prior$curve_scale)^2)
+      if (logu[t] < log_ratio[t]) {
+        r <- exp(delta[t])
+        eta <- eta + r1 * D
+        B[J, ] <- B[J, , drop = FALSE] * r
+        G[, J] <- G[, J, drop = FALSE] * r
+        C[, J] <- C[, J, drop = FALSE] * r
+        lambda[J] <- proposed
+        accepted[t] <- TRUE
+      }
+    }
+  }
+  list(B = B, G = G, C = C, lambda = lambda, eta = eta, accepted = accepted,
+       log_ratio = log_ratio)
 }
 
 # The same scale-expansion move for sigma_emb, the embedding leftover scale,
@@ -372,7 +474,7 @@ sigma_emb_move <- function(B, R, sigma_emb, X, kappa, Omega, eta, coef_prior, st
 # and eta, with `accepted` and `log_ratio` of one element per proposal (FALSE
 # and NA, with no random number drawn, when there are no measured columns).
 sigma_b_move <- function(B, R, sigma_b, X, kappa, Omega, eta, coef_prior, step) {
-  meas <- which(!coef_prior$is_emb)
+  meas <- which(coef_is_measured(coef_prior))
   n_prop <- length(step)
   if (length(meas) == 0L)
     return(list(B = B, R = R, sigma_b = sigma_b, eta = eta,
@@ -497,6 +599,8 @@ axis_move_start <- function(coef_prior, model) {
   list(step = rep(AXIS_MOVE_STEP, n_emb), accepted = rep(FALSE, n_emb),
        sigma_step = AXIS_MOVE_STEP, sigma_accepted = FALSE,
        sigma_b_step = AXIS_MOVE_STEP, sigma_b_accepted = c(FALSE, FALSE),
+       curve_step = rep(AXIS_MOVE_STEP, length(coef_curve_blocks(coef_prior))),
+       curve_accepted = rep(FALSE, length(coef_curve_blocks(coef_prior))),
        adapt = FALSE, t = 0L, sigma_t = 0L, sigma_b_t = 0L, hold = FALSE)
 }
 
@@ -509,9 +613,23 @@ axis_move_start <- function(coef_prior, model) {
 # one per chain, its large step, and its acceptance rates, each a matrix with
 # rows "adapted" and "large" and one column per chain. `hold_sweeps` and
 # `hold_value` describe the staged burn-in. NULL when the moves are off.
-axis_move_record <- function(parts, columns) {
+axis_move_record <- function(parts, columns, curve_axes = NULL) {
   parts <- parts[!vapply(parts, is.null, logical(1))]
   if (length(parts) == 0L) return(NULL)
+  curve <- NULL
+  if (length(curve_axes)) {
+    n_ax <- length(curve_axes)
+    curve_rate <- function(phase) {
+      out <- vapply(parts, function(p) p[[paste0("curve_accepted_", phase)]] /
+                      p[[paste0("sweeps_", phase)]], numeric(n_ax))
+      matrix(out, n_ax, length(parts), dimnames = list(curve_axes, NULL))
+    }
+    curve <- list(
+      curve_step = matrix(vapply(parts, function(p) p$curve_step, numeric(n_ax)),
+                          n_ax, length(parts), dimnames = list(curve_axes, NULL)),
+      curve_acceptance = curve_rate("kept"),
+      curve_acceptance_burnin = curve_rate("burnin"))
+  }
   rate <- function(phase) {
     out <- vapply(parts, function(p) p[[paste0("accepted_", phase)]] /
                     p[[paste0("sweeps_", phase)]], numeric(length(columns)))
@@ -525,7 +643,7 @@ axis_move_record <- function(parts, columns) {
                     p[[paste0("sweeps_", phase)]], numeric(2))
     matrix(out, 2L, length(parts), dimnames = list(c("adapted", "large"), NULL))
   }
-  list(step = matrix(step, length(columns), length(parts), dimnames = list(columns, NULL)),
+  c(list(step = matrix(step, length(columns), length(parts), dimnames = list(columns, NULL)),
        acceptance = rate("kept"), acceptance_burnin = rate("burnin"),
        sigma_emb_step = vapply(parts, function(p) p$sigma_step, numeric(1)),
        sigma_emb_acceptance = sigma_rate("kept"),
@@ -534,7 +652,8 @@ axis_move_record <- function(parts, columns) {
        sigma_b_large_step = SIGMA_B_MOVE_LARGE_STEP,
        sigma_b_acceptance = sigma_b_rate("kept"),
        sigma_b_acceptance_burnin = sigma_b_rate("burnin"),
-       hold_sweeps = parts[[1]]$hold_sweeps, hold_value = parts[[1]]$hold_value)
+       hold_sweeps = parts[[1]]$hold_sweeps, hold_value = parts[[1]]$hold_value),
+    curve)
 }
 
 #' Grouped prior for occupancy coefficients (experimental)
@@ -594,6 +713,11 @@ axis_move_record <- function(parts, columns) {
 #' * `sigma_emb_scale`: scale of the embedding leftover scale. Default 1.
 #' * `axis_scale`: scale of each embedding column's axis scale. Default
 #'   `0.7 / K`, where K is the number of embedding columns.
+#' * `curve_scale`: scale of each curve axis's scale, in a fit with
+#'   `listParams$embeddingCurves` (see [returnEmbeddingCurves()]). Default
+#'   `0.4 / sqrt(3 * k)`, where k is the largest number of curve columns of an
+#'   axis, which puts the prior median of a species' curve, as a standard
+#'   deviation across sites on the logit scale, near 0.4.
 #'
 #' The number of blends is `listParams$n_lattrait`, the number of latent
 #' traits.
