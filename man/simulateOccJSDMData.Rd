@@ -105,6 +105,30 @@ simulateOccJSDMData(list_datasettings, list_params, list_jsdmParams, model)
   field is added to the occupancy linear predictor only when it is
   \code{TRUE}. When it is \code{FALSE}, \code{ds}, \code{sigma_s} and
   \code{l_s} have no effect.}
+  \item{b_mean}{Optional; \code{NULL} (no change) by default. A numeric
+  vector with one number per occupancy design column, that is, one per
+  measured row of \code{jsdmParams_true$B} (embedding rows excluded).
+  This equals \code{ncov_psi} unless categorical covariates are generated,
+  which add columns. It fixes each covariate's true
+  community-average effect exactly: every species' effect for that
+  covariate is shifted by the same amount after it is drawn, so the
+  differences between species are as drawn and no extra random number is
+  used. \code{jsdmParams_true$b_mean} records the numbers. The shift is
+  applied to the effects after they are built, so the recorded \code{Bt}
+  (the species leftovers) is as drawn, and \code{B} then differs from what
+  \code{G}, \code{A}, \code{C} and \code{Bt} alone give by the shift.
+  Embedding rows of \code{B} are not shifted.}
+  \item{b_sd}{Optional; \code{NULL} (no change) by default. A numeric
+  vector of positive finite numbers, one per occupancy design column, as for
+  \code{b_mean}. It fixes each covariate's true spread across species
+  exactly: every species' effect for that covariate is moved away from or
+  towards the covariate's average by the same factor, so that the
+  standard deviation across species (\code{sd()}) is that number. No
+  extra random number is used. With \code{b_mean} as well, the spread is
+  set first and the average second, so both numbers hold.
+  \code{jsdmParams_true$b_sd} records the numbers. As for \code{b_mean},
+  the recorded \code{Bt} is as drawn, embedding rows are not changed, and
+  more than one species is needed.}
   \item{embedding}{Optional; \code{NULL} (no embedding block) by
   default. A list that adds a block of correlated numeric covariates (for
   example satellite embeddings) after the \code{ncov_psi} measured
