@@ -503,6 +503,20 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
           size_output_chain <- matrix(NA, S, niter)
           zeros_output_chain <- matrix(NA, S, niter)
         }
+        # The shared-predictor count model (countModel$occupancy = TRUE):
+        # tau_0 and tau, and the occupancy state and probability stored as an
+        # occupancy fit stores them, with the expected count where present
+        # per unit of effort beside psi.
+        count_occ <- identical(jsdmModel, "counts_occupancy")
+        if (count_occ) {
+          count_tau0_output_chain <- matrix(NA, S, niter)
+          count_tau_output_chain <- matrix(NA, S, niter)
+          if (!summarisedLatentPresences) {
+            z_output_chain <- array(NA, dim = c(n, S, niter))
+            psi_output_chain <- array(NA, dim = c(n, S, niter))
+            count_present_output_chain <- array(NA, dim = c(n, S, niter))
+          }
+        }
         # Only a fit with embedding columns estimates their scales.
         embedding_b <- identical(coef_prior$type, "grouped") && any(coef_prior$is_emb)
         sigmaemb_output_chain <- if (embedding_b) rep(NA, niter) else NULL
@@ -514,7 +528,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
 
     # Per-chain sums of the retained latent states and per-chain WAIC
     # accumulators. The parent combines them in chain order.
-    z_sum <- psi_sum <- theta_sum <- w_sum <- NULL
+    z_sum <- psi_sum <- theta_sum <- w_sum <- count_present_sum <- NULL
     if (model %in% c("occupancy", "two_stage")) {
       if (summarisedLatentPresences) {
         z_sum <- matrix(0, n, S)
@@ -523,9 +537,20 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       theta_sum <- matrix(0, N, S)
     }
     if (model == "two_stage") w_sum <- matrix(0, N, S)
+    if (count_occ && summarisedLatentPresences) {
+      z_sum <- matrix(0, n, S)
+      psi_sum <- matrix(0, n, S)
+      count_present_sum <- matrix(0, n, S)
+    }
     # A count fit has one WAIC term per observed cell (sample row and species),
-    # at the same places in every iteration; a missing count has none.
+    # at the same places in every iteration; a missing count has none. A
+    # shared-predictor fit has one per site and species with at least one
+    # count that is not missing, with the occupancy state summed out.
     count_observed <- if (model == "counts") which(!is.na(as.vector(list_data$count$y))) else NULL
+    if (count_occ) {
+      count_observed <- which(as.vector(count_site_sum(1 * !is.na(list_data$count$y),
+                                                       list_data$count$site_index, n) > 0))
+    }
     list_waic_jsdm <- create_waic_quantities(if (model == "counts") length(count_observed) else n * S)
     list_waic_w <- if (model %in% c("occupancy", "two_stage")) create_waic_quantities(N * S) else NULL
     list_waic_y <- if (model == "two_stage") create_waic_quantities(N3 * S) else NULL
@@ -676,6 +701,12 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         size_t <- 0L
         size_accepted_kept <- integer(S)
       }
+      # The shared-predictor count model: tau_0 and tau start at 0 and 1.
+      if (count_occ) {
+        list_jSDMparams$count_tau0 <- rep(0, S)
+        list_jSDMparams$count_tau <- rep(1, S)
+        count_zeros <- if (is.null(count_data$zeros)) "mixed" else count_data$zeros
+      }
 
       # The collapsed shift of mu_b0 and the B0 (R/b0_shift.R), on only with
       # b0_prior = "community" in an occupancy or two-stage fit. Its proposal
@@ -728,6 +759,20 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         shift_proposed[[phase]] <- shift_proposed[[phase]] + b0_shift$proposals
       }
 
+      # The shared-predictor count model: the log-likelihood of each site's
+      # counts given presence and given absence, at the current state; then
+      # the occupancy state from its full conditional.
+      if (count_occ) {
+        count_ll <- count_occupancy_loglik(
+          count_data$y,
+          count_log_mean(count_abundance_predictor(eta, list_jSDMparams$count_tau0,
+                                                   list_jSDMparams$count_tau),
+                         count_data$site_index, count_data$log_effort),
+          list_jSDMparams$size, count_data$site_index, n, zeros = count_zeros)
+        # (the interweaving step and the shift moves go here)
+        z <- count_occupancy_z(eta, count_ll$l1, count_ll$l0)
+      }
+
       # sample z
       if(model %in% c("occupancy","two_stage")){
         z <- sample_z_cpp_parallel(w, psi, theta, theta0, M, sumM)
@@ -767,7 +812,15 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       # out. update_jSDMcoef() draws fresh weights from the new size at its
       # next call, so no step uses the old weights after this one.
       if (model == "counts") {
-        log_mean <- count_log_mean(eta, count_data$site_index, count_data$log_effort)
+        if (count_occ) {
+          # the size of the shared-predictor model, over the occupied cells
+          log_mean <- count_log_mean(count_abundance_predictor(eta, list_jSDMparams$count_tau0,
+                                                               list_jSDMparams$count_tau),
+                                     count_data$site_index, count_data$log_effort)
+          count_include <- z[count_data$site_index, , drop = FALSE] == 1
+        } else {
+          log_mean <- count_log_mean(eta, count_data$site_index, count_data$log_effort)
+        }
         st_size <- count_size_step(list_jSDMparams$size, count_data$y, log_mean, count_include,
                                    count_data$size_prior_sd, size_step,
                                    adapt = iter <= nburn, t = size_t)
@@ -839,6 +892,20 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
             theta_sum <- theta_sum + theta
           }
 
+          if (count_occ) {
+            count_present <- exp(count_abundance_predictor(eta, list_jSDMparams$count_tau0,
+                                                           list_jSDMparams$count_tau))
+            if (summarisedLatentPresences) {
+              z_sum <- z_sum + z
+              psi_sum <- psi_sum + psi
+              count_present_sum <- count_present_sum + count_present
+            } else {
+              z_output_chain[,,currentIter] <- z
+              psi_output_chain[,,currentIter] <- psi
+              count_present_output_chain[,,currentIter] <- count_present
+            }
+          }
+
           if(model == "two_stage"){
             p_output_chain[,,currentIter] <- p
             q_output_chain[,,currentIter] <- q
@@ -864,13 +931,28 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
             idx_ls_output_chain[currentIter] <- list_jSDMparams$idx_ls
             if(model == "continuous") tau_output_chain[,currentIter] <- list_jSDMparams$tau
             if(community_b0) mu_b0_output_chain[currentIter] <- list_jSDMparams$mu_b0
-            if (model == "counts") {
+            if (model == "counts" && !count_occ) {
               size_output_chain[, currentIter] <- list_jSDMparams$size
               # Drawn for every cell, with probability 0 at a missing count.
               zero_prob <- exp(nbLogPmf_cpp(0 * count_data$y, log_mean, list_jSDMparams$size))
               zero_prob[is.na(count_data$y)] <- 0
               zero_prob[] <- stats::rbinom(length(zero_prob), 1L, zero_prob)
               zeros_output_chain[, currentIter] <- colSums(zero_prob)
+            }
+            if (count_occ) {
+              size_output_chain[, currentIter] <- list_jSDMparams$size
+              count_tau0_output_chain[, currentIter] <- list_jSDMparams$count_tau0
+              count_tau_output_chain[, currentIter] <- list_jSDMparams$count_tau
+              # One replicate dataset: a fresh occupancy state from psi, then a
+              # cell is a zero when its site is unoccupied or its fresh
+              # negative-binomial count is 0. A missing count is never a zero.
+              z_rep <- matrix(as.numeric(stats::runif(n * S) < psi), n, S)
+              zero_prob <- exp(nbLogPmf_cpp(0 * count_data$y, log_mean, list_jSDMparams$size))
+              zero_prob[is.na(count_data$y)] <- 0
+              nb_zero <- stats::rbinom(length(zero_prob), 1L, zero_prob)
+              is_zero <- (nb_zero == 1 | z_rep[count_data$site_index, , drop = FALSE] == 0) &
+                !is.na(count_data$y)
+              zeros_output_chain[, currentIter] <- colSums(is_zero)
             }
             if(embedding_b){
               sigmaemb_output_chain[currentIter] <- list_jSDMparams$sigma_emb
@@ -884,7 +966,12 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
           # update WIAC
           {
 
-            if (model == "counts") {
+            if (count_occ) {
+              ll_now <- count_occupancy_loglik(count_data$y, log_mean, list_jSDMparams$size,
+                                               count_data$site_index, n, zeros = count_zeros)
+              loglik_jsdm <- as.vector(count_occupancy_marginal(eta, ll_now$l1,
+                                                                ll_now$l0))[count_observed]
+            } else if (model == "counts") {
               loglik_jsdm <- as.vector(nbLogPmf_cpp(count_data$y, log_mean,
                                                     list_jSDMparams$size))[count_observed]
             } else {
@@ -918,7 +1005,9 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
 
   if (!model %in% c("occupancy", "two_stage")) {
     beta_theta_output_chain <- NULL; theta0_output_chain <- NULL
-    z_output_chain <- NULL; psi_output_chain <- NULL
+    if (!count_occ || summarisedLatentPresences) {
+      z_output_chain <- NULL; psi_output_chain <- NULL
+    }
   }
   if (model != "two_stage") { p_output_chain <- NULL; q_output_chain <- NULL }
   if (model %in% c("occupancy", "two_stage") && summarisedLatentPresences) {
@@ -957,13 +1046,19 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       idx_ls = idx_ls_output_chain, varPart = varPart_output_chain, tau = tau_output_chain,
       mu_b0 = mu_b0_output_chain,
       sigmaemb = sigmaemb_output_chain, lambda = lambda_output_chain),
-    latent_sums = list(z = z_sum, psi = psi_sum, theta = theta_sum, w = w_sum),
+    latent_sums = list(z = z_sum, psi = psi_sum, theta = theta_sum, w = w_sum,
+                       count_present = count_present_sum),
     waic = list(jsdm = c(list_waic_jsdm, list(n = n_waic)),
                 w = if (is.null(list_waic_w)) NULL else c(list_waic_w, list(n = n_waic)),
                 y = if (is.null(list_waic_y)) NULL else c(list_waic_y, list(n = n_waic))))
   if (model == "counts") {
     out$count <- list(size = size_output_chain, zeros = zeros_output_chain, step = size_step,
                       accepted_kept = size_accepted_kept)
+    if (count_occ) {
+      out$count$tau0 <- count_tau0_output_chain
+      out$count$tau <- count_tau_output_chain
+      if (!summarisedLatentPresences) out$count$present <- count_present_output_chain
+    }
   }
   out
 }

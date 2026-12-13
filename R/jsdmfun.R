@@ -1422,7 +1422,7 @@ update_jSDMcoef <- function(list_data,
 
   # A count fit reuses the Gaussian updates of the binary model, given its
   # own k and Omega.
-  gaussian_model <- if (model == "counts") "binary" else model
+  gaussian_model <- if (model %in% c("counts", "counts_occupancy")) "binary" else model
   # Prior standard deviations of B, G and C, one per covariate. Under the fixed
   # prior they are sigma_b for B and 1 for G and C, as before the option.
   sds <- coef_prior_sds(coef_prior, sigma_b, sigma_emb, lambda, ncol(Tr_b), p)
@@ -1465,6 +1465,19 @@ update_jSDMcoef <- function(list_data,
     working <- count_working_response(list_data$count$y, psiCoef, list_params$size,
                                       list_data$count$site_index,
                                       list_data$count$log_effort)
+    k <- working$k
+    Omega <- working$Omega
+  } else if(model == "counts_occupancy"){
+    # The shared-predictor count model (R/count_occupancy.R): the occupancy
+    # term of every cell plus the count term of the occupied cells, at the
+    # current tau_0 and tau, which stay fixed until the block below is done.
+    # m (zeros = "absence" only) is the number of all-zero copies of each
+    # present site, drawn by the chain just before this call.
+    working <- count_occupancy_working_response(list_data$count$y, list_data$z, psiCoef,
+                                                list_params$count_tau0, list_params$count_tau,
+                                                list_params$size, list_data$count$site_index,
+                                                list_data$count$log_effort,
+                                                m = list_data$count_m)
     k <- working$k
     Omega <- working$Omega
   }
@@ -1670,8 +1683,15 @@ update_jSDMcoef <- function(list_data,
     XB <- list_psiCoef$XB
     SE <- list_psiCoef$SE
     UL <- list_psiCoef$UL
+    # The shared-predictor count model: tau_0 and tau from the same weights,
+    # at the predictor just drawn.
+    if (model == "counts_occupancy") {
+      tau_draw <- count_tau_draw(eta, working$S0, working$S1,
+                                 list_data$count$tau0_sd, list_data$count$tau_sd)
+    }
     if(computeVarPart) {
-      variancePartitioning <- computeVariancePartitioning_stdevs(XB, SE, UL, model)
+      variancePartitioning <- computeVariancePartitioning_stdevs(
+        XB, SE, UL, model, tau = if (model == "counts_occupancy") tau_draw$tau else NULL)
     } else {
       variancePartitioning <- NULL
     }
@@ -1683,6 +1703,8 @@ update_jSDMcoef <- function(list_data,
       psi <- logistic(eta)
     } else if (model == "counts"){
       psi <- NULL
+    } else if (model == "counts_occupancy"){
+      psi <- logistic(eta)
     }
   }
 
@@ -1716,6 +1738,10 @@ update_jSDMcoef <- function(list_data,
    "size" = list_params$size
   )
   if (!is.null(axis_move)) list_params$axis_move <- axis_move
+  if (model == "counts_occupancy") {
+    list_params$count_tau0 <- tau_draw$tau0
+    list_params$count_tau <- tau_draw$tau
+  }
 
   list_params
 

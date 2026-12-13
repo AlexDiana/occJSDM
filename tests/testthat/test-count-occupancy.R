@@ -94,3 +94,76 @@ test_that("the simulator needs tau_0 and tau together, and tau positive", {
   expect_error(simulateOccJSDMData(settings, list(), c(jsdm, list(count_tau0 = c(0, 0), count_tau = c(1, -1))), "counts"),
                "count_tau must give one positive value per species")
 })
+
+test_that("a shared-predictor fit runs, stores its parameters and reproduces from its seed", {
+  sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 2, useSpatField = FALSE, seed = 8, count_occupancy = TRUE)
+  sim$data_list$OTU[, 1] <- 0                             # a species never counted
+  sim$data_list$OTU[, 2] <- sim$data_list$OTU[, 2] + 1    # a species counted in every sample
+  set.seed(21); fit <- shared_fit(sim)
+  jsdm <- fit$results_output$jsdm_output
+  expect_identical(fit$infos$model, "counts")
+  expect_identical(fit$infos$jsdmModel, "counts_occupancy")
+  expect_true(fit$infos$count$occupancy)
+  for (name in c("count_tau0_output", "count_tau_output", "size_output")) {
+    expect_equal(dim(jsdm[[name]]), c(4L, FIXTURE_MCMC$niter, FIXTURE_MCMC$nchain))
+    expect_true(all(is.finite(jsdm[[name]])))
+  }
+  expect_true(all(jsdm$count_tau_output > 0) && all(jsdm$size_output > 0))
+  expect_true(all(is.finite(jsdm$B0_output)))
+  psi <- fit$results_output$psi_output
+  z <- fit$results_output$z_output
+  expect_equal(dim(psi), c(40L, 4L))
+  expect_true(all(psi > 0 & psi < 1))
+  expect_true(all(z[, 2] == 1))        # a positive count fixes the site as occupied
+  expect_lt(mean(z[, 1]), 1)
+  present <- fit$results_output$count_present_output
+  expect_equal(dim(present), c(40L, 4L))
+  expect_true(all(is.finite(present) & present > 0))
+  expect_true(is.finite(fit$results_output$WAIC))
+  expect_true(all(jsdm$zeros_output <= 80))
+  set.seed(21); again <- shared_fit(sim)
+  expect_identical(again$results_output, fit$results_output)
+  set.seed(21); plain <- fit_fixture(sim, spatial = FALSE, countModel = list(occupancy = FALSE, offset = "Effort"))
+  expect_null(plain$results_output$jsdm_output$count_tau_output)
+  expect_null(plain$results_output$psi_output)
+  expect_null(plain$results_output$count_present_output)
+})
+
+test_that("a shared-predictor fit with missing counts runs, with and without a spatial field", {
+  for (spatial in c(FALSE, TRUE)) {
+    sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 2, useSpatField = spatial, seed = 8, count_occupancy = TRUE)
+    y <- sim$data_list$OTU
+    sites <- unique(sim$data_list$info$Site)
+    set.seed(4); y[sample(length(y), 60)] <- NA
+    y[sim$data_list$info$Site %in% sites[1:5], 1] <- NA   # species 1 not counted at five sites
+    y[sim$data_list$info$Site == sites[6], ] <- NA        # one site with no counts at all
+    sim$data_list$OTU <- y
+    set.seed(21); fit <- shared_fit(sim, spatial = spatial)
+    jsdm <- fit$results_output$jsdm_output
+    expect_true(all(is.finite(jsdm$count_tau0_output)) && all(is.finite(jsdm$count_tau_output)))
+    expect_true(all(is.finite(jsdm$size_output)) && all(is.finite(jsdm$B0_output)))
+    expect_true(is.finite(fit$results_output$WAIC))
+    expect_true(all(jsdm$zeros_output <= colSums(!is.na(y))))
+  }
+})
+
+test_that("one species uses the fixed intercept prior and no shift move", {
+  set.seed(3)
+  info <- data.frame(Site = rep(1:30, each = 2), elev = rep(stats::rnorm(30), each = 2))
+  occupied <- rep(stats::rbinom(30, 1, 0.6), each = 2)
+  y <- matrix(occupied * stats::rnbinom(60, size = 2, mu = 4), 60, 1, dimnames = list(NULL, "s1"))
+  fit <- suppressMessages(suppressWarnings(runOccJSDM(list(info = info, OTU = y), occCovariates = "elev",
+    countModel = list(occupancy = TRUE), MCMCparams = FIXTURE_MCMC)))
+  expect_null(fit$infos$intercept_prior$type)
+  expect_identical(fit$infos$count$moves$shift, "none")
+  expect_true(all(is.finite(fit$results_output$jsdm_output$count_tau_output)))
+})
+
+test_that("the occupancy state is stored as draws when asked", {
+  sim <- simulate_fixture(model = "counts", n = 40, S = 3, M = 2, useSpatField = FALSE, seed = 5, count_occupancy = TRUE)
+  fit <- suppressMessages(suppressWarnings(runOccJSDM(sim$data_list, occCovariates = fixture_occ_covariates(),
+    listParams = list(n_factors = 2L), countModel = list(occupancy = TRUE, offset = "Effort"),
+    MCMCparams = FIXTURE_MCMC, summarisedLatentPresences = FALSE)))
+  expect_equal(dim(fit$results_output$z_output), c(40L, 3L, FIXTURE_MCMC$niter, FIXTURE_MCMC$nchain))
+  expect_true(all(fit$results_output$z_output %in% c(0, 1)))
+})

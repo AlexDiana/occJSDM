@@ -1295,6 +1295,20 @@ runOccJSDM <- function(data,
         size_step <- matrix(NA, S, nchain)
         size_acceptance <- matrix(NA, S, nchain)
       }
+      # The shared-predictor count model: tau_0 and tau, and the occupancy
+      # state, its probability and the expected count where present per unit
+      # of effort, stored as an occupancy fit stores z and psi.
+      count_occ <- identical(jsdmModel, "counts_occupancy")
+      count_present_output <- NULL
+      if (count_occ) {
+        count_tau0_output <- array(NA, dim = c(S, niter, nchain))
+        count_tau_output <- array(NA, dim = c(S, niter, nchain))
+        if (!summarisedLatentPresences) {
+          z_output <- array(NA, dim = c(n, S, niter, nchain))
+          psi_output <- array(NA, dim = c(n, S, niter, nchain))
+          count_present_output <- array(NA, dim = c(n, S, niter, nchain))
+        }
+      }
       # The embedding scale and the embedding columns' covariate scales, only
       # when the fit has embedding columns.
       embedding_b <- coef_prior$type == "grouped" && any(coef_prior$is_emb)
@@ -1411,6 +1425,15 @@ runOccJSDM <- function(data,
           size_step[,chain] <- res$count$step
           size_acceptance[,chain] <- res$count$accepted_kept / (niter * nthin)
         }
+        if (count_occ) {
+          count_tau0_output[,,chain] <- res$count$tau0
+          count_tau_output[,,chain] <- res$count$tau
+          if (!summarisedLatentPresences) {
+            z_output[,,,chain] <- dr$z
+            psi_output[,,,chain] <- dr$psi
+            count_present_output[,,,chain] <- res$count$present
+          }
+        }
         if (!is.null(sigmaemb_output)) sigmaemb_output[,chain] <- dr$sigmaemb
         if (!is.null(lambda_output)) lambda_output[,,chain] <- dr$lambda
       }
@@ -1442,6 +1465,11 @@ runOccJSDM <- function(data,
     theta_output_mean <- latent_sums$theta / (niter * nchain)
   }
   if (model == "two_stage") w_output_mean <- latent_sums$w / (niter * nchain)
+  if (count_occ && summarisedLatentPresences) {
+    z_output_mean <- latent_sums$z / (niter * nchain)
+    psi_output_mean <- latent_sums$psi / (niter * nchain)
+    count_present_output <- latent_sums$count_present / (niter * nchain)
+  }
 
   # compute WAIC
   {
@@ -1517,6 +1545,10 @@ runOccJSDM <- function(data,
     jsdm_results_output$size_output <- size_output
     jsdm_results_output$zeros_output <- zeros_output
   }
+  if (count_occ) {
+    jsdm_results_output$count_tau0_output <- count_tau0_output
+    jsdm_results_output$count_tau_output <- count_tau_output
+  }
   # Present only when the fit has embedding columns, for the same reason.
   jsdm_results_output$sigmaemb_output <- sigmaemb_output
   jsdm_results_output$lambda_output <- lambda_output
@@ -1539,6 +1571,8 @@ runOccJSDM <- function(data,
   }
   results_output$w_output <- w_output_mean
   results_output$theta_output <- theta_output_mean
+  # Present only in a shared-predictor count fit.
+  results_output$count_present_output <- count_present_output
 
   # print diagnostics. For a fit with embedding columns the report treats the
   # embedding rows of B apart, and the grouped prior's own convergence checks
@@ -1597,6 +1631,11 @@ runOccJSDM <- function(data,
       observed_zeros = as.integer(colSums(list_data$count$y == 0, na.rm = TRUE)),
       size_step = size_step,
       size_acceptance = size_acceptance)
+    if (count_occ) {
+      infos$count$tau0_sd <- list_data$count$tau0_sd
+      infos$count$tau_sd <- list_data$count$tau_sd
+      infos$count$moves <- list_data$count$moves
+    }
   }
   infos$coef_prior <- coef_prior
   infos$covariate_group <- coef_prior_groups(coef_prior, occ_columns)
