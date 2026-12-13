@@ -71,3 +71,50 @@ test_that("the interweaving step can be switched off and its acceptance is recor
   set.seed(21); spatial <- shared_fit(simulate_fixture(model = "counts", n = 40, S = 4, M = 1, seed = 8, count_occupancy = TRUE), spatial = TRUE)
   expect_true(all(is.finite(spatial$results_output$jsdm_output$count_tau_output)))
 })
+
+test_that("the compensated shift leaves the expected counts alone and matches the joint density", {
+  case <- moves_case()
+  hyper <- list(mu_b0_mean = 0, mu_b0_sd = 2)
+  mu_b0 <- -0.5
+  eta <- case$design %*% case$own
+  ll <- case_loglik(case, eta)
+  joint <- function(own, tau0, mu) shared_log_joint(case$y, case$site_index, case$effort, case$design, own, tau0, case$tau,
+                                                    case$size, case$own_mean, case$own_sd, case$tau0_sd, case$tau_sd,
+                                                    mu_b0 = mu, hyper = hyper)
+  delta <- 0.37
+  shifted <- case$own; shifted[1, ] <- shifted[1, ] + delta
+  expected <- joint(shifted, case$tau0 - case$tau * delta, mu_b0 + delta) - joint(case$own, case$tau0, mu_b0)
+  got <- occJSDM:::count_shift_compensated_logratio(delta, eta, ll$l1, ll$l0, mu_b0, hyper, case$tau0, case$tau, case$tau0_sd)
+  expect_equal(got, expected)
+  before <- occJSDM:::count_abundance_predictor(eta, case$tau0, case$tau)
+  after <- occJSDM:::count_abundance_predictor(eta + delta, case$tau0 - case$tau * delta, case$tau)
+  expect_equal(after, before)
+})
+
+test_that("the recomputing shift matches the joint density", {
+  case <- moves_case()
+  hyper <- list(mu_b0_mean = 0, mu_b0_sd = 2)
+  mu_b0 <- -0.5
+  eta <- case$design %*% case$own
+  joint <- function(own, mu) shared_log_joint(case$y, case$site_index, case$effort, case$design, own, case$tau0, case$tau,
+                                              case$size, case$own_mean, case$own_sd, case$tau0_sd, case$tau_sd,
+                                              mu_b0 = mu, hyper = hyper)
+  delta <- -0.21
+  shifted <- case$own; shifted[1, ] <- shifted[1, ] + delta
+  got <- occJSDM:::count_shift_recompute_logratio(delta, eta, function(e) case_loglik(case, e), mu_b0, hyper)
+  expect_equal(got, joint(shifted, mu_b0 + delta) - joint(case$own, mu_b0))
+})
+
+test_that("the three shift settings run and are recorded", {
+  sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 1, useSpatField = FALSE, seed = 8, count_occupancy = TRUE)
+  fits <- lapply(c("none", "compensated", "both"), function(mode) {
+    set.seed(21); shared_fit(sim, MCMCparams = c(FIXTURE_MCMC, list(count_shift = mode)))
+  })
+  for (fit in fits) expect_true(all(is.finite(fit$results_output$jsdm_output$mu_b0_output)))
+  expect_identical(vapply(fits, function(f) f$infos$count$shift$mode, ""), c("none", "compensated", "both"))
+  expect_null(fits[[1]]$infos$count$shift$compensated)
+  expect_false(is.null(fits[[2]]$infos$count$shift$compensated$acceptance))
+  expect_false(is.null(fits[[3]]$infos$count$shift$recompute$acceptance))
+  expect_false(identical(fits[[1]]$results_output$jsdm_output$B0_output, fits[[2]]$results_output$jsdm_output$B0_output))
+  expect_false(identical(fits[[2]]$results_output$jsdm_output$B0_output, fits[[3]]$results_output$jsdm_output$B0_output))
+})

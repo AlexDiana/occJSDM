@@ -155,3 +155,19 @@ count_shift_recompute <- function(B0, mu_b0, eta, loglik, hyper, sd, proposals, 
   }
   list(B0 = B0, mu_b0 = mu_b0, eta = eta, l1 = ll$l1, accepted = accepted, sd = sd, t = t)
 }
+
+# What infos$count$shift records: the mode and, for each move that ran, each
+# chain's final proposal sd and its acceptance rates over the kept iterations
+# and over burn-in (NaN when there was no burn-in). parts holds each chain's
+# state of the moves, named "compensated" and "recompute".
+count_shift_record <- function(mode, parts) {
+  out <- list(mode = mode)
+  for (move in c("compensated", "recompute")) {
+    if (is.null(parts[[1]][[move]])) next
+    rate <- function(phase) vapply(parts, function(p)
+      p[[move]]$accepted[[phase]] / p[[move]]$proposed[[phase]], numeric(1))
+    out[[move]] <- list(sd = vapply(parts, function(p) p[[move]]$sd, numeric(1)),
+                        acceptance = rate("kept"), acceptance_burnin = rate("burnin"))
+  }
+  out
+}

@@ -1304,6 +1304,7 @@ runOccJSDM <- function(data,
         count_tau0_output <- array(NA, dim = c(S, niter, nchain))
         interweave_step <- matrix(NA, S, nchain)
         interweave_acceptance <- matrix(NA, S, nchain)
+        count_shift_parts <- vector("list", nchain)
         count_tau_output <- array(NA, dim = c(S, niter, nchain))
         if (!summarisedLatentPresences) {
           z_output <- array(NA, dim = c(n, S, niter, nchain))
@@ -1432,6 +1433,7 @@ runOccJSDM <- function(data,
           count_tau_output[,,chain] <- res$count$tau
           interweave_step[,chain] <- res$count$interweave$step
           interweave_acceptance[,chain] <- res$count$interweave$accepted_kept / (niter * nthin)
+          count_shift_parts[chain] <- list(res$count$shift)
           if (!summarisedLatentPresences) {
             z_output[,,,chain] <- dr$z
             psi_output[,,,chain] <- dr$psi
@@ -1644,6 +1646,7 @@ runOccJSDM <- function(data,
       infos$count$interweave <- if (isTRUE(list_data$count$moves$interweave))
         list(enabled = TRUE, step = interweave_step, acceptance = interweave_acceptance) else
         list(enabled = FALSE)
+      infos$count$shift <- count_shift_record(list_data$count$moves$shift, count_shift_parts)
     }
   }
   infos$coef_prior <- coef_prior

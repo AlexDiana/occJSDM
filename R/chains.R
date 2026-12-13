@@ -712,6 +712,19 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         interweave_step <- rep(count_interweave_initial_step, S)
         interweave_t <- 0L
         interweave_accepted_kept <- integer(S)
+        # The intercept shift moves (R/count_moves.R): "compensated" runs
+        # the compensated move, "both" that and then the recomputing move.
+        # Each makes b0_shift's default number of proposals per iteration
+        # with a proposal sd that starts at b0_shift_initial_sd(S) and adapts
+        # during burn-in.
+        count_shift_mode <- count_data$moves$shift
+        count_shift_proposals <- 5L
+        count_shift_hyper <- list_priors$intercept_prior
+        shift_moves <- switch(count_shift_mode, none = character(0),
+                              compensated = "compensated", both = c("compensated", "recompute"))
+        count_shift_state <- lapply(stats::setNames(shift_moves, shift_moves), function(move)
+          list(sd = b0_shift_initial_sd(S), t = 0L,
+               accepted = c(burnin = 0L, kept = 0L), proposed = c(burnin = 0L, kept = 0L)))
       }
 
       # The collapsed shift of mu_b0 and the B0 (R/b0_shift.R), on only with
@@ -818,7 +831,55 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
           interweave_t <- st_iw$t
           if (iter > nburn) interweave_accepted_kept <- interweave_accepted_kept + st_iw$accepted
         }
-        # (the shift moves go here)
+        # The intercept shift moves, with the occupancy state summed out:
+        # the compensated move leaves tau_0 + tau * eta and so l1 alone; the
+        # recomputing move changes l1, which the occupancy draw then uses.
+        shift_phase <- if (iter <= nburn) "burnin" else "kept"
+        if ("compensated" %in% shift_moves) {
+          cs <- count_shift_state$compensated
+          st_cs <- count_shift_compensated(list_jSDMparams$B0, list_jSDMparams$mu_b0,
+                                           list_jSDMparams$count_tau0, list_jSDMparams$count_tau,
+                                           eta, count_ll$l1, count_ll$l0, count_shift_hyper,
+                                           count_data$tau0_sd, sd = cs$sd,
+                                           proposals = count_shift_proposals,
+                                           adapt = iter <= nburn, t = cs$t)
+          list_jSDMparams$B0 <- st_cs$B0
+          list_jSDMparams$mu_b0 <- st_cs$mu_b0
+          list_jSDMparams$count_tau0 <- st_cs$tau0
+          eta <- st_cs$eta
+          cs$sd <- st_cs$sd
+          cs$t <- st_cs$t
+          cs$accepted[[shift_phase]] <- cs$accepted[[shift_phase]] + st_cs$accepted
+          cs$proposed[[shift_phase]] <- cs$proposed[[shift_phase]] + count_shift_proposals
+          count_shift_state$compensated <- cs
+        }
+        if ("recompute" %in% shift_moves) {
+          cr <- count_shift_state$recompute
+          shift_loglik <- function(e) count_occupancy_loglik(
+            count_data$y,
+            count_log_mean(count_abundance_predictor(e, list_jSDMparams$count_tau0,
+                                                     list_jSDMparams$count_tau),
+                           count_data$site_index, count_data$log_effort),
+            list_jSDMparams$size, count_data$site_index, n, zeros = count_zeros)
+          st_cr <- count_shift_recompute(list_jSDMparams$B0, list_jSDMparams$mu_b0, eta,
+                                         shift_loglik, count_shift_hyper, sd = cr$sd,
+                                         proposals = count_shift_proposals,
+                                         adapt = iter <= nburn, t = cr$t)
+          list_jSDMparams$B0 <- st_cr$B0
+          list_jSDMparams$mu_b0 <- st_cr$mu_b0
+          eta <- st_cr$eta
+          count_ll$l1 <- st_cr$l1
+          cr$sd <- st_cr$sd
+          cr$t <- st_cr$t
+          cr$accepted[[shift_phase]] <- cr$accepted[[shift_phase]] + st_cr$accepted
+          cr$proposed[[shift_phase]] <- cr$proposed[[shift_phase]] + count_shift_proposals
+          count_shift_state$recompute <- cr
+        }
+        if (length(shift_moves)) {
+          psi <- logistic(eta)
+          list_jSDMparams$eta <- eta
+          list_jSDMparams$psi <- psi
+        }
         z <- count_occupancy_z(eta, count_ll$l1, count_ll$l0)
       }
 
@@ -1106,6 +1167,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
     if (count_occ) {
       out$count$tau0 <- count_tau0_output_chain
       out$count$interweave <- list(step = interweave_step, accepted_kept = interweave_accepted_kept)
+      out$count$shift <- count_shift_state
       out$count$tau <- count_tau_output_chain
       if (!summarisedLatentPresences) out$count$present <- count_present_output_chain
     }
