@@ -52,7 +52,9 @@ site_waic_index <- function(x, size, upper, name) {
 #'
 #' @param fitModel Output from [runOccJSDM()]. Only non-spatial `binary`,
 #'   `occupancy`, `two_stage` and count (see [countModel]) models are currently
-#'   supported; a spatial count fit is refused.
+#'   supported, including the shared-predictor count model, whose site
+#'   likelihood sums each species' occupancy state out; a spatial count fit is
+#'   refused.
 #' @param threshold Detection threshold used when fitting. New fits save it;
 #'   older occupancy/two-stage fits require it explicitly. A different threshold
 #'   cannot be used to rescore a new fit.
@@ -187,6 +189,15 @@ computeSiteWAIC <- function(fitModel, threshold = NULL, draws = NULL,
     size <- get_array(jsdm$size_output, S, "size_output")
     if (any(size <= 0)) stop("Invalid negative-binomial sizes.", call. = FALSE)
   }
+  # The shared-predictor count model: tau_0 and tau, and whether zeros are
+  # absences.
+  count_occupancy <- counts && isTRUE(info$count$occupancy)
+  if (count_occupancy) {
+    count_tau0 <- get_array(jsdm$count_tau0_output, S, "count_tau0_output")
+    count_tau <- get_array(jsdm$count_tau_output, S, "count_tau_output")
+    if (any(count_tau <= 0)) stop("Invalid tau draws.", call. = FALSE)
+    absence <- identical(info$count$zeros, "absence")
+  }
 
   idx <- info$list_idx
   if (info$model == "binary") {
@@ -267,7 +278,11 @@ computeSiteWAIC <- function(fitModel, threshold = NULL, draws = NULL,
                                   site_waic_log_sigmoid(-collection_eta) + b), sample_site, reorder = TRUE)
     }
     scaled_loadings <- matrix(loadings[, , draw], factors, S) * sigma[draw]
-    evaluate <- if (counts) {
+    evaluate <- if (count_occupancy) {
+      function(rule) site_loglik_count_occupancy_cpp(eta, y, site_index, log_effort, size[, draw],
+        count_tau0[, draw], count_tau[, draw], scaled_loadings, rule$nodes, rule$log_weights,
+        absence = absence)[observed]
+    } else if (counts) {
       # The integrator scores every fitted site; keep the observed ones.
       function(rule) site_loglik_count_cpp(eta, y, site_index, log_effort, size[, draw],
         scaled_loadings, rule$nodes, rule$log_weights)[observed]

@@ -16,7 +16,9 @@ computeSiteWAIC(
 \arguments{
 \item{fitModel}{Output from \code{\link[=runOccJSDM]{runOccJSDM()}}. Only non-spatial \code{binary},
 \code{occupancy}, \code{two_stage} and count (see \link{countModel}) models are currently
-supported; a spatial count fit is refused.}
+supported, including the shared-predictor count model, whose site
+likelihood sums each species' occupancy state out; a spatial count fit is
+refused.}
 
 \item{threshold}{Detection threshold used when fitting. New fits save it;
 older occupancy/two-stage fits require it explicitly. A different threshold
