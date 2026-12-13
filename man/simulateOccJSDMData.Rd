@@ -108,6 +108,11 @@ simulateOccJSDMData(list_datasettings, list_params, list_jsdmParams, model)
   occupied with probability \code{plogis(eta)}, a count at an unoccupied
   site is 0, and a count at an occupied site is negative binomial with
   mean \code{effort * exp(count_tau0 + count_tau * eta)}.}
+  \item{count_zeros}{Optional, with \code{count_tau0} and
+  \code{count_tau}: \code{"mixed"} (the default) or \code{"absence"}.
+  Under \code{"absence"} the counts of an occupied site are redrawn until
+  at least one is positive, so that every occupied site is counted, as
+  \code{countModel$zeros = "absence"} assumes.}
   \item{useSpatField}{\code{TRUE} or \code{FALSE}; required. The spatial
   field is added to the occupancy linear predictor only when it is
   \code{TRUE}. When it is \code{FALSE}, \code{ds}, \code{sigma_s} and
@@ -151,7 +156,8 @@ count is negative binomial with mean \code{effort * exp(eta)}.
 and the site's covariates, and \code{true_params} gains
 \code{size_true} and \code{effort}; with \code{count_tau0} and
 \code{count_tau} it also gains \code{z_true} (the occupancy state,
-sites by species), \code{count_tau0_true} and \code{count_tau_true}.}
+sites by species), \code{count_tau0_true}, \code{count_tau_true} and
+\code{count_zeros_true}.}
 }
 \value{
 A list with two elements:

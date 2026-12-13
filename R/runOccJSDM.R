@@ -366,6 +366,13 @@ create_waic_quantities <- function(n_obs){
 #' A list that gives only some of these settings takes the rest from that
 #' default: \code{list(nchain = 1)} runs one chain of 5,000 burn-in and 5,000
 #' kept iterations.
+#' In the shared-predictor count model (\code{countModel} with
+#' \code{occupancy = TRUE}), \code{count_interweave} (default \code{TRUE})
+#' switches the interweaving step for \code{tau}, and \code{count_shift}
+#' (\code{"none"}, \code{"compensated"} or \code{"both"}; default
+#' \code{"compensated"} under the community intercept prior and \code{"none"}
+#' otherwise) chooses the intercept shift moves. Either entry in any other fit
+#' is an error. See \code{\link{countModel}}.
 #' With \code{listPriors$b0_prior = "community"} in an occupancy or two-stage
 #' fit, three further settings control the shift step described under
 #' \code{listPriors}: \code{b0_shift} (logical, default \code{TRUE};
@@ -384,7 +391,8 @@ create_waic_quantities <- function(n_obs){
 #' computing credible intervals for conditional/predictive occupancy
 #' probabilities but produces a much larger object.
 #' @param countModel (Optional) list that fits counts of individuals with a
-#' negative binomial model, for example \code{list(occupancy = FALSE)}. The
+#' negative binomial model, for example \code{list(occupancy = FALSE)} or
+#' \code{list(occupancy = TRUE)}. The
 #' default \code{NULL} fits the other models. See \code{\link{countModel}} for
 #' every entry and for what changes in the data and the output.
 #' @param listPriors (Optional) list of prior hyperparameters. Currently
@@ -404,6 +412,11 @@ create_waic_quantities <- function(n_obs){
 #' standard deviation of the half-normal prior on \code{1 / sqrt(size)}, where
 #' \code{size} is each species' negative binomial size; it needs
 #' \code{countModel} and must be a finite positive number.
+#' \code{count_tau0_sd} (default \code{2}) and \code{count_tau_sd} (default
+#' \code{1}) are the standard deviations of the Normal prior on each species'
+#' \code{tau_0} and of the half-normal prior on its \code{tau} in the
+#' shared-predictor count model; they need \code{countModel} with
+#' \code{occupancy = TRUE}. See \code{\link{countModel}}.
 #'
 #' For continuous responses, \code{tau_prior} selects the noise prior:
 #' \code{"inverse_gamma"} (current default) places an inverse-gamma prior on
@@ -575,7 +588,8 @@ create_waic_quantities <- function(n_obs){
 #'   either posterior means or full samples of \code{z_output} (latent
 #'   occupancy), \code{w_output} (latent collection), \code{psi_output}
 #'   (occupancy probabilities), and \code{theta_output} (collection
-#'   probabilities).}
+#'   probabilities). A count fit adds its own output; see
+#'   \code{\link{countModel}}.}
 #'   \item{infos}{Metadata about the fitted model (e.g. \code{S}, \code{n},
 #'   \code{M}, \code{K}, \code{speciesNames}, \code{primerNames},
 #'   \code{siteNames}, \code{ncov_psi}, \code{ncov_theta}, the \code{OTU}

@@ -287,44 +287,100 @@ returnSizeSummary <- function(fitModel, threshold = 0.5) {
 #'
 #' The `countModel` argument of [runOccJSDM()] fits a negative binomial joint
 #' species distribution model to counts of individuals. This page describes
-#' what the list holds and what changes in the data and the output.
+#' what the list holds, the two models it fits, and what changes in the data
+#' and the output.
 #'
 #' `countModel` is a list. It is `NULL` by default, and a count model is fitted
 #' only when you supply it; it is never chosen from the data. Its entries are:
 #' \describe{
 #'   \item{`occupancy`}{`TRUE` or `FALSE`, with no default. `FALSE` fits the
-#'   plain count JSDM. `TRUE` is the shared-predictor model, which is not
-#'   available yet and stops with an error.}
+#'   plain count JSDM. `TRUE` fits the shared-predictor model, described below.}
 #'   \item{`family`}{The count distribution. `"negbin"` (the default) is the
 #'   only value.}
 #'   \item{`offset`}{The name of a column of `data$info` that holds the effort
 #'   of each sample, such as hours of survey, on the natural scale. The effort
 #'   must be finite and positive, and the model uses its log as an offset. The
 #'   default is an effort of 1 for every sample.}
+#'   \item{`zeros`}{Only with `occupancy = TRUE`: `"mixed"` (the default) or
+#'   `"absence"`, how zeros are read; see below.}
 #' }
 #'
-#' With `occupancy = FALSE` the covariates in `occCovariates` act on the log of
-#' the expected count per unit of effort, despite the name of that argument.
-#' The intercepts are the log expected counts per unit of effort, and each
-#' species has its own negative binomial size, with a half-normal prior on
-#' `1 / sqrt(size)` whose standard deviation is `listPriors$size_prior_sd`
-#' (default 0.5; an error without `countModel`).
+#' @section The plain count JSDM (`occupancy = FALSE`):
+#' The covariates in `occCovariates` act on the log of the expected count per
+#' unit of effort, despite the name of that argument. The intercepts are the
+#' log expected counts per unit of effort, and each species has its own
+#' negative binomial size, with a half-normal prior on `1 / sqrt(size)` whose
+#' standard deviation is `listPriors$size_prior_sd` (default 0.5; an error
+#' without `countModel`).
 #'
-#' Use the model for counts of individuals: animals seen, plants counted,
-#' specimens caught. Do not use it for sequence read counts, which are not
+#' @section The shared-predictor model (`occupancy = TRUE`):
+#' Each site and species has a latent occupancy state, and one JSDM predictor
+#' `eta` (intercept, covariates, latent factors and the spatial field, as in an
+#' occupancy fit) does two jobs. It is the logit of the occupancy probability,
+#' `psi = plogis(eta)`, and, through two parameters per species, `tau_0` and
+#' `tau`, it gives the log of the expected count per unit of effort where the
+#' species is present, `tau_0 + tau * eta`. A count at an unoccupied site is 0;
+#' a count at an occupied site is negative binomial with mean
+#' `effort * exp(tau_0 + tau * eta)` and the species' size. The covariates in
+#' `occCovariates` therefore act on occupancy, on the log-odds scale, and the
+#' model assumes that occupancy and abundance rise together: `tau` is positive.
+#' `tau_0` is the log expected count per unit of effort where occupancy is
+#' 0.5, and `tau` is how much the log expected count rises per unit of the
+#' logit of occupancy.
+#'
+#' By default (`zeros = "mixed"`) a count at an occupied site can be zero: the
+#' count part is not truncated, so a zero is either an absence or a zero of
+#' the count distribution, and a zero from a long sample is stronger evidence
+#' of absence than a zero from a short one. With one sample per site the split
+#' of the zeros between absence and the count distribution rests on the shape
+#' of the count distribution, which the size sets; replicate samples per site
+#' are what separates them.
+#'
+#' With `zeros = "absence"` a site and species is absent when every observed
+#' count there is zero, and present otherwise, and the counts of a present
+#' site follow the negative binomial conditioned on at least one being
+#' positive (a hurdle model applied at the site). With one sample per site
+#' every zero is an absence. The size then no longer decides whether a zero is
+#' an absence, but the occupancy probability becomes the probability of
+#' counting the species at least once at a site sampled as the data were: it
+#' depends on effort, missed species are not estimated, and effort that
+#' varies between sites belongs among the occupancy covariates. The default is
+#' `"mixed"` until the stage 3 measurements have compared the two settings.
+#'
+#' The priors are: the intercepts and coefficients as in an occupancy fit
+#' (the community intercept prior is the default with more than one species);
+#' `tau_0` Normal with mean 0 and standard deviation `listPriors$count_tau0_sd`
+#' (default 2); `tau` half-normal with standard deviation
+#' `listPriors$count_tau_sd` (default 1); the size as in the plain count JSDM.
+#' Two settings of `MCMCparams` control extra moves: `count_interweave`
+#' (default `TRUE`) runs one interweaving step per species and iteration,
+#' which rescales `tau` against the species' coefficients and mixes the
+#' scale of the predictor far better when there is one sample per site; and
+#' `count_shift` (`"none"`, `"compensated"` or `"both"`; default
+#' `"compensated"` under the community intercept prior, `"none"` otherwise)
+#' adds moves that shift every intercept and the community mean together, the
+#' compensated one with `tau_0` moved so that the expected counts where
+#' present do not change. These four entries are an error in any other fit.
+#'
+#' A count model cannot be fitted with the grouped coefficient prior yet
+#' (`embeddingVars` or `b_prior = "grouped"`); that is an error.
+#'
+#' @section Data:
+#' Use either model for counts of individuals: animals seen, plants counted,
+#' specimens caught. Do not use them for sequence read counts, which are not
 #' counts of organisms.
 #'
 #' Without `countModel`, counts with repeated rows per site are fitted as an
 #' occupancy or two-stage model and cut to detections at `threshold`, with no
-#' warning. With
-#' `countModel`, repeated rows per site are replicate samples, every row is its
-#' own sample and `threshold` is not applied. The response `data$OTU` must hold
-#' whole numbers of at least 0. `collCovariates` are not accepted and give an
-#' error.
+#' warning. With `countModel`, repeated rows per site are replicate samples,
+#' every row is its own sample and `threshold` is not applied. The response
+#' `data$OTU` must hold whole numbers of at least 0. `collCovariates` are not
+#' accepted and give an error.
 #'
 #' A missing count (`NA`) is allowed and is left out of the likelihood. Every
 #' species needs at least one count that is not missing.
 #'
+#' @section Output:
 #' A count fit stores `size_output` (species by iterations by chains) and
 #' `zeros_output` (the zero counts of replicate data) in
 #' `results_output$jsdm_output`, and `infos$count`, a list of `family`, `occupancy`,
@@ -334,16 +390,42 @@ returnSizeSummary <- function(fitModel, threshold = 0.5) {
 #' counts left out), `size_step` (the size move's step) and `size_acceptance`
 #' (its acceptance rate, species by chains). A count fit is always sorted by
 #' `Site`, with any number of rows per site, so per-site results follow
-#' `infos$siteNames`. It has no `psi_output`. Read the size draws with
+#' `infos$siteNames`. Read the size draws with
 #' `returnPosteriorDraws(fit, "size")`, summarise them with
 #' [returnSizeSummary()], which flags the species whose size is set mostly by
 #' its prior (a count fit says how many at the end of the run), compare the
-#' zero counts with [returnZeroCheck()], and score the fit with [computeSiteWAIC()], which
-#' accepts non-spatial count fits. [returnCovariateEffect()],
+#' zero counts with [returnZeroCheck()], and score the fit with
+#' [computeSiteWAIC()], which accepts non-spatial count fits.
+#'
+#' A plain count fit has no `psi_output`. [returnCovariateEffect()],
 #' [plotCovariateEffect()] and [predictNewSites()] give the expected count per
-#' unit of effort. The functions that return occupancy probabilities, such as
-#' [returnOccupancyRates()] and [computeConditionalOccupancyProbs()], stop with
-#' an error for a count fit.
+#' unit of effort, and the functions that return occupancy probabilities,
+#' such as [returnOccupancyRates()] and [computeConditionalOccupancyProbs()],
+#' stop with an error.
+#'
+#' A shared-predictor fit also stores `count_tau0_output` and
+#' `count_tau_output` (species by iterations by chains) in
+#' `results_output$jsdm_output`; `z_output` and `psi_output` as an occupancy
+#' fit stores them (posterior means, or draws with
+#' `summarisedLatentPresences = FALSE`); and `count_present_output`, the
+#' expected count where present per unit of effort, `exp(tau_0 + tau * eta)`,
+#' in the same form as `psi_output`. Its replicate zeros draw a fresh
+#' occupancy state, and its stored WAIC has one term per site and species with
+#' the occupancy state summed out. `infos$count` adds `tau0_sd`, `tau_sd`,
+#' `moves` (the two settings above), `zeros`, `interweave` (whether the step
+#' ran and, when it did, each species' final step and acceptance rate, species
+#' by chains) and `shift` (the mode and, for each move that ran, each chain's
+#' final proposal standard deviation and acceptance rates). Read `tau_0` and
+#' `tau` with `returnPosteriorDraws(fit, "count_tau0")` and
+#' `returnPosteriorDraws(fit, "count_tau")`; [returnConvergenceDiagnostics()]
+#' reports both. The occupancy functions, such as [returnOccupancyRates()] and
+#' [computeConditionalOccupancyProbs()], work as for an occupancy fit, and
+#' [returnCovariateEffect()] is on the scale of the occupancy probability.
+#' [predictNewSites()] takes `quantity`: `"occupancy"` (the default),
+#' `"count_present"`, `"count"` (with absences included) or `"detection"`
+#' (the probability of counting at least one individual at a given `effort`).
+#' The variation partitioning is on the standard deviation across sites of
+#' the expected count with absences included, `psi * exp(tau * eta)`.
 #'
 #' @name countModel
 #' @seealso [runOccJSDM()], [simulateOccJSDMData()] (with `model = "counts"`),
