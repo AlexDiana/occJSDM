@@ -1902,8 +1902,25 @@ createSpatialPredMatrix <- function(Xs, l_s_grid, X_tilde, list_Xs_mat){
 #'
 #' @details
 #' Compute the credible interval of the occupancy probability at new sites. For
-#' a count fit (see \code{\link{countModel}}) the quantity is the expected count
-#' per unit of effort at the new sites, not an occupancy probability.
+#' a plain count fit (see \code{\link{countModel}}) the quantity is the expected
+#' count per unit of effort at the new sites, not an occupancy probability.
+#'
+#' For a shared-predictor count fit (\code{countModel$occupancy = TRUE})
+#' \code{quantity} chooses what is returned, computed per draw from the
+#' predictor \code{lp} at a new site, \code{psi = plogis(lp)} and the expected
+#' count where present per unit of effort \code{mu = exp(count_tau0 + count_tau * lp)}:
+#' \code{"occupancy"} (the default) is \code{psi}; \code{"count_present"} is
+#' \code{mu}; \code{"count"} is \code{psi * mu}, the expected count per unit of
+#' effort with absences included; and \code{"detection"} is the probability of
+#' counting at least one individual in one sample of the given \code{effort},
+#' \code{psi * (1 - (size / (size + effort * mu))^size)}. Under
+#' \code{countModel$zeros = "absence"} a present species is counted by
+#' definition: \code{"occupancy"} is then the probability that the species is
+#' counted at least once at a site sampled as the data were, \code{"count_present"}
+#' is the expected count of one sample of the given \code{effort} at a site
+#' where the species is counted, \code{mu_e / (1 - (size / (size + mu_e))^size)}
+#' with \code{mu_e = effort * mu}, \code{"count"} is \code{psi} times that, and
+#' \code{"detection"} is an error.
 #'
 #' @param fitModel Output from the function runOccJSDM
 #' @param X_psi Occupancy covariates matrix for the new locations. Required
@@ -1923,6 +1940,15 @@ createSpatialPredMatrix <- function(Xs, l_s_grid, X_tilde, list_Xs_mat){
 #' Resolved the same way as \code{useEnvCov}.
 #' @param summarised Should the output be return in the form of quantiles? Set to TRUE if the number of sites is very large
 #' @param confidence If quantiles are returned, the confidence level of the quantiles.
+#' @param quantity For a shared-predictor count fit only: \code{"occupancy"}
+#' (the default), \code{"count_present"}, \code{"count"} or
+#' \code{"detection"}; see Details. \code{NULL} (the default) gives
+#' \code{"occupancy"} for such a fit; any other value with any other fit is an
+#' error.
+#' @param effort For a shared-predictor count fit only: the effort of one
+#' sample at the new sites, on the scale of \code{countModel$offset}, used by
+#' \code{"detection"} and, under \code{zeros = "absence"}, by
+#' \code{"count_present"} and \code{"count"}. The default is 1.
 #'
 #' @return An array of size (,sites,species) with either the quantiles or the
 #' iterations in the first dimension
@@ -1941,10 +1967,38 @@ predictNewSites <- function(fitModel,
                             useBiotic = NULL,
                             summarised = T,
                             confidence = .95,
-                            verbose = T
+                            verbose = T,
+                            quantity = NULL,
+                            effort = 1
 ){
 
   S <- fitModel$infos$S
+
+  # The shared-predictor count model: which quantity, at which effort.
+  count_settings <- NULL
+  if (identical(fitModel$infos$jsdmModel, "counts_occupancy")) {
+    if (is.null(quantity)) quantity <- "occupancy"
+    quantities <- c("occupancy", "count_present", "count", "detection")
+    if (!is.character(quantity) || length(quantity) != 1L || is.na(quantity) ||
+        !quantity %in% quantities)
+      stop("quantity must be one of ", paste0("\"", quantities, "\"", collapse = ", "),
+           call. = FALSE)
+    if (!is.numeric(effort) || length(effort) != 1L || !is.finite(effort) || effort <= 0)
+      stop("effort must be a finite positive number", call. = FALSE)
+    absence <- identical(fitModel$infos$count$zeros, "absence")
+    if (absence && quantity == "detection")
+      stop("detection is not defined when zeros are absences: a present species ",
+           "is counted by definition", call. = FALSE)
+    jsdm <- fitModel$results_output$jsdm_output
+    per_draw <- function(x) aperm(apply(x, 1, c), c(2, 1))
+    count_settings <- list(tau0 = per_draw(jsdm$count_tau0_output),
+                           tau = per_draw(jsdm$count_tau_output),
+                           size = per_draw(jsdm$size_output),
+                           quantity = quantity, effort = effort, absence = absence)
+  } else if (!is.null(quantity)) {
+    stop("quantity applies only to a shared-predictor count fit ",
+         "(countModel = list(occupancy = TRUE))", call. = FALSE)
+  }
   speciesNames <- fitModel$infos$speciesNames
 
   areEnvCovEstimated <- fitModel$infos$ncov_psi > 0
@@ -2061,7 +2115,8 @@ predictNewSites <- function(fitModel,
       conflevels,
       useEnvCov, useSpatial, useBiotic,
       fitModel$infos$jsdmModel,
-      verbose)
+      verbose,
+      count = count_settings)
 
   }
 
