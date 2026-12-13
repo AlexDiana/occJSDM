@@ -1,0 +1,44 @@
+
+== fit_site -- two_stage model, 103 sites
+      param         label1   mean   q2.5 q97.5  rhat      ess
+  beta0_psi    Delphinidae -0.113 -1.334 1.182 1.002 1548.146
+   beta_psi cruiseFall2023 -0.492 -2.509 1.583 1.011  811.992
+   beta_psi habitatInshore  1.605  0.158 3.832 1.005 1230.062
+ beta_theta    (Intercept) -0.511 -1.896 1.234 1.001 2064.146
+ beta_theta methodMOSAIC_A  2.131  0.532 3.849 1.000 5535.190
+          p              1  0.812  0.703 0.915 1.001 1913.022
+          q              1  0.159  0.078 0.242 1.001 1795.042
+     theta0    Delphinidae  0.047  0.001 0.152 1.000 5459.977
+Method effect ( beta_theta ): odds ratio 8.2 (95% CrI 1.7 to 47.0); P(MOSAIC-A > CTD) = 0.995; 40000 draws 
+
+== fit_filter -- occupancy model, 137 sites
+      param                label1   mean   q2.5  q97.5  rhat      ess
+  beta0_psi           Delphinidae -1.397 -2.571 -0.306 1.001 5910.574
+   beta_psi        cruiseFall2023 -0.813 -1.813  0.114 1.000 5428.173
+   beta_psi habitat_filterInshore  1.472  0.521  2.533 1.000 4876.317
+   beta_psi        methodMOSAIC_A  1.277  0.235  2.404 1.000 4613.643
+ beta_theta                     1  1.197  0.620  1.875 1.000 2730.951
+     theta0           Delphinidae  0.129  0.050  0.210 1.001 2971.046
+Method effect ( beta_psi ): odds ratio 3.5 (95% CrI 1.3 to 11.1); P(MOSAIC-A > CTD) = 0.992; 40000 draws 
+
+== fit_site_nofp -- two_stage model, 103 sites
+      param         label1   mean   q2.5 q97.5  rhat       ess
+  beta0_psi    Delphinidae  1.293  0.380 2.417 1.001  4224.559
+   beta_psi cruiseFall2023  0.316 -0.957 2.410 1.002  1104.604
+   beta_psi habitatInshore  1.301 -0.118 3.801 1.005  1146.832
+ beta_theta    (Intercept) -0.330 -1.179 0.576 1.000  9135.106
+ beta_theta methodMOSAIC_A  2.748  1.479 4.324 1.000  4319.181
+          p              1  0.628  0.564 0.691 1.000 14449.570
+          q              1  0.001  0.000 0.004 1.000 10901.654
+     theta0    Delphinidae  0.001  0.000 0.004 1.000 38315.805
+Method effect ( beta_theta ): odds ratio 14.8 (95% CrI 4.4 to 75.5); P(MOSAIC-A > CTD) = 1.000; 40000 draws 
+
+== fit_filter_nofp -- occupancy model, 137 sites
+      param                label1   mean   q2.5 q97.5 rhat       ess
+  beta0_psi           Delphinidae -0.546 -1.610 0.451    1  6888.562
+   beta_psi        cruiseFall2023 -0.791 -1.713 0.117    1  6348.552
+   beta_psi habitat_filterInshore  1.342  0.378 2.511    1  4293.899
+   beta_psi        methodMOSAIC_A  1.686  0.692 2.761    1  5225.047
+ beta_theta                     1  0.514  0.240 0.791    1 18861.211
+     theta0           Delphinidae  0.001  0.000 0.004    1 25594.709
+Method effect ( beta_psi ): odds ratio 5.3 (95% CrI 2.0 to 15.8); P(MOSAIC-A > CTD) = 1.000; 40000 draws 

@@ -34,6 +34,12 @@ treated as ordinary measured covariates.
 Each embedding variable must be numeric, must vary across sites and must
 not be in \code{splineVars} (so \code{splineVars = TRUE} rejects any
 \code{embeddingVars}). The fit needs more than one species.
+
+Measured covariates can be splines beside an embedding: name them in
+\code{splineVars}, for example \code{splineVars = c("temperature", "depth")}, and
+leave the embedding columns out. Their basis columns are measured columns,
+sharing the measured-group scale with the straight-line covariates, and the
+embedding columns stay straight lines with their own scales.
 }
 
 \section{What else changes}{

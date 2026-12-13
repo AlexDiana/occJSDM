@@ -326,6 +326,22 @@ create_waic_quantities <- function(n_obs){
 #'   every location as a support point. Short-range spatial patterns may
 #'   require more support points; check that increasing their number does
 #'   not materially change the estimated field or occupancy probabilities.}
+#'   \item{splineVars}{Occupancy covariates to fit as smooth curves instead
+#'   of straight lines: \code{TRUE} for every numeric occupancy covariate,
+#'   \code{FALSE} (the default) for none, or a character vector of names
+#'   from \code{occCovariates}. Each is standardised and expanded into a
+#'   cubic B-spline basis of 5 columns (\code{splines::bs(df = 5)}), named
+#'   \code{<name>_s1} to \code{<name>_s5}, whose coefficients have the same
+#'   prior as any other occupancy coefficient. There is no smoothing penalty.
+#'   A covariate with fewer than 50 distinct site values is fitted as a
+#'   straight line instead, with a message. Collection, spatial and trait
+#'   covariates are always straight lines. Read a spline with
+#'   \code{\link{plotCovariateEffect}()} or \code{\link{returnCovariateEffect}()},
+#'   which rebuild the curve from its basis, and not with
+#'   \code{plotOccupancyCovariates()}, which shows one coefficient per basis
+#'   column. With \code{embeddingVars}, name only the measured covariates:
+#'   an embedding column cannot be a spline, so \code{TRUE} is an error
+#'   there.}
 #'   \item{embeddingVars}{An experimental entry, documented in the
 #'   \link[=grouped-prior]{grouped-prior} help page.}
 #' }

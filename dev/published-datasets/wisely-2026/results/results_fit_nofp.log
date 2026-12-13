@@ -1,0 +1,134 @@
+pmset:  lowpowermode         0 
+Detected repeated observation for some sample
+Count data detected
+occJSDM has inferred two stage (eDNA style) data
+Check your data if this is not what you were expecting!
+Running MCMC
+Running 4 chains on 4 workers, 1 RcppParallel thread each. Follow progress with: tail -f /var/folders/s1/wpx8hzv51s9441b4gxsrd_7w0000gn/T//RtmpcEEzdI/occJSDM-progress-1622a31eba5f5.log
+Chain 1 finished in 6.2 s
+Chain 2 finished in 6.3 s
+Chain 3 finished in 6.3 s
+Chain 4 finished in 6.2 s
+
+Parameter Set: beta_theta (Flattened N = 2)
+--------------------------------------------------
+  R-hat | Max:    1.000 | Mean:   1.000
+  ESS   | Min:   4319.2 | Mean:  6727.1
+
+Parameter Set: p (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.000 | Mean:   1.000
+  ESS   | Min:  14449.6 | Mean: 14449.6
+
+Parameter Set: q (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.000 | Mean:   1.000
+  ESS   | Min:  10901.7 | Mean: 10901.7
+
+Parameter Set: theta0 (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.000 | Mean:   1.000
+  ESS   | Min:  38315.8 | Mean: 38315.8
+
+Parameter Set: B0 (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.001 | Mean:   1.001
+  ESS   | Min:   4224.6 | Mean:  4224.6
+
+Parameter Set: B (Flattened N = 2)
+--------------------------------------------------
+  R-hat | Max:    1.005 | Mean:   1.004
+  ESS   | Min:   1104.6 | Mean:  1125.7
+
+Parameter Set: A (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.001 | Mean:   1.001
+  ESS   | Min:   2697.6 | Mean:  2697.6
+
+Parameter Set: C (Flattened N = 2)
+--------------------------------------------------
+  R-hat | Max:    1.001 | Mean:   1.001
+  ESS   | Min:   3899.8 | Mean:  4091.1
+
+Parameter Set: As_output
+--------------------------------------------------
+  [Skipped: All parameters in this set are fixed/constant]
+
+Parameter Set: sigmab (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.000 | Mean:   1.000
+  ESS   | Min:  32031.6 | Mean: 32031.6
+
+Parameter Set: sigmabs_output
+--------------------------------------------------
+  [Skipped: All parameters in this set are fixed/constant]
+
+Parameter Set: sigmah (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.000 | Mean:   1.000
+  ESS   | Min:  39483.2 | Mean: 39483.2
+
+==================================================
+site fit seconds: 7.087 
+Sample column missing, but detected repeated observations for some sites
+Count data detected
+occJSDM has inferred occupancy data
+Check your data if this is not what you were expecting!
+Running MCMC
+Running 4 chains on 4 workers, 1 RcppParallel thread each. Follow progress with: tail -f /var/folders/s1/wpx8hzv51s9441b4gxsrd_7w0000gn/T//RtmpcEEzdI/occJSDM-progress-1622a73cfbf59.log
+Chain 1 finished in 6.7 s
+Chain 2 finished in 6.6 s
+Chain 3 finished in 6.6 s
+Chain 4 finished in 6.6 s
+
+Parameter Set: beta_theta (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.000 | Mean:   1.000
+  ESS   | Min:  18861.2 | Mean: 18861.2
+
+Parameter Set: theta0 (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.000 | Mean:   1.000
+  ESS   | Min:  25594.7 | Mean: 25594.7
+
+Parameter Set: B0 (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.000 | Mean:   1.000
+  ESS   | Min:   6888.6 | Mean:  6888.6
+
+Parameter Set: B (Flattened N = 3)
+--------------------------------------------------
+  R-hat | Max:    1.000 | Mean:   1.000
+  ESS   | Min:   4293.9 | Mean:  5289.2
+
+Parameter Set: A (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.000 | Mean:   1.000
+  ESS   | Min:   9010.7 | Mean:  9010.7
+
+Parameter Set: C (Flattened N = 3)
+--------------------------------------------------
+  R-hat | Max:    1.000 | Mean:   1.000
+  ESS   | Min:   7603.1 | Mean: 10293.5
+
+Parameter Set: As_output
+--------------------------------------------------
+  [Skipped: All parameters in this set are fixed/constant]
+
+Parameter Set: sigmab (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.000 | Mean:   1.000
+  ESS   | Min:  30003.0 | Mean: 30003.0
+
+Parameter Set: sigmabs_output
+--------------------------------------------------
+  [Skipped: All parameters in this set are fixed/constant]
+
+Parameter Set: sigmah (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.000 | Mean:   1.000
+  ESS   | Min:  40308.6 | Mean: 40308.6
+
+==================================================
+filter fit seconds: 7.5 
+DONE
