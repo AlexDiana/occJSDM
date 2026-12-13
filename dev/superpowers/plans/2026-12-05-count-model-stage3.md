@@ -4,7 +4,7 @@
 
 **Goal:** Fit the shared-predictor count model through `runOccJSDM()`, asked for with `countModel = list(occupancy = TRUE)`: a latent occupancy state for each site and species, and one JSDM predictor that is the logit of occupancy and, through two parameters per species, the log of the expected count where the species is present. Then measure the model at 1, 3 and 5 samples per site. Every other fit stays identical draw for draw.
 
-**Architecture:** As in stage 2, the likelihood enters the sampler only through the two inputs of the existing Gaussian block, `k` and `Omega`, which now add an occupancy term to the count term of the occupied cells. Three things are new around that block: a draw of the occupancy state, a truncated bivariate normal draw of `tau_0` and `tau` for each species from the same Polya-Gamma weights, and two kinds of Metropolis move made with the occupancy state summed out (Alex's interweaving step and the intercept shift moves). All new sampler code is R, in two new files; the only C++ additions are one site-level likelihood for `computeSiteWAIC()` and four prediction quantities.
+**Architecture:** As in stage 2, the likelihood enters the sampler only through the two inputs of the existing Gaussian block, `k` and `Omega`, which now add an occupancy term to the count term of the occupied cells. Three things are new around that block: a draw of the occupancy state, a truncated bivariate normal draw of `tau_0` and `tau` for each species from the same Polya-Gamma weights, and two kinds of Metropolis move made with the occupancy state summed out (Alex's interweaving step and the intercept shift moves). A second setting, `countModel$zeros = "absence"`, makes every site with no positive count an absence (Alex's proposal; Task 12a), with the counts of a present site conditioned on at least one being positive and a geometric augmentation that keeps the Polya-Gamma form. All new sampler code is R, in two new files; the only C++ additions are one site-level likelihood for `computeSiteWAIC()` and four prediction quantities.
 
 **Tech Stack:** R 4.6.1 (`/usr/local/bin/Rscript`), Rcpp and RcppArmadillo, testthat 3e, devtools, roxygen2, MASS for one test.
 
@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - With `countModel = NULL`, and with `countModel = list(occupancy = FALSE)`, every fit is identical draw for draw to the same fit before this stage, and its stored output has the same elements. Task 1 saves reference fits before any edit and later tasks check against them.
-- The count part is not truncated (Doug, 5 December 2026). A count at an occupied site can be zero, and a count at an unoccupied site is exactly zero.
+- By default the count part is not truncated (Doug, 5 December 2026). A count at an occupied site can be zero, and a count at an unoccupied site is exactly zero. The setting `zeros = "absence"` of Task 12a is the one exception (Doug, 13 December 2026).
 - `tau_0` and `tau` are per species, with independent priors and no pooling (question 17). `tau` is positive.
 - The size keeps stage 2's prior, update and flag: `listPriors$size_prior_sd`, `count_size_step()`, `returnSizeSummary()` and the message at the end of a fit.
 - The intercepts of a shared-predictor fit get the community prior by default when there is more than one species (question 8).
@@ -34,7 +34,8 @@
 
 Each of these goes beyond the design. Those marked decided are settled. The rest are Claude's proposals, each marked with who should confirm it.
 
-- **No truncation (decided, Doug, 5 December 2026).** Alex asked on pull request 51 whether the count part should be truncated to positive counts, because zeros are otherwise shared between absence and the count distribution. Doug decided to keep zeros possible at occupied sites and to have stage 3 measure the indeterminacy. Truncation would make every zero an absence, would give a site with counts of 0 and 3 a likelihood of zero, would stop effort from explaining a zero, and would break the Polya-Gamma form. Alex raised it again on 12 December 2026, on pull request 54: for a species with a very low count only the occupancy part should contribute, whatever the size, and making every zero a confirmed absence would make the occupancy part independent of the size. Doug kept the decision on 12 December 2026. Making every zero an absence removes the dependence on the size by fixing the probability of a zero at an occupied site at 0, so the occupancy probability would become the probability of counting at least one individual, biased low for exactly the rare species. What the size decides with one sample per site is measured instead, by Task 14 and by Task 15, which Doug chose to build for this reason.
+- **No truncation (decided, Doug, 5 December 2026).** Alex asked on pull request 51 whether the count part should be truncated to positive counts, because zeros are otherwise shared between absence and the count distribution. Doug decided to keep zeros possible at occupied sites and to have stage 3 measure the indeterminacy. Truncation would make every zero an absence, would give a site with counts of 0 and 3 a likelihood of zero, would stop effort from explaining a zero, and would break the Polya-Gamma form. Alex raised it again on 12 December 2026, on pull request 54: for a species with a very low count only the occupancy part should contribute, whatever the size, and making every zero a confirmed absence would make the occupancy part independent of the size. Doug kept the decision on 12 December 2026. Making every zero an absence removes the dependence on the size by fixing the probability of a zero at an occupied site at 0, so the occupancy probability would become the probability of counting at least one individual, biased low for exactly the rare species. What the size decides with one sample per site is measured instead, by Task 14 and by Task 15, which Doug chose to build for this reason. On 13 December 2026 Alex explained the proposal further (to Doug): for species with low counts the variance of the counts ends up deciding whether a zero is a true absence, which is fine in theory but in practice leads to indeterminacy, and nothing is lost because every zero still contributes to the presence process. Doug then chose to build it as a second setting, below.
+- **Zeros as absences, a second setting (decided, Doug, 13 December 2026).** `countModel$zeros` is "mixed" (the default) or "absence" (Task 12a). Under "absence" a site and species with no positive count is absent, and the counts of a present site follow the negative binomial conditioned on at least one being positive. Alex proposed it per zero; with replicate samples it has to apply per site, because a zero beside a positive count at the same site cannot be an absence. It removes the size from the split of zeros, at the price that the occupancy probability becomes the probability of counting the species at least once: it depends on effort, and missed species are not estimated. Which costs more depends on how often a present species goes uncounted, so Task 14 fits both settings on data where that happens and on data where it does not, and the default is set from that comparison. Truncation was earlier said to break the Polya-Gamma form; a geometric augmentation (Task 12a) avoids that.
 - **How the indeterminacy is measured (decided, Doug, 5 December 2026).** By what a user of the model would read: the error and 95% interval coverage of each species' number of occupied sites, a calibration table for the all-zero cells (the posterior probability of presence against the share truly occupied), and the expected number of missed species per plot against the truth and against Chao1. All at 1, 3 and 5 samples per site, by rarity band. Task 14.
 - **The priors on `tau_0` and `tau` (Claude; confirmed by Alex on 12 December 2026, question 17).** `tau_0` is Normal with mean 0 and standard deviation 2. `tau` is Normal with mean 0 and standard deviation 1, truncated to positive values. They are `listPriors$count_tau0_sd` and `listPriors$count_tau_sd`. `tau_0` is the log of the expected count per unit of effort at a site where occupancy is 0.5, so its prior covers 0.02 to 50 individuals. A `tau` of 1 means that one more unit on the logit scale of occupancy multiplies abundance by 2.7; the prior's median is 0.67 and its 97.5% point is 2.2. With one sample per site the prior on `tau` helps to set the scale of the predictor, so Task 14 reports how far the data move `tau` from it.
 - **Names in code (Claude).** The data model stays "counts". The JSDM model, `jsdmModel`, is "counts" for the plain count JSDM and `"counts_occupancy"` for the shared-predictor model, so every existing test of `jsdmModel == "counts"` keeps meaning "the predictor is a log expected count". `infos$count$occupancy` is `TRUE`.
@@ -1009,12 +1010,111 @@ git add src R tests/testthat/test-site-waic.R
 git commit -m "Site-level WAIC for the shared-predictor count model"
 ```
 
+### Task 12a: Zeros as absences, a second setting
+
+**Added 13 December 2026 (Doug).** Alex proposed on 12 and 13 December 2026 that every zero be a confirmed absence, so that for a species with low counts the size no longer decides whether a zero is an absence or a zero of the count process. Doug chose to build it as a second setting beside the default and to let Task 14 compare the two. With one sample per site the setting is exactly Alex's proposal. With replicate samples a zero at a site where another sample counted the species cannot be an absence, so the setting applies at the site: a site and species is absent when every observed count there is zero, and present otherwise, and the counts of a present site follow the negative binomial conditioned on at least one being positive.
+
+**Files:**
+- Modify: `R/count_model.R` (`read_count_model()` reads `zeros`), `R/count_occupancy.R` (`count_occupancy_loglik()` gains `zeros`; one new function), `R/count_pieces.R` (`count_size_step()` gains `site_index = NULL`), `R/jsdmfun.R` and `R/chains.R` (the branch of Task 6), `R/simulateData.R`, `src/site_waic.cpp` and `R/site-waic.R`, `R/output.R` (`predictNewSites()`), `R/runOccJSDM.R` (`infos$count$zeros`)
+- Test: `tests/testthat/test-count-occupancy-pieces.R`, `tests/testthat/test-count-occupancy.R`, `tests/testthat/test-site-waic.R`, `tests/testthat/test-count-occupancy-output.R`
+
+**Interfaces:**
+- Produces: `countModel$zeros`, "mixed" (the default: a zero at an occupied site can come from the count process) or "absence" (Alex's setting). Only with `occupancy = TRUE`. Stored as `infos$count$zeros` and `list_data$count$zeros`.
+- Produces: `count_occupancy_loglik(y, log_mean, size, site_index, n, zeros = "mixed")`. Under "absence", with `P0` the probability under the negative binomial that every observed count of the site is zero, `l1` is the sum of the log probabilities of the counts minus `log(1 - P0)` where a count is positive, and `-Inf` where every observed count is zero; `l0` is as before. A site with no observed count keeps `l1 = 0` and `l0 = 0` under both settings.
+- Produces: `count_truncation_draw(log_p0)`: one draw per present cell of `m`, the number of all-zero copies of the site, from the geometric distribution with probability `P0^m * (1 - P0)` for `m` = 0, 1, 2, and so on. `log_p0` is `n` by `S`; cells with no positive count give `m = 0`.
+- Produces: `count_occupancy_working_response(..., zeros = "mixed")`. Under "absence" each present cell's count term adds `m` all-zero copies of its sample rows, so each sample row gains a Polya-Gamma weight from `PG(m * size, phi)` and a term `-m * size / 2` in `S1`.
+- Produces: `count_size_step(..., site_index = NULL)`. With `site_index` given, each species' log-likelihood subtracts `log(1 - P0)` for every site with a positive count. With `NULL`, nothing changes, so stage 2's fits stay identical draw for draw.
+- Produces: `simulateOccJSDMData()` with `list_jsdmParams$count_zeros = "absence"` redraws the counts of an occupied site until at least one is positive, so that every occupied site is counted. `true_params` gains `count_zeros_true`.
+- Produces: `site_loglik_count_occupancy_cpp(..., absence)`, with a trailing logical that adds the truncation term at the node's predictor.
+- Produces: under "absence", `predictNewSites()` offers "occupancy", read as the probability that the species is counted at least once at a site sampled as the data were, and "count", `psi * mu_e / (1 - (size / (size + mu_e))^size)` with `mu_e = effort * mu`. "count_present" is the second factor alone. "detection" is refused, because under this setting a present species is counted by definition.
+
+How the setting fits the rest of the sampler: with `l1 = -Inf` at the all-zero sites, the marginal of Task 4 becomes `log(1 - psi)` there and `log(psi) + l1` at the counted sites, which is the hurdle likelihood; the occupancy draw of Task 4 gives `z = 0` and `z = 1` there, and the interweaving and shift moves of Tasks 7 and 8 use the marginal unchanged. Only the working response and the size step need the new terms. The geometric augmentation keeps the Polya-Gamma form: the joint density of the counts and `m` is the untruncated density times `P0^m`, whose sum over `m` is the truncated density, and given `m` the copies are untruncated zeros.
+
+- [ ] **Step 1: Write the failing tests.**
+
+```r
+test_that("zeros as absences: the site log-likelihoods are the hurdle's", {
+  a <- occJSDM:::count_abundance_predictor(eta, tau0, tau)
+  log_mean <- occJSDM:::count_log_mean(a, site_index, log_effort)
+  mixed <- occJSDM:::count_occupancy_loglik(y, log_mean, size, site_index, 3L)
+  got <- occJSDM:::count_occupancy_loglik(y, log_mean, size, site_index, 3L, zeros = "absence")
+  p0 <- matrix(stats::dnbinom(0, size = rep(size, each = 6), mu = as.vector(exp(log_mean)), log = TRUE), 6, 2)
+  p0[is.na(y)] <- 0
+  log_p0 <- unname(rowsum(p0, site_index))
+  positive <- mixed$l0 == -Inf
+  observed <- unname(rowsum(1 * !is.na(y), site_index)) > 0
+  expect_equal(got$l1[positive], mixed$l1[positive] - log(-expm1(log_p0[positive])))
+  expect_true(all(got$l1[!positive & observed] == -Inf))
+  expect_identical(got$l1[!observed], 0)
+  expect_identical(got$l0, mixed$l0)
+  marginal <- occJSDM:::count_occupancy_marginal(eta, got$l1, got$l0)
+  psi <- stats::plogis(eta)
+  expect_equal(marginal[positive], log(psi[positive]) + got$l1[positive])
+  expect_equal(marginal[!positive & observed], log(1 - psi[!positive & observed]))
+  expect_error(occJSDM:::count_occupancy_loglik(y, log_mean, size, site_index, 3L, zeros = "all"), "zeros must be")
+})
+
+test_that("the number of all-zero copies is geometric", {
+  set.seed(6)
+  log_p0 <- matrix(log(c(0.2, 0.9, 0.995)), 20000, 3, byrow = TRUE)
+  m <- occJSDM:::count_truncation_draw(log_p0)
+  p0 <- exp(log_p0[1, ])
+  expect_lt(max(abs(colMeans(m) / (p0 / (1 - p0)) - 1)), 0.04)
+  expect_true(all(m >= 0 & m == round(m)))
+})
+
+test_that("the augmented Gibbs draws of tau_0 match the truncated posterior", {
+  # one species, tau and size fixed, 25 present sites with one sample each: the posterior of tau_0
+  # under the zero-truncated likelihood, on a grid, against 20,000 augmented Gibbs iterations
+  set.seed(31)
+  n <- 25
+  e <- stats::rnorm(n)
+  yy <- matrix(pmax(1, stats::rnbinom(n, size = 1.2, mu = 1)), n, 1)
+  grid <- seq(-4, 3, by = 0.002)
+  logpost <- vapply(grid, function(t0) {
+    mu <- exp(t0 + 0.8 * e)
+    sum(stats::dnbinom(yy, size = 1.2, mu = mu, log = TRUE) - log(1 - stats::dnbinom(0, size = 1.2, mu = mu))) +
+      stats::dnorm(t0, 0, 2, log = TRUE)
+  }, 0)
+  w <- exp(logpost - max(logpost)); w <- w / sum(w)
+  draws <- occJSDM:::count_truncation_gibbs_check(yy, e, tau = 0.8, size = 1.2, tau0_sd = 2, iter = 20000L)
+  expect_lt(abs(mean(draws) - sum(w * grid)), 0.02)
+  expect_lt(abs(stats::sd(draws) - sqrt(sum(w * grid^2) - sum(w * grid)^2)), 0.02)
+})
+```
+
+`count_truncation_gibbs_check()` is an internal helper in `R/count_occupancy.R`, kept for this test: it cycles `count_truncation_draw()`, `count_occupancy_working_response()` with every cell present, and the `tau_0` half of `count_tau_draw()` with `tau` held fixed, and returns the draws of `tau_0`.
+
+The other expectations, written in the same files:
+- `read_count_model()` returns `zeros = "mixed"` by default and "absence" when asked; it stops for any other value with an error that starts `zeros must be`, and for `zeros` with `occupancy = FALSE` with `zeros requires occupancy = TRUE`.
+- Under "absence", the Gaussian form in `eta` of `count_occupancy_working_response()` equals the sum of the augmented terms, the original rows and `m` all-zero copies of each present site, up to a constant, as the test of Task 4 checks for "mixed".
+- `count_size_step()` with `site_index` matches a Metropolis ratio computed directly from `stats::dnbinom()` with the truncation term; without it, the result is identical to stage 2's.
+- The simulator with `count_zeros = "absence"` gives a positive count at every occupied site, and leaves every existing simulation unchanged.
+- A fit with `countModel = list(occupancy = TRUE, zeros = "absence", offset = "Effort")` runs with finite draws of every parameter, with and without a spatial field and with missing counts; its stored `z_output` is 1 exactly where the site has a positive count and 0 where every observed count is zero; it reproduces from its seed; and the default fit is unchanged.
+- `site_loglik_count_occupancy_cpp()` with `absence = TRUE` equals the hurdle expression computed in R, with no factors and with one.
+- `predictNewSites()` on an "absence" fit gives "occupancy", "count_present" and "count" as above, and refuses "detection" with "detection is not defined when zeros are absences".
+
+- [ ] **Step 2: Run and see them fail.**
+
+- [ ] **Step 3: Implement.** `P0` is computed on the log scale and `log(1 - P0)` as `log(-expm1(log_p0))`. The geometric draw is `floor(log(u) / log_p0)` from one call of `stats::runif()`, which is exact and stays finite when `P0` is close to 1. The copies' weights are one `samplePGcount_cpp()` call over the sample rows of present cells with shape `m * size`, with the rows whose `m` is 0 given a weight of 0. The draw of `m` comes after the occupancy draw and before the working response.
+
+- [ ] **Step 4: Document** `zeros` in `?countModel`: what each setting assumes; that under "absence" the occupancy probability is the probability of counting the species at least once, so it depends on effort and missed species are not estimated, and effort that varies between sites belongs among the occupancy covariates; that the default is "mixed" until Task 14 has compared them. Run `roxygen2::roxygenise()` and `Rcpp::compileAttributes()`.
+
+- [ ] **Step 5: Run the count tests, `test-site-waic.R` and the unchanged check.** Expected: PASS, and six lines ending "identical".
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add R src man tests/testthat
+git commit -m "Add zeros as absences as a setting of the shared-predictor count model"
+```
+
 ### Task 13: Help pages
 
 **Files:**
 - Modify: the roxygen of `?countModel` in `R/count_model.R`, and of `runOccJSDM()` (`listPriors`, `MCMCparams`, the returned value) in `R/runOccJSDM.R`
 
-- [ ] **Step 1: Write the text.** `?countModel` gains: what `occupancy = TRUE` fits, in the words of *The model*; that occupancy and abundance are assumed to rise together; that a count at an occupied site can be zero and the count part is not truncated; that with one sample per site the split of zeros between absence and the count distribution rests on the shape of the count distribution, and replicate samples are what separates them; the two prior entries and the two `MCMCparams` entries with their defaults; the new stored output; the four quantities of `predictNewSites()`; and that the grouped coefficient prior is not available with a count model yet. Remove the sentence saying `occupancy = TRUE` is not available.
+- [ ] **Step 1: Write the text.** `?countModel` gains: what `occupancy = TRUE` fits, in the words of *The model*; that occupancy and abundance are assumed to rise together; that by default a count at an occupied site can be zero and the count part is not truncated, with `zeros = "absence"` as the alternative (its text is written in Task 12a); that with one sample per site the split of zeros between absence and the count distribution rests on the shape of the count distribution, and replicate samples are what separates them; the two prior entries and the two `MCMCparams` entries with their defaults; the new stored output; the four quantities of `predictNewSites()`; and that the grouped coefficient prior is not available with a count model yet. Remove the sentence saying `occupancy = TRUE` is not available.
 
 - [ ] **Step 2: Build the pages and read them.**
 
@@ -1042,6 +1142,7 @@ git commit -m "Document the shared-predictor count model"
 - Occupancy intercepts Normal with mean -1 and standard deviation 1.5; coefficients Normal with mean 0 and standard deviation 0.7; each species' factor term scaled to a standard deviation across sites drawn uniformly from 0.5 to 1.
 - `tau_0` Normal with mean 1 and standard deviation 0.75; `tau` uniform on 0.3 to 1.2; sizes alternating 0.8 and 3.
 - The 1-sample data are each site's first sample and the 3-sample data its first three, so the three datasets are nested.
+- **Dataset B, where every present species is counted** (for the comparison of Task 12a): the same truth, with the counts of each occupied site redrawn until at least one of the site's kept samples is positive. It is built separately for 1 and 3 samples per site, from its own seed (20261213), so the two are not nested.
 - Rarity bands by a species' number of sites with a positive count in the 1-sample data: under 10, 10 to 49, 50 to 149, 150 and over. If a band has fewer than 4 species at the full settings, change only the mean of the intercepts, in steps of 0.5, before any full fit, and record the change in the report.
 
 **The arms,** each with `MCMCparams = list(nchain = 2, nburn = 3000, niter = 1000, nthin = 3, ncores = 1)` (3,000 burn-in and 3,000 further iterations per chain, every third kept, so that the stored occupancy draws stay small), `n_factors = 2`, `offset` set and `summarisedLatentPresences = FALSE`:
@@ -1049,6 +1150,8 @@ git commit -m "Document the shared-predictor count model"
 - `m1_no_interweave`, `m3_no_interweave`, `m5_no_interweave`: `count_interweave = FALSE`.
 - `m1_shift_none`, `m1_shift_both`: the other two shift settings at 1 sample per site.
 - `m1_plain`: the plain count JSDM on the 1-sample data, for cost only.
+- `m1_absence`, `m3_absence`, `m5_absence`: `zeros = "absence"` on the same data.
+- `b1`, `b3`, `b1_absence`, `b3_absence`: both settings on dataset B at 1 and 3 samples per site.
 
 **Reading rules, fixed before the run** (Doug, 5 December 2026, with the measures). The report says "fails" for:
 - a block (intercepts, coefficients, `tau_0`, `tau`, log size, or the number of occupied sites per species) whose 95% interval coverage over all 40 species is below 0.85 in an arm;
@@ -1067,20 +1170,22 @@ Everything else is reported without a verdict. The R-hat is the one `returnConve
   - **The interweaving step:** for each number of samples, with and without it, the minimum and median effective sample size and the largest R-hat of `tau`, of the intercepts and of the coefficients; the step's acceptance rates.
   - **The shift moves (1 sample per site):** for "none", "compensated" and "both", the effective sample size and R-hat of `mu_b0`, the acceptance rate of each move, and the posterior mean and interval of `mu_b0`.
   - **The zero check:** the number of species with `p_more_zeros` below 0.025 or above 0.975.
+  - **Zeros as absences:** for each pair of settings (`m1` and `m1_absence`, and so on, and the four `b` arms), against the true occupancy: the mean error and coverage of the occupancy probability and of each species' number of occupied sites, by band; against the truth's probability of counting the species at least once at the data's effort, which is what "absence" estimates: the same two measures; the interval widths; the effective sample size and R-hat of the intercepts and of `tau`; and the expected number of missed species per plot. Also, in the 3- and 5-sample data of both datasets, the share of site and species pairs with a positive count that also have a zero sample, which a user can compute on real data to judge which setting suits it.
   - **Cost:** seconds per 1,000 iterations of every arm.
   - **Verdicts:** each reading rule, by arm.
 
 - [ ] **Step 2: Run the smoke settings in the foreground,** one arm and then `report`, and fix the script until every block prints.
 
-- [ ] **Step 3: Run the nine arms detached, at most five at a time, and do not edit the script while they run.** First check what else is fitting on the laptop (`ps -Ao etime,%cpu,command | grep -E '[R]script|exec/R'`) and lower the 5 below by that number. Prefer AC power with Low Power Mode off; the log records what it was.
+- [ ] **Step 3: Run the sixteen arms detached, at most five at a time, and do not edit the script while they run.** First check what else is fitting on the laptop (`ps -Ao etime,%cpu,command | grep -E '[R]script|exec/R'`) and lower the 5 below by that number. Prefer AC power with Low Power Mode off; the log records what it was.
 
 ```bash
 OUT=~/occJSDM-stage3-checks; mkdir -p "$OUT"
-printf '%s\n' m1 m3 m5 m1_no_interweave m3_no_interweave m5_no_interweave m1_shift_none m1_shift_both m1_plain |
+printf '%s\n' m1 m3 m5 m1_no_interweave m3_no_interweave m5_no_interweave m1_shift_none m1_shift_both m1_plain \
+  m1_absence m3_absence m5_absence b1 b3 b1_absence b3_absence |
   nohup xargs -P 5 -I{} sh -c 'Rscript dev/count-model/stage3-checks.R fit {} "$0" > "$0"/{}.log 2>&1' "$OUT" > "$OUT"/launcher.log 2>&1 &
 ```
 
-Expected: nine `.rds` files and nine logs that end with the elapsed seconds. Check that the files are there, not only that the processes exited.
+Expected: sixteen `.rds` files and sixteen logs that end with the elapsed seconds. Check that the files are there, not only that the processes exited.
 
 - [ ] **Step 4: Print the report blocks.**
 
@@ -1088,9 +1193,9 @@ Expected: nine `.rds` files and nine logs that end with the elapsed seconds. Che
 Rscript dev/count-model/stage3-checks.R report ~/occJSDM-stage3-checks > ~/occJSDM-stage3-checks/report.log 2>&1
 ```
 
-- [ ] **Step 5: Write `dev/count-model/stage3-report.md`** from the logs, as bullets with no tables, in the order of `stage2-report.md`: a summary; the setup, with the power state and what else was running; each block's numbers; the verdicts, with "fails" where a rule fails; what the run does not show (one dataset from one seed, no spatial field, two true sizes, the truth's occupancy and abundance rising together as the model assumes). Then three plain answers: whether the scale of the predictor is identified at one sample per site with the interweaving step (question 18); which shift setting should be the default (question 19); and how much occupancy indeterminacy there is at 1, 3 and 5 samples per site.
+- [ ] **Step 5: Write `dev/count-model/stage3-report.md`** from the logs, as bullets with no tables, in the order of `stage2-report.md`: a summary; the setup, with the power state and what else was running; each block's numbers; the verdicts, with "fails" where a rule fails; what the run does not show (one dataset from one seed, no spatial field, two true sizes, the truth's occupancy and abundance rising together as the model assumes). Then three plain answers: whether the scale of the predictor is identified at one sample per site with the interweaving step (question 18); which shift setting should be the default (question 19); how much occupancy indeterminacy there is at 1, 3 and 5 samples per site; and which setting of `zeros` should be the default, with the reason, for Doug and Alex to decide.
 
-- [ ] **Step 6: Set the default of `count_shift`** in `read_count_moves()` from the comparison, if it is not "compensated", and update its test and help text.
+- [ ] **Step 6: Set the default of `count_shift`** in `read_count_moves()` from the comparison, if it is not "compensated", and update its test and help text. The default of `zeros` changes only when Doug and Alex have read the report and chosen.
 
 - [ ] **Step 7: Commit**
 
