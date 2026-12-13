@@ -1211,6 +1211,7 @@ runOccJSDM <- function(data,
         list_data$count$tau0_sd <- count_tau_prior$tau0_sd
         list_data$count$tau_sd <- count_tau_prior$tau_sd
         list_data$count$moves <- count_moves
+        list_data$count$zeros <- count_model$zeros
       }
     }
 
@@ -1641,6 +1642,7 @@ runOccJSDM <- function(data,
       infos$count$tau0_sd <- list_data$count$tau0_sd
       infos$count$tau_sd <- list_data$count$tau_sd
       infos$count$moves <- list_data$count$moves
+      infos$count$zeros <- list_data$count$zeros
       # The interweaving step: each species' final step and its acceptance
       # rate over the kept iterations, species by chains.
       infos$count$interweave <- if (isTRUE(list_data$count$moves$interweave))

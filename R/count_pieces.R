@@ -83,7 +83,14 @@ count_size_logprior <- function(log_r, prior_sd) {
 # square root of the running count of adapting calls t, the Robbins-Monro
 # recursion of b0_shift_step(), within loose bounds. Returns the sizes,
 # which proposals were accepted, and the new steps and t.
-count_size_step <- function(r, y, log_mean, include, prior_sd, step, adapt, t) {
+#
+# With site_index given (countModel$zeros = "absence"), the counts of a site
+# are conditioned on at least one being positive: each species'
+# log-likelihood subtracts log(1 - P0) for every site with a positive count
+# among its included cells, P0 the probability that all of the site's
+# included observed counts are zero. With NULL nothing changes.
+count_size_step <- function(r, y, log_mean, include, prior_sd, step, adapt, t,
+                            site_index = NULL) {
   S <- ncol(y)
   if (length(r) != S || length(step) != S)
     stop("one size per species", call. = FALSE)
@@ -102,10 +109,24 @@ count_size_step <- function(r, y, log_mean, include, prior_sd, step, adapt, t) {
   # A proposal outside the bounds is rejected without being evaluated, so the
   # current size stands in for it in the density call.
   used <- include & !is.na(y)
+  if (!is.null(site_index)) {
+    y0 <- y
+    y0[is.na(y0)] <- 0
+    positive_site <- rowsum(1 * (used & y0 > 0), site_index, reorder = TRUE) > 0
+  }
   species_loglik <- function(size) {
     ll <- nbLogPmf_cpp(y, log_mean, size)
     ll[!used] <- 0
-    colSums(ll)
+    out <- colSums(ll)
+    if (!is.null(site_index)) {
+      lp0 <- nbLogPmf_cpp(0 * y0, log_mean, size)
+      lp0[!used] <- 0
+      log_p0 <- rowsum(lp0, site_index, reorder = TRUE)
+      trunc <- log(-expm1(log_p0))
+      trunc[!positive_site] <- 0
+      out <- out - colSums(trunc)
+    }
+    out
   }
   logratio <- species_loglik(ifelse(inside, proposed, r)) - species_loglik(r) +
     count_size_logprior(log_proposed, prior_sd) - count_size_logprior(log_r, prior_sd)

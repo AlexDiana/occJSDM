@@ -880,7 +880,22 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
           list_jSDMparams$eta <- eta
           list_jSDMparams$psi <- psi
         }
+        # Zeros as absences: the state is fixed by the data (present exactly
+        # where a count is positive), and m, the number of all-zero copies of
+        # each present site, is drawn at the current state for the working
+        # response (R/count_occupancy.R).
+        if (count_zeros == "absence") {
+          count_ll <- count_occupancy_loglik(
+            count_data$y,
+            count_log_mean(count_abundance_predictor(eta, list_jSDMparams$count_tau0,
+                                                     list_jSDMparams$count_tau),
+                           count_data$site_index, count_data$log_effort),
+            list_jSDMparams$size, count_data$site_index, n, zeros = count_zeros)
+        }
         z <- count_occupancy_z(eta, count_ll$l1, count_ll$l0)
+        if (count_zeros == "absence") {
+          list_data$count_m <- count_truncation_draw(count_ll$log_p0) * z
+        }
       }
 
       # sample z
@@ -928,12 +943,14 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
                                                                list_jSDMparams$count_tau),
                                      count_data$site_index, count_data$log_effort)
           count_include <- z[count_data$site_index, , drop = FALSE] == 1
+          size_site_index <- if (count_zeros == "absence") count_data$site_index else NULL
         } else {
           log_mean <- count_log_mean(eta, count_data$site_index, count_data$log_effort)
         }
         st_size <- count_size_step(list_jSDMparams$size, count_data$y, log_mean, count_include,
                                    count_data$size_prior_sd, size_step,
-                                   adapt = iter <= nburn, t = size_t)
+                                   adapt = iter <= nburn, t = size_t,
+                                   site_index = if (count_occ) size_site_index else NULL)
         list_jSDMparams$size <- st_size$r
         size_step <- st_size$step
         size_t <- st_size$t
@@ -1060,8 +1077,16 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
               zero_prob <- exp(nbLogPmf_cpp(0 * count_data$y, log_mean, list_jSDMparams$size))
               zero_prob[is.na(count_data$y)] <- 0
               nb_zero <- stats::rbinom(length(zero_prob), 1L, zero_prob)
-              is_zero <- (nb_zero == 1 | z_rep[count_data$site_index, , drop = FALSE] == 0) &
-                !is.na(count_data$y)
+              if (count_zeros == "absence") {
+                # Under zeros = "absence" the counts of a present site are
+                # drawn conditioned on at least one being positive.
+                is_zero <- (z_rep[count_data$site_index, , drop = FALSE] == 0 & !is.na(count_data$y)) |
+                  count_zero_replicate_absence(zero_prob, !is.na(count_data$y),
+                                               count_data$site_index, z_rep == 1)
+              } else {
+                is_zero <- (nb_zero == 1 | z_rep[count_data$site_index, , drop = FALSE] == 0) &
+                  !is.na(count_data$y)
+              }
               zeros_output_chain[, currentIter] <- colSums(is_zero)
             }
             if(embedding_b){

@@ -7,7 +7,7 @@
 # countModel is NULL, so a fit without it takes no new path.
 
 # The entries a countModel list may hold.
-count_model_entries <- c("family", "occupancy", "offset")
+count_model_entries <- c("family", "occupancy", "offset", "zeros")
 
 # The default standard deviation of the half-normal prior on 1 / sqrt(size).
 count_size_prior_default <- 0.5
@@ -47,7 +47,21 @@ read_count_model <- function(countModel, data_info) {
            call. = FALSE)
     log_effort <- log(effort)
   }
-  list(family = "negbin", occupancy = occupancy, offset = offset, log_effort = log_effort)
+  out <- list(family = "negbin", occupancy = occupancy, offset = offset, log_effort = log_effort)
+  # How zeros are read in the shared-predictor model: "mixed" (the default; a
+  # zero at an occupied site can come from the count distribution) or
+  # "absence" (a site where every observed count is zero is an absence).
+  zeros <- countModel$zeros
+  if (!is.null(zeros) && !occupancy)
+    stop("countModel$zeros requires occupancy = TRUE", call. = FALSE)
+  if (occupancy) {
+    if (is.null(zeros)) zeros <- "mixed"
+    if (!is.character(zeros) || length(zeros) != 1L || is.na(zeros) ||
+        !zeros %in% c("mixed", "absence"))
+      stop("countModel$zeros must be \"mixed\" or \"absence\"", call. = FALSE)
+    out$zeros <- zeros
+  }
+  out
 }
 
 # Stop unless the response is whole numbers of at least 0. A count may be

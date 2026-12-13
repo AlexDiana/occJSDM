@@ -167,3 +167,64 @@ test_that("the occupancy state is stored as draws when asked", {
   expect_equal(dim(fit$results_output$z_output), c(40L, 3L, FIXTURE_MCMC$niter, FIXTURE_MCMC$nchain))
   expect_true(all(fit$results_output$z_output %in% c(0, 1)))
 })
+
+test_that("countModel$zeros is read with its default", {
+  f <- occJSDM:::read_count_model
+  expect_identical(f(list(occupancy = TRUE), info)$zeros, "mixed")
+  expect_identical(f(list(occupancy = TRUE, zeros = "absence"), info)$zeros, "absence")
+  expect_error(f(list(occupancy = TRUE, zeros = "all"), info), "zeros must be")
+  expect_error(f(list(occupancy = FALSE, zeros = "absence"), info), "zeros requires occupancy = TRUE")
+  expect_null(f(list(occupancy = FALSE), info)$zeros)
+})
+
+test_that("the simulator can count every occupied site", {
+  sim <- simulate_fixture(model = "counts", n = 60, S = 3, M = 2, seed = 4, count_occupancy = TRUE)
+  args <- function(zeros) {
+    set.seed(4)
+    n <- 60; S <- 3; M <- rep(2, n)
+    settings <- list(n = n, S = S, g = 2, M = M, P = 1, K = rep(1, 2 * n), ncov_psi = 2, ncov_theta = 1)
+    jsdm <- list(gt = 2, d = 2, ds = 0, sigma_b = 0.5, sigma_bs = 0.5, sigma_ts = 0.5, sigma_h = 1,
+                 sigma_s = 0.5, l_s = 0.3, tau = rep(1, S), useSpatField = TRUE, rnb = rep(0.5, S),
+                 count_tau0 = rep(-1, S), count_tau = rep(0.7, S), count_zeros = zeros)
+    params <- list(p = matrix(0.5, 1, S), q = matrix(0.02, 1, S), theta0 = rep(0.05, S),
+                   theta_baseline = rep(0.3, S))
+    settings$effort <- rep(1, 2 * n)
+    simulateOccJSDMData(settings, params, jsdm, "counts")
+  }
+  absent <- args("absence")
+  z <- absent$true_params$z_true
+  site <- absent$data_list$info$Site
+  counted <- rowsum(1 * (absent$data_list$OTU > 0), site) > 0
+  expect_true(all(counted[z == 1]))
+  expect_true(all(!counted[z == 0]))
+  expect_identical(absent$true_params$count_zeros_true, "absence")
+  mixed <- args("mixed")
+  expect_true(any(!(rowsum(1 * (mixed$data_list$OTU > 0), site) > 0)[mixed$true_params$z_true == 1]))
+})
+
+test_that("a fit with zeros as absences runs and fixes the state by the data", {
+  for (spatial in c(FALSE, TRUE)) {
+    sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 2, useSpatField = spatial, seed = 8,
+                            count_occupancy = TRUE)
+    y <- sim$data_list$OTU
+    set.seed(4); y[sample(length(y), 30)] <- NA
+    sim$data_list$OTU <- y
+    run <- function() fit_fixture(sim, spatial = spatial,
+                                  countModel = list(occupancy = TRUE, zeros = "absence", offset = "Effort"))
+    set.seed(21); fit <- run()
+    jsdm <- fit$results_output$jsdm_output
+    expect_identical(fit$infos$count$zeros, "absence")
+    for (name in c("count_tau0_output", "count_tau_output", "size_output", "B0_output"))
+      expect_true(all(is.finite(jsdm[[name]])), info = name)
+    expect_true(is.finite(fit$results_output$WAIC))
+    site <- fit$infos$count$site_index
+    yy <- fit$infos$count$y
+    positive <- rowsum(1 * (!is.na(yy) & yy > 0), site) > 0
+    observed <- rowsum(1 * !is.na(yy), site) > 0
+    z <- fit$results_output$z_output
+    expect_true(all(z[positive] == 1))
+    expect_true(all(z[observed & !positive] == 0))
+    set.seed(21); again <- run()
+    expect_identical(again$results_output, fit$results_output)
+  }
+})

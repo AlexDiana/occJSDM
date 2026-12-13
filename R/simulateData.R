@@ -108,6 +108,11 @@ logistic <- function(x) 1 / (1 + exp(-x))
 #'   occupied with probability \code{plogis(eta)}, a count at an unoccupied
 #'   site is 0, and a count at an occupied site is negative binomial with
 #'   mean \code{effort * exp(count_tau0 + count_tau * eta)}.}
+#'   \item{count_zeros}{Optional, with \code{count_tau0} and
+#'   \code{count_tau}: \code{"mixed"} (the default) or \code{"absence"}.
+#'   Under \code{"absence"} the counts of an occupied site are redrawn until
+#'   at least one is positive, so that every occupied site is counted, as
+#'   \code{countModel$zeros = "absence"} assumes.}
 #'   \item{useSpatField}{\code{TRUE} or \code{FALSE}; required. The spatial
 #'   field is added to the occupancy linear predictor only when it is
 #'   \code{TRUE}. When it is \code{FALSE}, \code{ds}, \code{sigma_s} and
@@ -150,7 +155,8 @@ logistic <- function(x) 1 / (1 + exp(-x))
 #'   and the site's covariates, and \code{true_params} gains
 #'   \code{size_true} and \code{effort}; with \code{count_tau0} and
 #'   \code{count_tau} it also gains \code{z_true} (the occupancy state,
-#'   sites by species), \code{count_tau0_true} and \code{count_tau_true}.
+#'   sites by species), \code{count_tau0_true}, \code{count_tau_true} and
+#'   \code{count_zeros_true}.
 #'
 #' @details
 #' General-purpose simulation function that supports multiple model types.
@@ -294,6 +300,15 @@ simulateOccJSDMData <- function(list_datasettings,
       if(!is.numeric(tau_in) || length(tau_in) != list_datasettings$S ||
          any(!is.finite(tau_in)) || any(tau_in <= 0)){
         stop("count_tau must give one positive value per species")
+      }
+    }
+    zeros_in <- list_jsdmParams$count_zeros
+    if(!is.null(zeros_in)){
+      if(is.null(tau_in)){
+        stop("count_zeros requires count_tau0 and count_tau")
+      }
+      if(!identical(zeros_in, "mixed") && !identical(zeros_in, "absence")){
+        stop("count_zeros must be \"mixed\" or \"absence\"")
       }
     }
   }
@@ -467,6 +482,18 @@ simulateOccJSDMData <- function(list_datasettings,
     y <- matrix(stats::rnbinom(N * S, size = rep(rnb, each = N), mu = as.vector(mu_counts)),
                 N, S)
     if(count_occupancy) y <- y * z_count[site_idx, , drop = FALSE]
+    # Zeros as absences: the counts of an occupied site are redrawn until at
+    # least one is positive, so that every occupied site is counted.
+    count_zeros <- if(count_occupancy && !is.null(list_jsdmParams$count_zeros))
+      list_jsdmParams$count_zeros else "mixed"
+    if(count_zeros == "absence"){
+      repeat {
+        counted <- rowsum(1 * (y > 0), site_idx, reorder = TRUE) > 0
+        redo <- (z_count == 1 & !counted)[site_idx, , drop = FALSE]
+        if(!any(redo)) break
+        y[redo] <- stats::rnbinom(sum(redo), size = rnb[col(y)[redo]], mu = mu_counts[redo])
+      }
+    }
   } else if(model == "occupancy"){
     y <- w
   } else if(model == "two_stage"){
@@ -538,6 +565,7 @@ simulateOccJSDMData <- function(list_datasettings,
       true_params$z_true <- z_count
       true_params$count_tau0_true <- list_jsdmParams$count_tau0
       true_params$count_tau_true <- list_jsdmParams$count_tau
+      true_params$count_zeros_true <- count_zeros
     }
   }
 

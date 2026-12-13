@@ -106,3 +106,18 @@ test_that("predictNewSites() gives the shared-predictor quantities", {
   expect_error(suppressMessages(predictNewSites(binary_fit_obj, X_psi = X_psi, quantity = "occupancy")),
                "quantity applies only to a shared-predictor count fit")
 })
+
+test_that("predictNewSites() under zeros as absences", {
+  set.seed(21)
+  fit <- fit_fixture(shared_sim, spatial = FALSE,
+                     countModel = list(occupancy = TRUE, zeros = "absence", offset = "Effort"))
+  X_psi <- shared_sim$data_list$info[1:5, fixture_occ_covariates(), drop = FALSE]
+  predict <- function(...) { set.seed(6); suppressMessages(predictNewSites(fit, X_psi = X_psi, verbose = FALSE, ...)) }
+  occupancy <- predict()
+  expect_true(all(occupancy >= 0 & occupancy <= 1))
+  present <- predict(quantity = "count_present", effort = 2)
+  count <- predict(quantity = "count", effort = 2)
+  expect_true(all(present >= 1))   # a present site has at least one individual
+  expect_true(all(count <= present))
+  expect_error(predict(quantity = "detection"), "detection is not defined when zeros are absences")
+})
