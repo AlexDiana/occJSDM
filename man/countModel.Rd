@@ -43,7 +43,18 @@ community's. The draws of \code{m} and \code{s} are stored as \code{size_mean_ou
 \code{size_sd_output} (iterations by chains) in \code{results_output$jsdm_output},
 \code{infos$count$size_prior} is \code{"community"}, and \code{\link[=returnSizeSummary]{returnSizeSummary()}} and
 the message at the end of the fit, which compare each size with the fixed
-prior, do not apply. The default is \code{"fixed"}.
+prior, do not apply. In the plain count JSDM the default is \code{"fixed"}.
+
+In the shared-predictor model the default is \code{"auto"}: the fixed prior
+when the median number of samples per site is 1, and the community prior
+otherwise, with a message at the start of the fit that says which was
+chosen. Set \code{listPriors$size_prior} to \code{"fixed"} or \code{"community"} to choose
+it yourself; giving \code{size_prior_sd} alone also selects the fixed prior. In
+the measurements of \code{dev/count-model/stage3-report.md}, at one sample per
+site the community prior recovered the sizes of rare species but raised
+each species' estimated number of occupied sites by about 4 to 5 (and by 11
+on data that broke the model's assumptions); with two or more samples per
+site it cost under one site and still recovered the sizes.
 }
 
 \section{The shared-predictor model (\code{occupancy = TRUE})}{

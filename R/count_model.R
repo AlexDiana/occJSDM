@@ -156,24 +156,48 @@ read_count_moves <- function(MCMCparams, count_model, intercept_prior) {
   list(interweave = interweave, shift = shift)
 }
 
-# The prior on the sizes, read from listPriors$size_prior: "fixed" (the
-# default; each size has the half-normal prior of size_prior_sd) or
-# "community" (each log size is Normal(m, s^2), with m and s^2 estimated;
-# plan Task 15). NULL for a non-count fit without the setting.
-read_size_prior_type <- function(listPriors, counts) {
-  value <- listPriors$size_prior
+# The prior on the sizes, read from listPriors$size_prior: "fixed" (each size
+# has the half-normal prior of size_prior_sd), "community" (each log size is
+# Normal with a mean and variance estimated from all the species) or, in the
+# shared-predictor model only, "auto", which resolve_size_prior() turns into
+# one of the two from the number of samples per site. The default is "auto"
+# in the shared-predictor model, unless size_prior_sd is given, and "fixed"
+# in the plain count JSDM. NULL without countModel.
+read_size_prior_type <- function(listPriors, counts, occupancy = FALSE) {
+  value <- listPriors[["size_prior"]]   # [[ ]]: $ would match size_prior_sd
   if (!counts) {
     if (!is.null(value))
       stop("size_prior requires countModel", call. = FALSE)
     return(NULL)
   }
-  if (is.null(value)) return("fixed")
+  if (is.null(value))
+    return(if (occupancy && is.null(listPriors$size_prior_sd)) "auto" else "fixed")
   if (!is.character(value) || length(value) != 1L || is.na(value) ||
-      !value %in% c("fixed", "community"))
-    stop("size_prior must be \"fixed\" or \"community\"", call. = FALSE)
-  if (value == "community" && !is.null(listPriors$size_prior_sd))
+      !value %in% c("fixed", "community", "auto"))
+    stop("size_prior must be \"fixed\", \"community\" or \"auto\"", call. = FALSE)
+  if (value == "auto" && !occupancy)
+    stop("size_prior = \"auto\" requires countModel with occupancy = TRUE", call. = FALSE)
+  if (value != "fixed" && !is.null(listPriors$size_prior_sd))
     stop("size_prior_sd applies only to size_prior = \"fixed\"", call. = FALSE)
   value
+}
+
+# Resolve size_prior = "auto" from the number of samples per site: "fixed"
+# when the median number of samples per site is 1, "community" otherwise
+# (dev/count-model/stage3-report.md: at one sample per site the community
+# prior raises the estimated occupancy; with more samples it costs almost
+# nothing and recovers the sizes of rare species). site_index gives the site
+# of each sample row. Returns the type and, for "auto", the note to print.
+resolve_size_prior <- function(type, site_index) {
+  if (!identical(type, "auto")) return(list(type = type, note = NULL))
+  samples <- stats::median(tabulate(site_index)[unique(site_index)])
+  chosen <- if (samples > 1) "community" else "fixed"
+  note <- sprintf(paste0(
+    "Count model: size prior \"%s\", chosen because the median number of ",
+    "samples per site is %s (\"fixed\" at one sample per site, \"community\" ",
+    "with more). Set listPriors$size_prior to \"fixed\" or \"community\" to ",
+    "choose it yourself."), chosen, format(samples))
+  list(type = chosen, note = note)
 }
 
 # The hyperpriors of the community prior on the log sizes: the mean m is
@@ -305,7 +329,7 @@ returnSizeSummary <- function(fitModel, threshold = 0.5) {
   size <- fitModel$results_output$jsdm_output$size_output
   if (is.null(fitModel$infos$count) || is.null(size))
     stop("returnSizeSummary needs a count fit", call. = FALSE)
-  if (identical(fitModel$infos$count$size_prior, "community"))
+  if (identical(fitModel$infos$count[["size_prior"]], "community"))
     stop("returnSizeSummary compares each size with the fixed prior; under ",
          "size_prior = \"community\" read the sizes with returnPosteriorDraws(fit, \"size\")",
          call. = FALSE)
@@ -363,7 +387,18 @@ returnSizeSummary <- function(fitModel, threshold = 0.5) {
 #' `size_sd_output` (iterations by chains) in `results_output$jsdm_output`,
 #' `infos$count$size_prior` is `"community"`, and [returnSizeSummary()] and
 #' the message at the end of the fit, which compare each size with the fixed
-#' prior, do not apply. The default is `"fixed"`.
+#' prior, do not apply. In the plain count JSDM the default is `"fixed"`.
+#'
+#' In the shared-predictor model the default is `"auto"`: the fixed prior
+#' when the median number of samples per site is 1, and the community prior
+#' otherwise, with a message at the start of the fit that says which was
+#' chosen. Set `listPriors$size_prior` to `"fixed"` or `"community"` to choose
+#' it yourself; giving `size_prior_sd` alone also selects the fixed prior. In
+#' the measurements of `dev/count-model/stage3-report.md`, at one sample per
+#' site the community prior recovered the sizes of rare species but raised
+#' each species' estimated number of occupied sites by about 4 to 5 (and by 11
+#' on data that broke the model's assumptions); with two or more samples per
+#' site it cost under one site and still recovered the sizes.
 #'
 #' @section The shared-predictor model (`occupancy = TRUE`):
 #' Each site and species has a latent occupancy state, and one JSDM predictor

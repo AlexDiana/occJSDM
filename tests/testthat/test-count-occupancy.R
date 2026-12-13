@@ -237,6 +237,16 @@ test_that("the community prior on the log size is read, drawn and stored", {
   expect_error(occJSDM:::read_size_prior_type(list(size_prior = "pooled"), TRUE), "size_prior must be")
   expect_error(occJSDM:::read_size_prior_type(list(size_prior = "community", size_prior_sd = 1), TRUE),
                "size_prior_sd applies only")
+  # The shared-predictor model defaults to "auto", unless size_prior_sd is
+  # given; the plain count JSDM refuses "auto".
+  expect_identical(occJSDM:::read_size_prior_type(list(), TRUE, occupancy = TRUE), "auto")
+  expect_identical(occJSDM:::read_size_prior_type(list(size_prior_sd = 1), TRUE, occupancy = TRUE), "fixed")
+  # size_prior_sd alone is not taken for size_prior (partial matching of $).
+  expect_identical(occJSDM:::read_size_prior_type(list(size_prior_sd = 1), TRUE), "fixed")
+  expect_identical(occJSDM:::read_size_prior_type(list(size_prior = "fixed"), TRUE, occupancy = TRUE), "fixed")
+  expect_error(occJSDM:::read_size_prior_type(list(size_prior = "auto"), TRUE), "requires countModel with occupancy")
+  expect_error(occJSDM:::read_size_prior_type(list(size_prior = "auto", size_prior_sd = 1), TRUE, occupancy = TRUE),
+               "size_prior_sd applies only")
   sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 2, useSpatField = FALSE, seed = 8, count_occupancy = TRUE)
   for (occupancy in c(TRUE, FALSE)) {
     set.seed(21)
@@ -249,4 +259,42 @@ test_that("the community prior on the log size is read, drawn and stored", {
     expect_identical(fit$infos$count$size_prior, "community")
     expect_error(returnSizeSummary(fit), "community")
   }
+})
+
+test_that("size_prior = \"auto\" chooses by the median number of samples per site", {
+  resolve <- occJSDM:::resolve_size_prior
+  expect_identical(resolve("fixed", c(1L, 1L, 2L)), list(type = "fixed", note = NULL))
+  expect_identical(resolve("community", 1:3), list(type = "community", note = NULL))
+  expect_identical(resolve("auto", 1:4)$type, "fixed")                        # one sample per site
+  expect_identical(resolve("auto", c(1L, 2L, 3L, 3L))$type, "fixed")          # samples 1, 1, 2: median 1
+  expect_identical(resolve("auto", c(1L, 1L, 2L, 2L, 3L))$type, "community")  # samples 2, 2, 1: median 2
+  expect_match(resolve("auto", c(1L, 1L, 2L, 2L))$note, "median number of samples per site is 2")
+
+  sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 2, useSpatField = FALSE, seed = 8, count_occupancy = TRUE)
+  fit_with <- function(priors, data = sim$data_list) {
+    set.seed(21)
+    msgs <- character(0)
+    fit <- withCallingHandlers(suppressWarnings(runOccJSDM(data, occCovariates = fixture_occ_covariates(),
+      listParams = list(n_factors = 2L), listPriors = priors,
+      countModel = list(occupancy = TRUE, offset = "Effort"), MCMCparams = FIXTURE_MCMC)),
+      message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
+    list(fit = fit, messages = msgs)
+  }
+  # Two samples per site: the community prior, said at the start of the fit,
+  # and the same chain as asking for it.
+  auto <- fit_with(list())
+  expect_identical(auto$fit$infos$count$size_prior, "community")
+  expect_true(any(grepl("size prior \"community\", chosen because", auto$messages)))
+  asked <- fit_with(list(size_prior = "community"))
+  expect_identical(asked$fit$results_output, auto$fit$results_output)
+  expect_false(any(grepl("chosen because", asked$messages)))
+  # One sample per site: the fixed prior, the same chain as asking for it.
+  one <- sim$data_list
+  keep <- !duplicated(one$info$Site)
+  one$info <- one$info[keep, , drop = FALSE]
+  one$OTU <- one$OTU[keep, , drop = FALSE]
+  auto1 <- fit_with(list(), one)
+  expect_null(auto1$fit$infos$count[["size_prior"]])
+  expect_true(any(grepl("size prior \"fixed\", chosen because", auto1$messages)))
+  expect_identical(fit_with(list(size_prior = "fixed"), one)$fit$results_output, auto1$fit$results_output)
 })

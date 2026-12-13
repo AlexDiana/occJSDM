@@ -54,7 +54,10 @@ test_that("the zero check and the size summary accept a shared-predictor fit", {
   expect_identical(nrow(zeros), 4L)
   expect_true(all(zeros$p_more_zeros >= 0 & zeros$p_more_zeros <= 1))
   expect_identical(zeros$observed, fit$infos$count$observed_zeros)
-  expect_identical(nrow(returnSizeSummary(fit)), 4L)
+  # The fixture has two samples per site, so size_prior = "auto" took the
+  # community prior, under which the size summary does not apply.
+  expect_identical(fit$infos$count[["size_prior"]], "community")
+  expect_error(returnSizeSummary(fit), "community")
 })
 
 test_that("a plain count fit still refuses the occupancy functions", {

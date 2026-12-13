@@ -502,7 +502,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         if (model == "counts") {
           size_output_chain <- matrix(NA, S, niter)
           zeros_output_chain <- matrix(NA, S, niter)
-          if (identical(list_data$count$size_prior, "community")) {
+          if (identical(list_data$count[["size_prior"]], "community")) {
             size_mean_output_chain <- rep(NA, niter)
             size_sd_output_chain <- rep(NA, niter)
           }
@@ -706,7 +706,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         size_accepted_kept <- integer(S)
         # The community prior on the log sizes: its mean and variance start
         # at the mean of their hyperpriors and 1.
-        size_community <- identical(count_data$size_prior, "community")
+        size_community <- identical(count_data[["size_prior"]], "community")
         if (size_community) {
           size_m <- count_size_community_hyper$m_mean
           size_s2 <- 1

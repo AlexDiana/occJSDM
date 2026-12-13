@@ -142,10 +142,14 @@ recommended configuration. \code{size_prior_sd} (default \code{0.5}) is the
 standard deviation of the half-normal prior on \code{1 / sqrt(size)}, where
 \code{size} is each species' negative binomial size; it needs
 \code{countModel} and must be a finite positive number. \code{size_prior}
-(\code{"fixed"}, the default, or \code{"community"}; needs
-\code{countModel}) replaces that prior with a community one: each log size
-is Normal with a mean and variance estimated from all the species. See
-\code{\link{countModel}}.
+(\code{"fixed"}, \code{"community"} or \code{"auto"}; needs
+\code{countModel}) chooses between that prior and a community one, in
+which each log size is Normal with a mean and variance estimated from all
+the species. The default is \code{"fixed"} in the plain count JSDM and
+\code{"auto"} in the shared-predictor model, unless \code{size_prior_sd}
+is given: \code{"auto"} takes \code{"fixed"} when the median number of
+samples per site is 1 and \code{"community"} otherwise, and says which.
+See \code{\link{countModel}}.
 \code{count_tau0_sd} (default \code{2}) and \code{count_tau_sd} (default
 \code{1}) are the standard deviations of the Normal prior on each species'
 \code{tau_0} and of the half-normal prior on its \code{tau} in the

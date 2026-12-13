@@ -412,10 +412,14 @@ create_waic_quantities <- function(n_obs){
 #' standard deviation of the half-normal prior on \code{1 / sqrt(size)}, where
 #' \code{size} is each species' negative binomial size; it needs
 #' \code{countModel} and must be a finite positive number. \code{size_prior}
-#' (\code{"fixed"}, the default, or \code{"community"}; needs
-#' \code{countModel}) replaces that prior with a community one: each log size
-#' is Normal with a mean and variance estimated from all the species. See
-#' \code{\link{countModel}}.
+#' (\code{"fixed"}, \code{"community"} or \code{"auto"}; needs
+#' \code{countModel}) chooses between that prior and a community one, in
+#' which each log size is Normal with a mean and variance estimated from all
+#' the species. The default is \code{"fixed"} in the plain count JSDM and
+#' \code{"auto"} in the shared-predictor model, unless \code{size_prior_sd}
+#' is given: \code{"auto"} takes \code{"fixed"} when the median number of
+#' samples per site is 1 and \code{"community"} otherwise, and says which.
+#' See \code{\link{countModel}}.
 #' \code{count_tau0_sd} (default \code{2}) and \code{count_tau_sd} (default
 #' \code{1}) are the standard deviations of the Normal prior on each species'
 #' \code{tau_0} and of the half-normal prior on its \code{tau} in the
@@ -1206,7 +1210,9 @@ runOccJSDM <- function(data,
     a_l_s <- 1; b_l_s <- 1
     # Read for every fit, so that size_prior_sd without countModel is an error.
     size_prior_sd <- read_size_prior(listPriors, !is.null(countModel))
-    size_prior_type <- read_size_prior_type(listPriors, !is.null(countModel))
+    size_prior_type <- read_size_prior_type(listPriors, !is.null(countModel),
+                                             isTRUE(count_model$occupancy))
+    size_prior_note <- NULL
     # Read for every fit too, so that an entry of the shared-predictor model in
     # any other fit is an error (R/count_model.R).
     count_tau_prior <- read_count_tau_prior(listPriors, count_model)
@@ -1218,6 +1224,9 @@ runOccJSDM <- function(data,
     if (model == "counts") {
       count_y <- as.matrix(y)
       site_index <- as.integer(idx_z_w)
+      size_prior_resolved <- resolve_size_prior(size_prior_type, site_index)
+      size_prior_type <- size_prior_resolved$type
+      size_prior_note <- size_prior_resolved$note
       z <- rowsum(count_y, site_index, na.rm = TRUE)
       rownames(z) <- NULL
       list_data$count <- list(
@@ -1364,6 +1373,8 @@ runOccJSDM <- function(data,
   # So is a grouped fit without embedding columns, which has no sigma_b move.
   sigma_b_note <- sigma_b_move_note(coef_prior)
   if (!is.null(sigma_b_note)) message(sigma_b_note)
+  # The size prior chosen for a shared-predictor count fit (R/count_model.R).
+  if (!is.null(size_prior_note)) message(size_prior_note)
 
   # run MCMC
   message("Running MCMC")
