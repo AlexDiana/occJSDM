@@ -1945,9 +1945,17 @@ fast_sd <- function(X){
   result
 }
 
-SD <- function(eta, model) {
+SD <- function(eta, model, tau = NULL) {
 
-  if(model == "continuous"){
+  if(model == "counts_occupancy"){
+    # The shared-predictor count model: the expected count with absences
+    # included, plogis(eta) * exp(tau * eta) per unit of effort, tau one value
+    # per species (tau_0 cancels from the shares). Doug chose this quantity on
+    # 5 December 2026 (question 12); the alternative, the expected count where
+    # present, is exp(sweep(eta, 2, tau, "*")).
+    if (is.null(tau)) stop("SD() needs tau for the shared-predictor count model")
+    fast_sd(logistic(eta) * exp(sweep(eta, 2, tau, "*")))
+  } else if(model == "continuous"){
     # apply(eta, 2, sd)
     fast_sd(eta)
   } else if (model == "binary"){
@@ -1962,15 +1970,15 @@ SD <- function(eta, model) {
 
 }
 
-computeVariancePartitioning_stdevs <- function(XB, SE, UL, model){
+computeVariancePartitioning_stdevs <- function(XB, SE, UL, model, tau = NULL){
 
-  VE   <- SD(XB, model)
-  VS   <- SD(SE, model)
-  VF   <- SD(UL, model)
-  VES  <- SD(XB + SE, model)
-  VEF  <- SD(XB + UL, model)
-  VSF  <- SD(SE + UL, model)
-  VESF <- SD(XB + SE + UL, model)
+  VE   <- SD(XB, model, tau)
+  VS   <- SD(SE, model, tau)
+  VF   <- SD(UL, model, tau)
+  VES  <- SD(XB + SE, model, tau)
+  VEF  <- SD(XB + UL, model, tau)
+  VSF  <- SD(SE + UL, model, tau)
+  VESF <- SD(XB + SE + UL, model, tau)
 
   VE <- pmax(VE, 0)
   VES_VS <- pmax(VES - VS, 0)

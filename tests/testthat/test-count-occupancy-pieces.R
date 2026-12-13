@@ -101,3 +101,16 @@ test_that("tau is drawn from its prior with no occupied cell, and stays positive
   far <- occJSDM:::count_tau_draw(e, matrix(20, 50, 1), -400 * e, 2, 1)   # tau's mean is about 370 sd below zero
   expect_true(is.finite(far$tau) && far$tau > 0 && is.finite(far$tau0))
 })
+
+test_that("the shared-predictor partition is on the expected count with absences included", {
+  set.seed(2)
+  e <- matrix(stats::rnorm(60), 20, 3)
+  tau <- c(0.5, 1, 1.5)
+  direct <- apply(stats::plogis(e) * exp(sweep(e, 2, tau, "*")), 2, stats::sd)
+  expect_equal(occJSDM:::SD(e, "counts_occupancy", tau), direct)
+  expect_identical(occJSDM:::SD(e, "binary"), occJSDM:::SD(e, "binary", tau))
+  expect_identical(occJSDM:::SD(e, "counts"), occJSDM:::SD(e, "counts", tau))
+  shares <- occJSDM:::computeVariancePartitioning_stdevs(e, 0.5 * e[, 3:1], 0 * e, "counts_occupancy", tau)
+  expect_equal(rowSums(shares[, c("Environmental", "Spatial", "Biotic")]), rep(1, 3), ignore_attr = TRUE)
+  expect_error(occJSDM:::SD(e, "counts_occupancy"), "tau")
+})
