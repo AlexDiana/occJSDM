@@ -1302,6 +1302,8 @@ runOccJSDM <- function(data,
       count_present_output <- NULL
       if (count_occ) {
         count_tau0_output <- array(NA, dim = c(S, niter, nchain))
+        interweave_step <- matrix(NA, S, nchain)
+        interweave_acceptance <- matrix(NA, S, nchain)
         count_tau_output <- array(NA, dim = c(S, niter, nchain))
         if (!summarisedLatentPresences) {
           z_output <- array(NA, dim = c(n, S, niter, nchain))
@@ -1428,6 +1430,8 @@ runOccJSDM <- function(data,
         if (count_occ) {
           count_tau0_output[,,chain] <- res$count$tau0
           count_tau_output[,,chain] <- res$count$tau
+          interweave_step[,chain] <- res$count$interweave$step
+          interweave_acceptance[,chain] <- res$count$interweave$accepted_kept / (niter * nthin)
           if (!summarisedLatentPresences) {
             z_output[,,,chain] <- dr$z
             psi_output[,,,chain] <- dr$psi
@@ -1635,6 +1639,11 @@ runOccJSDM <- function(data,
       infos$count$tau0_sd <- list_data$count$tau0_sd
       infos$count$tau_sd <- list_data$count$tau_sd
       infos$count$moves <- list_data$count$moves
+      # The interweaving step: each species' final step and its acceptance
+      # rate over the kept iterations, species by chains.
+      infos$count$interweave <- if (isTRUE(list_data$count$moves$interweave))
+        list(enabled = TRUE, step = interweave_step, acceptance = interweave_acceptance) else
+        list(enabled = FALSE)
     }
   }
   infos$coef_prior <- coef_prior

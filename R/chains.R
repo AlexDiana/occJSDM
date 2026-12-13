@@ -706,6 +706,12 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         list_jSDMparams$count_tau0 <- rep(0, S)
         list_jSDMparams$count_tau <- rep(1, S)
         count_zeros <- if (is.null(count_data$zeros)) "mixed" else count_data$zeros
+        # The interweaving step for tau (R/count_moves.R): one step per
+        # species, adapted during burn-in; acceptances counted after burn-in.
+        interweave_on <- isTRUE(count_data$moves$interweave)
+        interweave_step <- rep(count_interweave_initial_step, S)
+        interweave_t <- 0L
+        interweave_accepted_kept <- integer(S)
       }
 
       # The collapsed shift of mu_b0 and the B0 (R/b0_shift.R), on only with
@@ -769,7 +775,50 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
                                                    list_jSDMparams$count_tau),
                          count_data$site_index, count_data$log_effort),
           list_jSDMparams$size, count_data$site_index, n, zeros = count_zeros)
-        # (the interweaving step and the shift moves go here)
+        # The interweaving step, with the occupancy state summed out. It
+        # rescales each species' own coefficients and predictor against its
+        # tau; the trait regression and the community mean are held and
+        # enter through the prior means, laid out as spatial_range_logweights()
+        # lays out the prior of the same rows.
+        if (interweave_on) {
+          p_cov <- ncol(X_psi)
+          p_sp <- nrow(list_jSDMparams$Bs)
+          zero_Bt <- matrix(0, S, p_cov)
+          zero_Bst <- matrix(0, S, p_sp)
+          M_B <- t(computeBtcoef(list_jSDMparams$G, Tr_b, list_jSDMparams$A,
+                                 list_jSDMparams$C, zero_Bt))
+          M_Bs <- t(computeBtcoef(list_jSDMparams$Gs, Tr, list_jSDMparams$As,
+                                  list_jSDMparams$Cs, zero_Bst))
+          own_sds <- coef_prior_sds(coef_prior, list_jSDMparams$sigma_b, list_jSDMparams$sigma_emb,
+                                    list_jSDMparams$lambda, ncol(Tr_b), p_cov)
+          own <- rbind(as.vector(list_jSDMparams$B0), list_jSDMparams$B, list_jSDMparams$L, list_jSDMparams$Bs)
+          own_mean <- rbind(rep(list_jSDMparams$mu_b0, S), matrix(M_B, p_cov, S),
+                            matrix(0, d, S), matrix(M_Bs, p_sp, S))
+          own_sd <- c(list_priors$intercept_prior$sd, rep_len(own_sds$b, p_cov), rep(1, d),
+                      rep(list_jSDMparams$sigma_bs, p_sp))
+          st_iw <- count_interweave_step(own, list_jSDMparams$count_tau, eta,
+                                         count_ll$l1, count_ll$l0, own_mean, own_sd,
+                                         count_data$tau_sd, interweave_step,
+                                         adapt = iter <= nburn, t = interweave_t)
+          own <- st_iw$own
+          list_jSDMparams$B0[] <- own[1, ]
+          list_jSDMparams$B <- own[1 + seq_len(p_cov), , drop = FALSE]
+          list_jSDMparams$L <- own[1 + p_cov + seq_len(d), , drop = FALSE]
+          list_jSDMparams$Bs <- own[1 + p_cov + d + seq_len(p_sp), , drop = FALSE]
+          list_jSDMparams$Bt <- t(list_jSDMparams$B) -
+            computeBtcoef(list_jSDMparams$G, Tr_b, list_jSDMparams$A, list_jSDMparams$C, zero_Bt)
+          list_jSDMparams$Bst <- t(list_jSDMparams$Bs) -
+            computeBtcoef(list_jSDMparams$Gs, Tr, list_jSDMparams$As, list_jSDMparams$Cs, zero_Bst)
+          list_jSDMparams$count_tau <- st_iw$tau
+          eta <- st_iw$eta
+          psi <- logistic(eta)
+          list_jSDMparams$eta <- eta
+          list_jSDMparams$psi <- psi
+          interweave_step <- st_iw$step
+          interweave_t <- st_iw$t
+          if (iter > nburn) interweave_accepted_kept <- interweave_accepted_kept + st_iw$accepted
+        }
+        # (the shift moves go here)
         z <- count_occupancy_z(eta, count_ll$l1, count_ll$l0)
       }
 
@@ -1056,6 +1105,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
                       accepted_kept = size_accepted_kept)
     if (count_occ) {
       out$count$tau0 <- count_tau0_output_chain
+      out$count$interweave <- list(step = interweave_step, accepted_kept = interweave_accepted_kept)
       out$count$tau <- count_tau_output_chain
       if (!summarisedLatentPresences) out$count$present <- count_present_output_chain
     }
