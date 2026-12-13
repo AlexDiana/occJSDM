@@ -53,7 +53,9 @@ test_that("k and Omega add the occupancy term to the count term of occupied cell
   o <- outer(log_effort, log(size), "-")
   setOccJSDMSeed(5L)
   omega1 <- samplePGvariables_parallel(eta)
-  omega2 <- samplePGcount_cpp(sweep(y0, 2, size, "+"), a[site_index, ] + o) * occupied
+  omega2 <- matrix(0, 6, 2)
+  omega2[occupied] <- samplePGcount_cpp(matrix(sweep(y0, 2, size, "+")[occupied], ncol = 1),
+                                        matrix((a[site_index, ] + o)[occupied], ncol = 1))
   S0 <- unname(rowsum(omega2, site_index))
   S1 <- unname(rowsum((sweep(y0, 2, size, "-") / 2 - omega2 * o) * occupied, site_index))
   expect_equal(got$S0, S0)
@@ -175,7 +177,9 @@ test_that("zeros as absences: the Gaussian form of the working response sums the
   setOccJSDMSeed(5L)
   omega1 <- samplePGvariables_parallel(eta)
   a <- occJSDM:::count_abundance_predictor(eta, tau0, tau)
-  omega2 <- samplePGcount_cpp(sweep(y0, 2, size, "+"), a[site_index, ] + o) * occupied
+  omega2 <- matrix(0, 6, 2)
+  omega2[occupied] <- samplePGcount_cpp(matrix(sweep(y0, 2, size, "+")[occupied], ncol = 1),
+                                        matrix((a[site_index, ] + o)[occupied], ncol = 1))
   copies <- m[site_index, ] * occupied
   some <- copies > 0
   omega_c <- matrix(0, 6, 2)

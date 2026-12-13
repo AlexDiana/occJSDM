@@ -107,8 +107,11 @@ count_occupancy_z <- function(eta, l1, l0) {
 
 # k and Omega of the shared-predictor model, with S0 and S1, all sites by
 # species. omega1 is drawn first, with samplePGvariables_parallel(eta); then
-# count_working_response() draws omega2 for every cell, with the counts of the
-# unoccupied cells set to missing so that they add nothing.
+# omega2 with one samplePGcount_cpp() call over the observed counts of the
+# occupied cells only, in column-major order, as count_working_response()
+# forms its terms. Unoccupied and missing cells add nothing and draw nothing:
+# the draw is most of the cost of an iteration, and most cells of a rare
+# species are unoccupied.
 #
 # Under zeros = "absence", m (sites by species, from count_truncation_draw())
 # adds m all-zero copies of each present site's observed sample rows: each
@@ -118,29 +121,35 @@ count_occupancy_working_response <- function(y, z, eta, tau0, tau, size, site_in
                                              m = NULL) {
   omega1 <- samplePGvariables_parallel(eta)
   occupied <- z[site_index, , drop = FALSE] == 1
-  y_occ <- y
-  y_occ[!occupied] <- NA
   a <- count_abundance_predictor(eta, tau0, tau)
-  working <- count_working_response(y_occ, a, size, site_index, log_effort)
-  S0 <- working$Omega
-  S1 <- working$k
+  o <- outer(log_effort, log(size), "-")
+  phi_all <- a[site_index, , drop = FALSE] + o
+  used <- occupied & !is.na(y)
+  omega2 <- matrix(0, nrow(y), ncol(y))
+  k_rows <- matrix(0, nrow(y), ncol(y))
+  if (any(used)) {
+    shape <- (y + matrix(size, nrow(y), ncol(y), byrow = TRUE))[used]
+    omega2[used] <- samplePGcount_cpp(matrix(shape, ncol = 1), matrix(phi_all[used], ncol = 1))
+    k_rows[used] <- ((y - matrix(size, nrow(y), ncol(y), byrow = TRUE)) / 2 - omega2 * o)[used]
+  }
+  S0 <- count_site_sum(omega2, site_index, nrow(eta))
+  S1 <- count_site_sum(k_rows, site_index, nrow(eta))
   if (!is.null(m)) {
     copies <- m[site_index, , drop = FALSE]
-    copies[!occupied | is.na(y)] <- 0
-    o <- outer(log_effort, log(size), "-")
+    copies[!used] <- 0
     shape <- sweep(copies, 2, size, "*")
     # one call over the cells with at least one copy, in column-major order;
     # the other cells get a weight of 0
     omega_c <- matrix(0, nrow(shape), ncol(shape))
     some <- copies > 0
     if (any(some)) {
-      phi <- (a[site_index, , drop = FALSE] + o)[some]
+      phi <- phi_all[some]
       omega_c[some] <- samplePGcount_cpp(matrix(shape[some], ncol = 1), matrix(phi, ncol = 1))
     }
     k_c <- -shape / 2 - omega_c * o
     k_c[copies == 0] <- 0
-    S0 <- S0 + unname(rowsum(omega_c, site_index, reorder = TRUE))
-    S1 <- S1 + unname(rowsum(k_c, site_index, reorder = TRUE))
+    S0 <- S0 + count_site_sum(omega_c, site_index, nrow(eta))
+    S1 <- S1 + count_site_sum(k_c, site_index, nrow(eta))
   }
   k <- (z - 0.5) + sweep(S1 - sweep(S0, 2, tau0, "*"), 2, tau, "*")
   Omega <- omega1 + sweep(S0, 2, tau^2, "*")
