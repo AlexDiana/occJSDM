@@ -1,0 +1,96 @@
+# The shared-predictor count model, countModel = list(occupancy = TRUE)
+# (dev/superpowers/plans/2026-12-05-count-model-stage3.md).
+
+info <- data.frame(Site = c("a", "a", "b"), days = c(1, 2, 4))
+shared <- list(occupancy = TRUE)
+plain <- list(occupancy = FALSE)
+
+test_that("countModel accepts the shared-predictor model", {
+  got <- occJSDM:::read_count_model(list(occupancy = TRUE, offset = "days"), info)
+  expect_true(got$occupancy)
+  expect_equal(got$log_effort, log(c(1, 2, 4)))
+})
+
+test_that("the priors on tau_0 and tau belong to the shared-predictor model", {
+  f <- occJSDM:::read_count_tau_prior
+  expect_identical(f(list(), shared), list(tau0_sd = 2, tau_sd = 1))
+  expect_identical(f(list(count_tau0_sd = 3, count_tau_sd = 0.5), shared), list(tau0_sd = 3, tau_sd = 0.5))
+  expect_null(f(list(), plain))
+  expect_null(f(list(), NULL))
+  expect_error(f(list(count_tau_sd = 1), plain), "count_tau_sd requires countModel with occupancy = TRUE")
+  expect_error(f(list(count_tau0_sd = 1), NULL), "count_tau0_sd requires countModel with occupancy = TRUE")
+  expect_error(f(list(count_tau0_sd = 0), shared), "count_tau0_sd must be a finite positive number")
+  expect_error(f(list(count_tau_sd = c(1, 2)), shared), "count_tau_sd must be a finite positive number")
+})
+
+test_that("the extra moves are read with their defaults", {
+  f <- occJSDM:::read_count_moves
+  community <- list(type = "community")
+  expect_identical(f(list(), shared, community), list(interweave = TRUE, shift = "compensated"))
+  expect_identical(f(list(), shared, list()), list(interweave = TRUE, shift = "none"))
+  expect_identical(f(list(count_interweave = FALSE, count_shift = "both"), shared, community),
+                   list(interweave = FALSE, shift = "both"))
+  expect_null(f(list(), plain, community))
+  expect_error(f(list(count_shift = "none"), plain, community), "count_shift requires countModel with occupancy = TRUE")
+  expect_error(f(list(count_interweave = TRUE), NULL, community), "count_interweave requires countModel with occupancy = TRUE")
+  expect_error(f(list(count_shift = "compensated"), shared, list()), "count_shift requires b0_prior = 'community'")
+  expect_error(f(list(count_shift = "option3"), shared, community), "count_shift must be \"none\", \"compensated\" or \"both\"")
+  expect_error(f(list(count_interweave = NA), shared, community), "count_interweave must be TRUE or FALSE")
+})
+
+test_that("a shared-predictor fit is set up as a count fit with its own JSDM name", {
+  info <- data.frame(Site = c("b", "a", "b", "c", "a"), elev = c(20, 10, 20, 30, 10), days = c(1, 2, 3, 4, 5))
+  y <- matrix(c(5, 0, 7, 2, 1, 0, 0, 3, 9, 4), 5, 2, dimnames = list(NULL, c("s1", "s2")))
+  got <- count_setup(list(info = info, OTU = y), occCovariates = "elev",
+                     countModel = list(occupancy = TRUE, offset = "days"))
+  expect_identical(got$model, "counts")
+  expect_identical(got$jsdmModel, "counts_occupancy")
+  expect_true(got$count$occupancy)
+  expect_identical(got$count$site_index, c(1L, 1L, 2L, 2L, 3L))
+  expect_identical(got$count[c("tau0_sd", "tau_sd")], list(tau0_sd = 2, tau_sd = 1))
+  expect_identical(got$count$moves, list(interweave = TRUE, shift = "compensated"))
+  expect_identical(got$intercept_prior$type, "community")
+  plain_setup <- count_setup(list(info = info, OTU = y), occCovariates = "elev", countModel = list(occupancy = FALSE))
+  expect_identical(plain_setup$jsdmModel, "counts")
+  expect_false(plain_setup$count$occupancy)
+})
+
+test_that("count fits refuse the grouped coefficient prior and collCovariates", {
+  info <- data.frame(Site = 1:6, elev = c(1, 3, 2, 5, 4, 6), emb = c(2, 1, 4, 3, 6, 5))
+  y <- cbind(s1 = c(3, 0, 12, 1, 0, 2), s2 = c(0, 4, 1, 0, 7, 2))
+  for (occupancy in c(TRUE, FALSE)) {
+    expect_error(count_setup(list(info = info, OTU = y), occCovariates = c("elev", "emb"),
+                             listParams = list(embeddingVars = "emb"), countModel = list(occupancy = occupancy)),
+                 "cannot be fitted with the grouped coefficient prior")
+    expect_error(count_setup(list(info = info, OTU = y), occCovariates = "elev",
+                             listPriors = list(b_prior = "grouped"), countModel = list(occupancy = occupancy)),
+                 "cannot be fitted with the grouped coefficient prior")
+  }
+  expect_error(count_setup(list(info = info, OTU = y), collCovariates = "elev", countModel = list(occupancy = TRUE)),
+               "collCovariates are not used")
+})
+
+test_that("the simulator draws the shared-predictor model", {
+  sim <- simulate_fixture(model = "counts", n = 60, S = 3, M = 2, seed = 4, count_occupancy = TRUE)
+  truth <- sim$true_params
+  y <- sim$data_list$OTU
+  site <- sim$data_list$info$Site
+  expect_identical(dim(truth$z_true), c(60L, 3L))
+  expect_true(all(truth$z_true %in% c(0, 1)))
+  expect_true(all(y[truth$z_true[site, ] == 0] == 0))
+  expect_true(any(y[truth$z_true[site, ] == 1] > 0))
+  expect_equal(truth$count_tau0_true, rep(1, 3))
+  expect_equal(truth$count_tau_true, rep(0.7, 3))
+  expect_identical(simulate_fixture(model = "counts", n = 60, S = 3, M = 2, seed = 4, count_occupancy = TRUE), sim)
+  expect_null(simulate_fixture(model = "counts", n = 60, S = 3, M = 2, seed = 4)$true_params$z_true)
+})
+
+test_that("the simulator needs tau_0 and tau together, and tau positive", {
+  settings <- list(n = 5, S = 2, g = 1, M = rep(1, 5), P = 1, K = 1, ncov_psi = 1, ncov_theta = 1)
+  jsdm <- list(gt = 1, d = 0, ds = 0, sigma_b = 1, sigma_bs = 1, sigma_ts = 1, sigma_h = 1,
+               sigma_s = 1, l_s = 1, tau = rep(1, 2), rnb = c(1, 1), useSpatField = FALSE)
+  expect_error(simulateOccJSDMData(settings, list(), c(jsdm, list(count_tau = c(1, 1))), "counts"),
+               "count_tau0 and count_tau must be given together")
+  expect_error(simulateOccJSDMData(settings, list(), c(jsdm, list(count_tau0 = c(0, 0), count_tau = c(1, -1))), "counts"),
+               "count_tau must give one positive value per species")
+})

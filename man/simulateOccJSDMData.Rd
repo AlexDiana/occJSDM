@@ -101,6 +101,13 @@ simulateOccJSDMData(list_datasettings, list_params, list_jsdmParams, model)
   \item{rnb}{A vector of length \code{S}: the negative binomial size of
   each species, all positive. Required by \code{"counts"} and ignored by
   the other models.}
+  \item{count_tau0, count_tau}{Optional, \code{"counts"} only, and given
+  together: vectors of length \code{S}, with every \code{count_tau}
+  positive. With them the counts follow the shared-predictor model of
+  \code{countModel = list(occupancy = TRUE)}: each site and species is
+  occupied with probability \code{plogis(eta)}, a count at an unoccupied
+  site is 0, and a count at an occupied site is negative binomial with
+  mean \code{effort * exp(count_tau0 + count_tau * eta)}.}
   \item{useSpatField}{\code{TRUE} or \code{FALSE}; required. The spatial
   field is added to the occupancy linear predictor only when it is
   \code{TRUE}. When it is \code{FALSE}, \code{ds}, \code{sigma_s} and
@@ -142,7 +149,9 @@ simulateOccJSDMData(list_datasettings, list_params, list_jsdmParams, model)
 count is negative binomial with mean \code{effort * exp(eta)}.
 \code{data_list$info} then has the columns \code{Site}, \code{Effort}
 and the site's covariates, and \code{true_params} gains
-\code{size_true} and \code{effort}.}
+\code{size_true} and \code{effort}; with \code{count_tau0} and
+\code{count_tau} it also gains \code{z_true} (the occupancy state,
+sites by species), \code{count_tau0_true} and \code{count_tau_true}.}
 }
 \value{
 A list with two elements:
