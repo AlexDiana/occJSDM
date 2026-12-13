@@ -11,14 +11,29 @@ returnConvergenceDiagnostics(fitmodel)
 }
 \value{
 A tibble with columns `param`, `idx1`, `idx2`, `label1`, `label2`,
-  `mean`, `sd`, `q2.5`, `q97.5`, `rhat`, `ess`, one row per parameter
-  element. `rhat` is the rank-normalised R-hat of Vehtari and others
+  `mean`, `sd`, `q2.5`, `q97.5`, `rhat`, `ess`, `mcse_q2.5`,
+  `mcse_q97.5` and `zero_margin`, one row per parameter element. `rhat` is the rank-normalised R-hat of Vehtari and others
   (2021), described in \code{\link{computeDiagnostics}}; up to occJSDM
   0.3.2 it was the Gelman-Rubin statistic of the `coda` package, so its
   values differ from those of earlier versions for the same draws. It is
   `NA` for a single chain, for chains of fewer than four draws and for a
   parameter one of whose chains never moved. `ess` is the effective sample
   size of the `coda` package, as before.
+
+  `mcse_q2.5` and `mcse_q97.5` are the Monte Carlo standard errors of the
+  two ends of the 95% interval: how far each end would typically move if
+  the chains were run again (Vehtari and others 2021, as
+  `posterior::mcse_quantile()` computes them). `zero_margin` is given for
+  the coefficients of `beta_psi` (except the embedding columns of a fit
+  made with `embeddingVars`) and of `beta_theta` (except its intercept),
+  and is `NA` for every other parameter. It is the distance from zero of
+  the end of the interval nearer zero, in units of that end's standard
+  error. Below 2, another run could put that end on the other side of
+  zero, so whether the interval excludes zero is not settled by the chains:
+  run them longer if the coefficient matters. It weighs the precision of
+  the chains against the size of the effect, as `ess` alone cannot. An
+  interval of 2.1 to 2.2 is settled with an `ess` of 100, and one of 0.001
+  to 3 is not with an `ess` of 1,000. See \code{\link{computeDiagnostics}}.
 }
 \description{
 Convenience wrapper around [summarisePosterior()] that assembles one

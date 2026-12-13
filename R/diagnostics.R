@@ -167,12 +167,18 @@ paramOutputToLong <- function(param_output, param_name = "parameter",
 #'   covariate names). Defaults to `1:dim1`.
 #' @param dimnames2 Optional labels for the second index dimension (e.g.
 #'   species names). Defaults to `1:dim2`.
+#' @param effect_rows Which values of the first index are effects, for which
+#'   being away from zero is a conclusion: a logical vector recycled to
+#'   `dim1`. Those rows get a `zero_margin` (see [zeroMargin()]); the others
+#'   get `NA`.
 #'
 #' @return A tibble with columns `param`, `idx1`, `idx2`, `label1`, `label2`,
-#'   `mean`, `sd`, `q2.5`, `q97.5`, `rhat`, `ess`.
+#'   `mean`, `sd`, `q2.5`, `q97.5`, `rhat`, `ess`, `mcse_q2.5`, `mcse_q97.5`
+#'   and `zero_margin`.
 #' @noRd
 summarisePosterior <- function(param_output, param_name = "parameter",
-                                dimnames1 = NULL, dimnames2 = NULL) {
+                                dimnames1 = NULL, dimnames2 = NULL,
+                                effect_rows = FALSE) {
   param_output <- as4d(param_output)
 
   dim1 <- dim(param_output)[1]
@@ -183,10 +189,12 @@ summarisePosterior <- function(param_output, param_name = "parameter",
 
   label1 <- if (!is.null(dimnames1)) dimnames1 else as.character(seq_len(dim1))
   label2 <- if (!is.null(dimnames2)) dimnames2 else as.character(seq_len(dim2))
+  effect_rows <- rep_len(as.logical(effect_rows), dim1)
 
   purrr::map_dfr(seq_len(dim1), function(x) {
     purrr::map_dfr(seq_len(dim2), function(y) {
       draws <- as.vector(param_output[x, y, , ])
+      zm <- zeroMargin(matrix(draws, nrow = dim(param_output)[3]))
       tibble::tibble(
         param = param_name,
         idx1 = x,
@@ -198,7 +206,10 @@ summarisePosterior <- function(param_output, param_name = "parameter",
         q2.5 = as.numeric(stats::quantile(draws, .025)),
         q97.5 = as.numeric(stats::quantile(draws, .975)),
         rhat = rhat[x, y],
-        ess = ess[x, y]
+        ess = ess[x, y],
+        mcse_q2.5 = zm$mcse_lower,
+        mcse_q97.5 = zm$mcse_upper,
+        zero_margin = if (effect_rows[x]) zm$margin else NA_real_
       )
     })
   })
@@ -255,14 +266,29 @@ plotTraceplot <- function(param_output, param_name = "parameter",
 #' @param fitmodel A model object returned by [runOccJSDM()].
 #'
 #' @return A tibble with columns `param`, `idx1`, `idx2`, `label1`, `label2`,
-#'   `mean`, `sd`, `q2.5`, `q97.5`, `rhat`, `ess`, one row per parameter
-#'   element. `rhat` is the rank-normalised R-hat of Vehtari and others
+#'   `mean`, `sd`, `q2.5`, `q97.5`, `rhat`, `ess`, `mcse_q2.5`,
+#'   `mcse_q97.5` and `zero_margin`, one row per parameter element. `rhat` is the rank-normalised R-hat of Vehtari and others
 #'   (2021), described in \code{\link{computeDiagnostics}}; up to occJSDM
 #'   0.3.2 it was the Gelman-Rubin statistic of the `coda` package, so its
 #'   values differ from those of earlier versions for the same draws. It is
 #'   `NA` for a single chain, for chains of fewer than four draws and for a
 #'   parameter one of whose chains never moved. `ess` is the effective sample
 #'   size of the `coda` package, as before.
+#'
+#'   `mcse_q2.5` and `mcse_q97.5` are the Monte Carlo standard errors of the
+#'   two ends of the 95% interval: how far each end would typically move if
+#'   the chains were run again (Vehtari and others 2021, as
+#'   `posterior::mcse_quantile()` computes them). `zero_margin` is given for
+#'   the coefficients of `beta_psi` (except the embedding columns of a fit
+#'   made with `embeddingVars`) and of `beta_theta` (except its intercept),
+#'   and is `NA` for every other parameter. It is the distance from zero of
+#'   the end of the interval nearer zero, in units of that end's standard
+#'   error. Below 2, another run could put that end on the other side of
+#'   zero, so whether the interval excludes zero is not settled by the chains:
+#'   run them longer if the coefficient matters. It weighs the precision of
+#'   the chains against the size of the effect, as `ess` alone cannot. An
+#'   interval of 2.1 to 2.2 is settled with an `ess` of 100, and one of 0.001
+#'   to 3 is not with an `ess` of 1,000. See \code{\link{computeDiagnostics}}.
 #' @export
 returnConvergenceDiagnostics <- function(fitmodel) {
   results_output <- fitmodel$results_output
@@ -274,6 +300,15 @@ returnConvergenceDiagnostics <- function(fitmodel) {
     as.character(fitmodel$infos$primerNames)
   } else {
     NULL
+  }
+
+  # Under the grouped prior single embedding coefficients are not pinned down
+  # (see returnGroupedConvergence()), so they get no zero_margin.
+  embedding_columns <- FALSE
+  coef_prior <- fitmodel$infos$coef_prior
+  if (!is.null(coef_prior) && identical(coef_prior$type, "grouped") &&
+      !is.null(coef_prior$is_emb)) {
+    embedding_columns <- as.logical(coef_prior$is_emb)
   }
 
   pieces <- list()
@@ -298,16 +333,21 @@ returnConvergenceDiagnostics <- function(fitmodel) {
       results_output$jsdm_output$B_output,
       param_name = "beta_psi",
       dimnames1 = psiCovNames,
-      dimnames2 = speciesNames
+      dimnames2 = speciesNames,
+      effect_rows = !embedding_columns
     )
   }
 
   if (!is.null(results_output$beta_theta_output)) {
+    # The first collection covariate is always the intercept (see
+    # process_covariates()), and nothing is concluded from it being away
+    # from zero.
     pieces$beta_theta <- summarisePosterior(
       results_output$beta_theta_output,
       param_name = "beta_theta",
       dimnames1 = thetaCovNames,
-      dimnames2 = speciesNames
+      dimnames2 = speciesNames,
+      effect_rows = seq_len(dim(results_output$beta_theta_output)[1]) > 1
     )
   }
 
@@ -394,14 +434,18 @@ rowMeansRefined <- function(x) {
 #'   copied.
 #' @param n_params,niter,nchain Number of parameters, of draws per chain and
 #'   of chains; `length(arr)` must be their product.
+#' @param effect Optional logical vector, one entry per parameter, `TRUE` for
+#'   the coefficients that get the effect-aware check (see [zeroMargin()]).
 #' @return A list of four vectors with one entry per parameter: `var`, the
 #'   pooled variance; `variable`, whether it exceeds the threshold; `rhat`
 #'   (`NA` with fewer than two chains, or fewer than four draws in each); and
 #'   `ess`. `rhat` and `ess` mean
 #'   nothing where `variable` is `FALSE`. And `chain_mean`, a matrix with one
-#'   row per parameter and one column per chain: each chain's mean.
+#'   row per parameter and one column per chain: each chain's mean. With
+#'   `effect`, also `effect` itself and `zero_margin`, `NA` except for the
+#'   variable parameters that `effect` names.
 #' @noRd
-blockRhatESS <- function(arr, n_params, niter, nchain) {
+blockRhatESS <- function(arr, n_params, niter, nchain, effect = NULL) {
   chains <- chain_moments_ess_cpp(arr, n_params, niter, nchain)
 
   # The variance of all of a parameter's draws, from the within-chain and
@@ -429,8 +473,22 @@ blockRhatESS <- function(arr, n_params, niter, nchain) {
     rep(NA_real_, n_params)
   }
 
-  list(var = pooled_var, variable = variable, rhat = rhat, ess = ess,
-       chain_mean = chains$mean)
+  out <- list(var = pooled_var, variable = variable, rhat = rhat, ess = ess,
+              chain_mean = chains$mean)
+
+  if (!is.null(effect)) {
+    effect <- rep_len(as.logical(effect), n_params)
+    zero_margin <- rep(NA_real_, n_params)
+    all_draws <- (seq_len(niter * nchain) - 1) * as.double(n_params)
+    for (p in which(effect & variable)) {
+      zero_margin[p] <- zeroMargin(matrix(arr[p + all_draws], niter, nchain),
+                                  both = FALSE)$margin
+    }
+    out$effect <- effect
+    out$zero_margin <- zero_margin
+  }
+
+  out
 }
 
 #' Compute diagnostics
@@ -445,8 +503,12 @@ blockRhatESS <- function(arr, n_params, niter, nchain) {
 #' entirely fixed/constant. In a count fit the size block (`size_output`) is
 #' checked on the log scale, as `log(size_output)`, because the raw draws have
 #' extreme right tails. Emits a warning for any parameter block whose
-#' max R-hat exceeds 1.05 or minimum ESS falls below 50. Called automatically
-#' at the end of \code{\link{runOccJSDM}}.
+#' max R-hat exceeds 1.05 or minimum ESS falls below 50, and for a block of
+#' coefficients (`B` and `beta_theta`) whose smallest ESS among the
+#' coefficients falls below 100. For those blocks it also prints how many
+#' coefficients have an interval whose end nearest zero is within 2 Monte
+#' Carlo standard errors of zero (see "Effects near zero"). Called
+#' automatically at the end of \code{\link{runOccJSDM}}.
 #'
 #' For a fit made with `embeddingVars` (see
 #' \link[=grouped-prior]{grouped-prior}) the latent trait blocks (`A_output`
@@ -484,6 +546,40 @@ blockRhatESS <- function(arr, n_params, niter, nchain) {
 #' parameters a conclusion rests on, which
 #' \code{\link{returnConvergenceDiagnostics}} lets you apply to each one. No
 #' R-hat is given for a single chain, or for chains of fewer than four draws.
+#'
+#' @section Effects near zero:
+#' An effective sample size alone does not say whether the chains are long
+#' enough for a coefficient, because that depends on the size of the effect.
+#' An interval of 2.1 to 2.2 is settled with an ESS of 100: another run would
+#' move it by much less than its distance from zero. An interval of 0.001 to
+#' 3 is not settled with an ESS of 1,000: another run could put its lower end
+#' below zero.
+#'
+#' So for each coefficient of `B` (the occupancy covariates, except the
+#' embedding columns of a fit made with `embeddingVars`) and of `beta_theta`
+#' (the collection covariates, except the intercept), the summary takes the
+#' end of the 95% interval that is nearer zero and its Monte Carlo standard
+#' error: how far that end would typically move if the chains were run again
+#' (Vehtari and others 2021, section 4.3, as `posterior::mcse_quantile()`
+#' computes it). The line `Zero` counts the coefficients whose end is fewer
+#' than 2 of those standard errors from zero. Whether their interval excludes
+#' zero is not settled by the chains, and if a conclusion rests on one of
+#' them, run the chains longer. The `zero_margin` column of
+#' \code{\link{returnConvergenceDiagnostics}} gives the distance for each
+#' coefficient.
+#'
+#' The count is printed and does not raise a warning. In a fit with many
+#' coefficients a few of them nearly always sit this close to zero: longer
+#' chains make the window narrower, so the count falls, but slowly (it about
+#' halves when the chains are four times as long) and not to zero. In
+#' simulations, a coefficient that was counted had its "excludes zero" verdict
+#' reversed by an independent rerun a quarter to a third of the time, and one that was
+#' not counted fewer than one time in 150; the counted coefficients held about
+#' 9 in 10 of the reversals.
+#'
+#' The standard errors need enough effective draws to be trusted, so a
+#' coefficient block also warns when its smallest effective sample size is
+#' below 100, where other blocks warn below 50.
 #'
 #' @references
 #' Vehtari, A., Gelman, A., Simpson, D., Carpenter, B. and Burkner, P.-C.
@@ -552,7 +648,7 @@ computeDiagnostics <- function(results_output, embedding_rows = NULL){
   # ESS, so that one pass over an array can serve several reports.
   report_block <- function(arr, param_name,
                            print_name = gsub("_output","",param_name),
-                           warn = TRUE, note = NULL) {
+                           warn = TRUE, note = NULL, effect = NULL) {
 
       dims <- dim(arr)
 
@@ -575,7 +671,7 @@ computeDiagnostics <- function(results_output, embedding_rows = NULL){
       if (length(arr) != n_params * niter * nchain) {
         arr <- array(arr, dim = c(n_params, niter, nchain))
       }
-      block <- blockRhatESS(arr, n_params, niter, nchain)
+      block <- blockRhatESS(arr, n_params, niter, nchain, effect)
       report_summary(block, n_params, param_name, print_name, warn, note)
   }
 
@@ -624,8 +720,33 @@ computeDiagnostics <- function(results_output, embedding_rows = NULL){
 
       message(sprintf("  ESS   | Min:  %7.1f | Mean: %7.1f", min_ess, mean_ess))
 
+      # The effect-aware check, for blocks that hold coefficients (see the
+      # section "Effects near zero" of the help page).
+      effect <- if (is.null(block$effect)) rep(FALSE, length(is_variable)) else
+        block$effect
+      effect <- effect & is_variable
+      n_effect <- sum(effect)
+      min_effect_ess <- suppressWarnings(min(block$ess[effect], na.rm = TRUE))
+      n_near <- 0L
+      if (n_effect > 0) {
+        margin <- block$zero_margin[effect]
+        n_near <- sum(!is.na(margin) & margin < EFFECT_LIMITS$margin)
+        # A line and not a warning: some coefficient of a large fit is nearly
+        # always this close to zero however long the chains (see "Effects
+        # near zero" in the help page).
+        message(sprintf("  Zero  | %d of %d coefficients: 95%% interval end within %g MCSE of zero",
+                        n_near, n_effect, EFFECT_LIMITS$margin))
+        if (n_near > 0) {
+          message("        | [Whether their intervals exclude zero could change on another run: see zero_margin in returnConvergenceDiagnostics()]")
+        }
+      }
+
       if (warn && is.finite(min_ess) && min_ess < 50) {
         warning(sprintf("Low ESS in '%s'. Min ESS < 50", param_name_to_print), call. = FALSE)
+      } else if (warn && is.finite(min_effect_ess) &&
+                 min_effect_ess < EFFECT_LIMITS$min_ess) {
+        warning(sprintf("Low ESS in '%s'. Min ESS of a coefficient < %d",
+                        param_name_to_print, EFFECT_LIMITS$min_ess), call. = FALSE)
       }
 
       if (!is.null(note)) message(note)
@@ -646,8 +767,9 @@ computeDiagnostics <- function(results_output, embedding_rows = NULL){
         # the embedding coefficients are told apart afterwards. Coefficient i
         # of species j is entry i + (j - 1) * nrow.
         emb <- rep(as.logical(embedding_rows), times = dim(arr)[2])
-        block <- blockRhatESS(arr, length(emb), niter, nchain)
-        pick <- function(keep) lapply(block[c("var", "variable", "rhat", "ess")],
+        block <- blockRhatESS(arr, length(emb), niter, nchain, effect = !emb)
+        pick <- function(keep) lapply(block[c("var", "variable", "rhat", "ess",
+                                              "effect", "zero_margin")],
                                       function(v) v[keep])
         if (any(!emb)) {
           report_summary(pick(!emb), sum(!emb), "B (measured)", "B (measured)")
@@ -667,6 +789,16 @@ computeDiagnostics <- function(results_output, embedding_rows = NULL){
         # R-hat is indifferent to them, but the effective sample size is still
         # computed from means and variances.
         report_block(log(arr), "log(size_output)")
+      } else if (param_name == "B_output" && is.null(lambda_output)) {
+        # Without embedding_rows the rows of a fit with embedding columns
+        # cannot be told apart, and single embedding coefficients are not
+        # pinned down, so only a fit without them gets the check here.
+        report_block(arr, param_name, effect = TRUE)
+      } else if (param_name == "beta_theta_output" && length(dim(arr)) == 4) {
+        # Row 1 is the intercept of the collection model (see
+        # process_covariates()); the rest are effects.
+        report_block(arr, param_name,
+                     effect = rep(seq_len(dim(arr)[1]) > 1, times = dim(arr)[2]))
       } else {
         report_block(arr, param_name)
       }
