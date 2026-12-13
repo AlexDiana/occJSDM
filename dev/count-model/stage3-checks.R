@@ -76,7 +76,13 @@ arms <- list(
   m5_size_community = list(data = "A", M = 5, priors = list(size_prior = "community")),
   # follow-up (Doug, 13 December 2026): the size prior at 2 samples per site
   m2 = list(data = "A", M = 2),
-  m2_size_community = list(data = "A", M = 2, priors = list(size_prior = "community")))
+  m2_size_community = list(data = "A", M = 2, priors = list(size_prior = "community")),
+  # follow-up (Doug, 13 December 2026): the centring move, on the arms where
+  # tau_0 and tau of the commonest species mixed slowly
+  m3_centre = list(data = "A", M = 3, mcmc = list(count_centre = TRUE)),
+  m5_centre = list(data = "A", M = 5, mcmc = list(count_centre = TRUE)),
+  m5_absence_centre = list(data = "A", M = 5, zeros = "absence", mcmc = list(count_centre = TRUE)),
+  b3_absence_centre = list(data = "B", M = 3, zeros = "absence", mcmc = list(count_centre = TRUE)))
 
 if (mode == "arms") {
   cat(names(arms), sep = "\n")

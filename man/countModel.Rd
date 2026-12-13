@@ -97,7 +97,7 @@ The priors are: the intercepts and coefficients as in an occupancy fit
 \code{tau_0} Normal with mean 0 and standard deviation \code{listPriors$count_tau0_sd}
 (default 2); \code{tau} half-normal with standard deviation
 \code{listPriors$count_tau_sd} (default 1); the size as in the plain count JSDM.
-Two settings of \code{MCMCparams} control extra moves: \code{count_interweave}
+Three settings of \code{MCMCparams} control extra moves: \code{count_interweave}
 (default \code{TRUE}) runs one interweaving step per species and iteration,
 which rescales \code{tau} against the species' coefficients and mixes the
 scale of the predictor far better when there is one sample per site; and
@@ -105,7 +105,14 @@ scale of the predictor far better when there is one sample per site; and
 \code{"compensated"} under the community intercept prior, \code{"none"} otherwise)
 adds moves that shift every intercept and the community mean together, the
 compensated one with \code{tau_0} moved so that the expected counts where
-present do not change. These four entries are an error in any other fit.
+present do not change; and \code{count_centre} (default \code{TRUE}) runs one move
+per species and iteration that raises the species' intercept by \code{d} and
+lowers its \code{tau_0} by \code{tau * d}, leaving its expected counts where present
+unchanged. The counts alone cannot separate the intercept from \code{tau_0}
+when a species' predictor is far from zero at every site, as it is for a
+common species, and this move travels along that ridge; it made \code{tau_0} and
+\code{tau} of the commonest species converge in the stage 3 measurements. These
+entries are an error in any other fit.
 
 A count model cannot be fitted with the grouped coefficient prior yet
 (\code{embeddingVars} or \code{b_prior = "grouped"}); that is an error.

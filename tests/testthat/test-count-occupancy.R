@@ -26,10 +26,10 @@ test_that("the priors on tau_0 and tau belong to the shared-predictor model", {
 test_that("the extra moves are read with their defaults", {
   f <- occJSDM:::read_count_moves
   community <- list(type = "community")
-  expect_identical(f(list(), shared, community), list(interweave = TRUE, shift = "compensated"))
-  expect_identical(f(list(), shared, list()), list(interweave = TRUE, shift = "none"))
-  expect_identical(f(list(count_interweave = FALSE, count_shift = "both"), shared, community),
-                   list(interweave = FALSE, shift = "both"))
+  expect_identical(f(list(), shared, community), list(interweave = TRUE, shift = "compensated", centre = TRUE))
+  expect_identical(f(list(), shared, list()), list(interweave = TRUE, shift = "none", centre = TRUE))
+  expect_identical(f(list(count_interweave = FALSE, count_shift = "both", count_centre = FALSE), shared, community),
+                   list(interweave = FALSE, shift = "both", centre = FALSE))
   expect_null(f(list(), plain, community))
   expect_error(f(list(count_shift = "none"), plain, community), "count_shift requires countModel with occupancy = TRUE")
   expect_error(f(list(count_interweave = TRUE), NULL, community), "count_interweave requires countModel with occupancy = TRUE")
@@ -48,7 +48,7 @@ test_that("a shared-predictor fit is set up as a count fit with its own JSDM nam
   expect_true(got$count$occupancy)
   expect_identical(got$count$site_index, c(1L, 1L, 2L, 2L, 3L))
   expect_identical(got$count[c("tau0_sd", "tau_sd")], list(tau0_sd = 2, tau_sd = 1))
-  expect_identical(got$count$moves, list(interweave = TRUE, shift = "compensated"))
+  expect_identical(got$count$moves, list(interweave = TRUE, shift = "compensated", centre = TRUE))
   expect_identical(got$intercept_prior$type, "community")
   plain_setup <- count_setup(list(info = info, OTU = y), occCovariates = "elev", countModel = list(occupancy = FALSE))
   expect_identical(plain_setup$jsdmModel, "counts")

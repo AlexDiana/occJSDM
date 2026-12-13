@@ -64,6 +64,47 @@ count_interweave_step <- function(own, tau, eta, l1, l0, own_mean, own_sd, tau_s
   list(own = own, tau = tau, eta = eta, accepted = accepted, step = step, t = t)
 }
 
+# The centring move: for each species, a proposal that adds d to its
+# intercept and its predictor and subtracts tau * d from its tau_0, so that
+# tau_0 + tau * eta, and so l1, does not change. It moves along the ridge that
+# the counts leave between the intercept and tau_0, which is long for common
+# species, whose predictor is far from zero at every site; it is the move a
+# sampler on tau_0' = tau_0 + tau * b0 (the count part centred on the
+# intercept) would make, without changing the model or its priors. Only the
+# occupancy probability and the priors of the intercept and tau_0 change.
+# b0_mean and b0_sd are the intercept prior's mean (mu_b0, or 0 under the
+# fixed prior) and standard deviation. Returns one log ratio per species.
+count_centre_logratio <- function(d, eta, l1, l0, b0, b0_mean, b0_sd, tau0, tau, tau0_sd) {
+  eta_new <- sweep(eta, 2, d, "+")
+  colSums(count_occupancy_marginal(eta_new, l1, l0) - count_occupancy_marginal(eta, l1, l0)) +
+    stats::dnorm(b0 + d, b0_mean, b0_sd, log = TRUE) - stats::dnorm(b0, b0_mean, b0_sd, log = TRUE) +
+    stats::dnorm(tau0 - tau * d, 0, tau0_sd, log = TRUE) - stats::dnorm(tau0, 0, tau0_sd, log = TRUE)
+}
+
+# One centring proposal for every species at once. Draws S normals and then
+# S uniforms; adapts each species' step during burn-in as
+# count_interweave_step() does. Returns b0, tau0, eta, which species
+# accepted, the steps and t.
+count_centre_step <- function(b0, tau0, tau, eta, l1, l0, b0_mean, b0_sd, tau0_sd, step, adapt, t) {
+  S <- length(tau)
+  d <- step * stats::rnorm(S)
+  u <- stats::runif(S)
+  lr <- count_centre_logratio(d, eta, l1, l0, b0, b0_mean, b0_sd, tau0, tau, tau0_sd)
+  accepted <- is.finite(lr) & log(u) < lr
+  if (any(accepted)) {
+    b0[accepted] <- b0[accepted] + d[accepted]
+    tau0[accepted] <- tau0[accepted] - tau[accepted] * d[accepted]
+    eta[, accepted] <- sweep(eta[, accepted, drop = FALSE], 2, d[accepted], "+")
+  }
+  if (adapt) {
+    t <- t + 1L
+    alpha <- ifelse(is.finite(lr), pmin(1, exp(lr)), 0)
+    step <- exp(log(step) + (alpha - count_move_target_acceptance) / sqrt(t))
+    step <- pmin(pmax(step, 1e-3), 1e2)
+  }
+  list(b0 = b0, tau0 = tau0, eta = eta, accepted = accepted, step = step, t = t)
+}
+
 # The compensated shift (option 3): every B0, mu_b0 and the predictor move by
 # delta, and each tau_0 by -tau * delta, so that the expected count where
 # present, tau_0 + tau * eta, does not change and neither does l1. The ratio

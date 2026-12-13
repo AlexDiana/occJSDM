@@ -723,6 +723,10 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         interweave_step <- rep(count_interweave_initial_step, S)
         interweave_t <- 0L
         interweave_accepted_kept <- integer(S)
+        centre_on <- isTRUE(count_data$moves$centre)
+        centre_step <- rep(count_interweave_initial_step, S)
+        centre_t <- 0L
+        centre_accepted_kept <- integer(S)
         # The intercept shift moves (R/count_moves.R): "compensated" runs
         # the compensated move, "both" that and then the recomputing move.
         # Each makes b0_shift's default number of proposals per iteration
@@ -841,6 +845,25 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
           interweave_step <- st_iw$step
           interweave_t <- st_iw$t
           if (iter > nburn) interweave_accepted_kept <- interweave_accepted_kept + st_iw$accepted
+        }
+        # The centring move, per species, with the occupancy state summed
+        # out: the intercept and the predictor move by d and tau_0 by
+        # -tau * d, so l1 does not change.
+        if (centre_on) {
+          st_ce <- count_centre_step(as.vector(list_jSDMparams$B0), list_jSDMparams$count_tau0,
+                                     list_jSDMparams$count_tau, eta, count_ll$l1, count_ll$l0,
+                                     list_jSDMparams$mu_b0, list_priors$intercept_prior$sd,
+                                     count_data$tau0_sd, centre_step,
+                                     adapt = iter <= nburn, t = centre_t)
+          list_jSDMparams$B0[] <- st_ce$b0
+          list_jSDMparams$count_tau0 <- st_ce$tau0
+          eta <- st_ce$eta
+          psi <- logistic(eta)
+          list_jSDMparams$eta <- eta
+          list_jSDMparams$psi <- psi
+          centre_step <- st_ce$step
+          centre_t <- st_ce$t
+          if (iter > nburn) centre_accepted_kept <- centre_accepted_kept + st_ce$accepted
         }
         # The intercept shift moves, with the occupancy state summed out:
         # the compensated move leaves tau_0 + tau * eta and so l1 alone; the
@@ -1221,6 +1244,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
     if (count_occ) {
       out$count$tau0 <- count_tau0_output_chain
       out$count$interweave <- list(step = interweave_step, accepted_kept = interweave_accepted_kept)
+      if (centre_on) out$count$centre <- list(step = centre_step, accepted_kept = centre_accepted_kept)
       out$count$shift <- count_shift_state
       out$count$tau <- count_tau_output_chain
       if (!summarisedLatentPresences) out$count$present <- count_present_output_chain

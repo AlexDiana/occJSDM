@@ -387,8 +387,10 @@ create_waic_quantities <- function(n_obs){
 #' switches the interweaving step for \code{tau}, and \code{count_shift}
 #' (\code{"none"}, \code{"compensated"} or \code{"both"}; default
 #' \code{"compensated"} under the community intercept prior and \code{"none"}
-#' otherwise) chooses the intercept shift moves. Either entry in any other fit
-#' is an error. See \code{\link{countModel}}.
+#' otherwise) chooses the intercept shift moves, and \code{count_centre}
+#' (default \code{TRUE}) switches the per-species centring move of the
+#' intercept against \code{tau_0}. Any of these entries in any other fit is
+#' an error. See \code{\link{countModel}}.
 #' With \code{listPriors$b0_prior = "community"} in an occupancy or two-stage
 #' fit, three further settings control the shift step described under
 #' \code{listPriors}: \code{b0_shift} (logical, default \code{TRUE};
@@ -1356,6 +1358,7 @@ runOccJSDM <- function(data,
         interweave_step <- matrix(NA, S, nchain)
         interweave_acceptance <- matrix(NA, S, nchain)
         count_shift_parts <- vector("list", nchain)
+        centre_acceptance <- matrix(NA, S, nchain)
         count_tau_output <- array(NA, dim = c(S, niter, nchain))
         if (!summarisedLatentPresences) {
           z_output <- array(NA, dim = c(n, S, niter, nchain))
@@ -1491,6 +1494,8 @@ runOccJSDM <- function(data,
           interweave_step[,chain] <- res$count$interweave$step
           interweave_acceptance[,chain] <- res$count$interweave$accepted_kept / (niter * nthin)
           count_shift_parts[chain] <- list(res$count$shift)
+          if (!is.null(res$count$centre))
+            centre_acceptance[,chain] <- res$count$centre$accepted_kept / (niter * nthin)
           if (!summarisedLatentPresences) {
             z_output[,,,chain] <- dr$z
             psi_output[,,,chain] <- dr$psi
@@ -1710,6 +1715,8 @@ runOccJSDM <- function(data,
         list(enabled = TRUE, step = interweave_step, acceptance = interweave_acceptance) else
         list(enabled = FALSE)
       infos$count$shift <- count_shift_record(list_data$count$moves$shift, count_shift_parts)
+      if (isTRUE(list_data$count$moves$centre))
+        infos$count$centre <- list(enabled = TRUE, acceptance = centre_acceptance)
     }
   }
   infos$coef_prior <- coef_prior

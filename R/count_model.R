@@ -130,7 +130,7 @@ read_count_tau_prior <- function(priors, count_model) {
 # "both", and defaults to "compensated" under the community intercept prior
 # and to "none" otherwise, because the shift moves need mu_b0.
 read_count_moves <- function(MCMCparams, count_model, intercept_prior) {
-  keys <- c("count_interweave", "count_shift")
+  keys <- c("count_interweave", "count_shift", "count_centre")
   given <- keys[keys %in% names(MCMCparams)]
   if (!count_occupancy_on(count_model)) {
     if (length(given))
@@ -153,7 +153,13 @@ read_count_moves <- function(MCMCparams, count_model, intercept_prior) {
       stop("count_shift requires b0_prior = 'community', which needs more than one species",
            call. = FALSE)
   }
-  list(interweave = interweave, shift = shift)
+  # The per-species centring move (R/count_moves.R), on by default: it made
+  # tau_0 and tau of the commonest species converge (stage3-report.md).
+  centre <- MCMCparams[["count_centre"]]
+  if (is.null(centre)) centre <- TRUE
+  if (!is.logical(centre) || length(centre) != 1L || is.na(centre))
+    stop("count_centre must be TRUE or FALSE", call. = FALSE)
+  list(interweave = interweave, shift = shift, centre = centre)
 }
 
 # The prior on the sizes, read from listPriors$size_prior: "fixed" (each size
@@ -439,7 +445,7 @@ returnSizeSummary <- function(fitModel, threshold = 0.5) {
 #' `tau_0` Normal with mean 0 and standard deviation `listPriors$count_tau0_sd`
 #' (default 2); `tau` half-normal with standard deviation
 #' `listPriors$count_tau_sd` (default 1); the size as in the plain count JSDM.
-#' Two settings of `MCMCparams` control extra moves: `count_interweave`
+#' Three settings of `MCMCparams` control extra moves: `count_interweave`
 #' (default `TRUE`) runs one interweaving step per species and iteration,
 #' which rescales `tau` against the species' coefficients and mixes the
 #' scale of the predictor far better when there is one sample per site; and
@@ -447,7 +453,14 @@ returnSizeSummary <- function(fitModel, threshold = 0.5) {
 #' `"compensated"` under the community intercept prior, `"none"` otherwise)
 #' adds moves that shift every intercept and the community mean together, the
 #' compensated one with `tau_0` moved so that the expected counts where
-#' present do not change. These four entries are an error in any other fit.
+#' present do not change; and `count_centre` (default `TRUE`) runs one move
+#' per species and iteration that raises the species' intercept by `d` and
+#' lowers its `tau_0` by `tau * d`, leaving its expected counts where present
+#' unchanged. The counts alone cannot separate the intercept from `tau_0`
+#' when a species' predictor is far from zero at every site, as it is for a
+#' common species, and this move travels along that ridge; it made `tau_0` and
+#' `tau` of the commonest species converge in the stage 3 measurements. These
+#' entries are an error in any other fit.
 #'
 #' A count model cannot be fitted with the grouped coefficient prior yet
 #' (`embeddingVars` or `b_prior = "grouped"`); that is an error.

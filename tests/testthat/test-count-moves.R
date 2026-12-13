@@ -91,6 +91,43 @@ test_that("the compensated shift leaves the expected counts alone and matches th
   expect_equal(after, before)
 })
 
+test_that("the centring move leaves the expected counts alone and matches the joint density", {
+  case <- moves_case()
+  eta <- case$design %*% case$own
+  ll <- case_loglik(case, eta)
+  S <- ncol(case$own)
+  joint <- function(own, tau0) shared_log_joint(case$y, case$site_index, case$effort, case$design, own, tau0, case$tau,
+                                                case$size, case$own_mean, case$own_sd, case$tau0_sd, case$tau_sd)
+  d <- c(0.41, -0.23, rep(0, S - 2))
+  got <- occJSDM:::count_centre_logratio(d, eta, ll$l1, ll$l0, case$own[1, ], case$own_mean[1, ], case$own_sd[1],
+                                         case$tau0, case$tau, case$tau0_sd)
+  expect_equal(got[-(1:2)], rep(0, S - 2))
+  for (j in 1:2) {
+    dj <- replace(numeric(S), j, d[j])
+    moved <- case$own; moved[1, ] <- moved[1, ] + dj
+    expect_equal(got[j], joint(moved, case$tau0 - case$tau * dj) - joint(case$own, case$tau0), info = j)
+  }
+  before <- occJSDM:::count_abundance_predictor(eta, case$tau0, case$tau)
+  after <- occJSDM:::count_abundance_predictor(sweep(eta, 2, d, "+"), case$tau0 - case$tau * d, case$tau)
+  expect_equal(after, before)
+})
+
+test_that("the centring move is on by default, can be switched off and is recorded", {
+  expect_true(occJSDM:::read_count_moves(list(), list(occupancy = TRUE), list(type = "community"))$centre)
+  expect_false(occJSDM:::read_count_moves(list(count_centre = FALSE), list(occupancy = TRUE), list(type = "community"))$centre)
+  expect_error(occJSDM:::read_count_moves(list(count_centre = NA), list(occupancy = TRUE), list(type = "community")),
+               "count_centre must be TRUE or FALSE")
+  expect_error(occJSDM:::read_count_moves(list(count_centre = TRUE), list(occupancy = FALSE), list(type = "community")),
+               "requires countModel with occupancy")
+  sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 1, useSpatField = FALSE, seed = 8, count_occupancy = TRUE)
+  set.seed(21); fit <- shared_fit(sim)
+  acc <- fit$infos$count$centre$acceptance
+  expect_equal(dim(acc), c(4L, FIXTURE_MCMC$nchain))
+  expect_true(all(acc >= 0 & acc <= 1))
+  expect_true(all(is.finite(fit$results_output$jsdm_output$count_tau0_output)))
+  expect_null(shared_fit(sim, MCMCparams = c(FIXTURE_MCMC, list(count_centre = FALSE)))$infos$count$centre)
+})
+
 test_that("the recomputing shift matches the joint density", {
   case <- moves_case()
   hyper <- list(mu_b0_mean = 0, mu_b0_sd = 2)

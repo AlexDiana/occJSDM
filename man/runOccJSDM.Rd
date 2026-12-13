@@ -120,8 +120,10 @@ In the shared-predictor count model (\code{countModel} with
 switches the interweaving step for \code{tau}, and \code{count_shift}
 (\code{"none"}, \code{"compensated"} or \code{"both"}; default
 \code{"compensated"} under the community intercept prior and \code{"none"}
-otherwise) chooses the intercept shift moves. Either entry in any other fit
-is an error. See \code{\link{countModel}}.
+otherwise) chooses the intercept shift moves, and \code{count_centre}
+(default \code{TRUE}) switches the per-species centring move of the
+intercept against \code{tau_0}. Any of these entries in any other fit is
+an error. See \code{\link{countModel}}.
 With \code{listPriors$b0_prior = "community"} in an occupancy or two-stage
 fit, three further settings control the shift step described under
 \code{listPriors}: \code{b0_shift} (logical, default \code{TRUE};
