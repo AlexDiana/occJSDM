@@ -161,7 +161,7 @@ head(diagnostics[, c("param", "label1", "label2", "rhat", "ess")])
 dim(diagnostics)
 ```
 
-    #> [1] 221  11
+    #> [1] 221  14
 
 ``` r
 summary(diagnostics$rhat)
