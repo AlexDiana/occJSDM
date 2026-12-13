@@ -169,7 +169,7 @@ stop_if_count_fit <- function(fitModel, what) {
 #' @export
 returnZeroCheck <- function(fitModel) {
   zeros <- fitModel$results_output$jsdm_output$zeros_output
-  if (!identical(fitModel$infos$jsdmModel, "counts") || is.null(zeros))
+  if (is.null(fitModel$infos$count) || is.null(zeros))
     stop("returnZeroCheck needs a count fit", call. = FALSE)
   S <- fitModel$infos$S
   # one row per species, one column per saved draw over all chains
@@ -252,7 +252,7 @@ message_prior_dominated_sizes <- function(size_output, threshold = 0.5) {
 #' @export
 returnSizeSummary <- function(fitModel, threshold = 0.5) {
   size <- fitModel$results_output$jsdm_output$size_output
-  if (!identical(fitModel$infos$jsdmModel, "counts") || is.null(size))
+  if (is.null(fitModel$infos$count) || is.null(size))
     stop("returnSizeSummary needs a count fit", call. = FALSE)
   if (!is.numeric(threshold) || length(threshold) != 1L || !is.finite(threshold) || threshold <= 0)
     stop("threshold must be a single positive number", call. = FALSE)
