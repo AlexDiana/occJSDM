@@ -1,6 +1,6 @@
 # Nonlinear species responses in embedding space
 
-Date: 10 December 2026. Status: a design written by Claude at Doug's request ("make a plan to give species nonlinear responses within embedding space itself"), not yet approved. Nothing has been implemented or run beyond the empirical checks on A3 and A4 under *Evidence*. The recommendations are Claude's, made from reading the code on `main` at `4e00672` (PR 56 merged). On 11 December 2026 Doug chose to run the stage 0 pilot on A4 and then, after it, to build stage 1 and validate that at held-out sites (*Pilot result*, below). Stage 1 was built on 11 December 2026 with the plug-in axis as the default use; the departures from this design are listed under *As built*.
+Date: 10 December 2026. Status: a design written by Claude at Doug's request ("make a plan to give species nonlinear responses within embedding space itself"), not yet approved. Nothing has been implemented or run beyond the empirical checks on A3 and A4 under *Evidence*. The recommendations are Claude's, made from reading the code on `main` at `4e00672` (PR 56 merged). On 11 December 2026 Doug chose to run the stage 0 pilot on A4 and then, after it, to build stage 1 and validate that at held-out sites (*Pilot result*, below). Stage 1 was built on 11 December 2026 with the plug-in axis as the default use; the departures from this design are listed under *As built*. On 12 and 13 December 2026 stage 1 was tested at held-out plots on A4, where the curves fail to show a gain over the linear model (*Held-out result*, below).
 
 ## Summary
 
@@ -194,6 +194,16 @@ In `dev/simstudy/`, with an extension of `simulateOccJSDMData()` that generates 
 ## Pilot result
 
 Stage 0 was run on A4 on 10 and 11 December 2026 (project files `nonlinear-embedding-check/A4/`): A4's design plus 4 columns of a natural spline (df 5) of A4's gradient 1, projected orthogonal to A4's design, as measured covariates, with A4's settings (5.6 hours on the laptop, verdict "review" on the same checks as A4). The median OTU's departure had a standard deviation of 0.16 on the logit scale and 3 of 829 OTUs were clearly above 0.2; the community curve was nearly flat (0.075); the latent factor was unchanged (correlation 0.994) and the measured coefficients close to A4's (0.95 to 0.96). `sigma_b`, shared with the curve columns in the pilot, fell from 0.03 to 0.008, which is why the design gives curves a scale of their own. `computeSiteWAIC()` could not score either fit (its fixed quadrature grid fails with 829 OTUs at a site), so site WAIC was computed with adaptive Gauss-Hermite quadrature (agreeing with the package to 6e-8 where the package converges): the curved fit was lower by 2163 (paired SE 751, better at 155 of 268 plots), but `p_waic` was over 0.4 at every plot in both fits and about half the gain came from a lower `p_waic`, so the comparison was read as a lean, not a verdict.
+
+## Held-out result
+
+Stage 1 (this PR at 386234c) was tested at held-out plots on A4 on 12 and 13 December 2026, on the laptop. The full record is in the BioDivAbove project, `occjsdm_its2/RECORD-curves-holdout.md`; the fits are not in the repository. On A4 the curves fail to show a gain in prediction at held-out plots over the linear model.
+
+- Design: A4's five spatial folds (79 spatial groups). In each fold, the linear model refitted on 386234c is compared with the same model plus `embeddingCurves` with `df = 4` on gradient 1 of the fold's own linear fit (so the held-out plots never shape the axis), with A4's settings: 4 chains, 5,000 burn-in and 5,000 sweeps thinned by 5, 1 latent factor, seed 20261201. Held-out plots get their curve columns from `curve_columns_new()`, as `predictNewSites(curveAxes = )` does. The score is the mean log loss per plot and OTU over the 829 OTUs, with the latent factor averaged out.
+- Pooled over the 268 plots: 0.54320 with curves against 0.54506 without, a difference of -0.0019 (standard error 0.0014 from a bootstrap over the 79 spatial groups, 95% interval -0.0046 to +0.0010). 56% of plots favour the curves. Mean AUC difference +0.0047 (median AUC 0.644 against 0.635).
+- The folds disagree in sign: +0.0032, -0.0071, -0.0046, +0.0009 and -0.0017 (curves minus linear; negative favours curves), so 3 of 5 folds favour the curves; their standard deviation (0.0041) is larger than the standard error of four of the five folds.
+- The curves are small: each fit kept 3 curve columns, the median species' departure has a standard deviation of 0.09 to 0.13 on the logit scale by fold, and the curve scale is 0.03 to 0.04. All ten fits get the verdict "review", as do A4's own held-out fits.
+- Build check: the linear refit on 386234c and A4's own held-out fits on 5f29080 differ by +0.0010 (standard error 0.0006 across plots), so the build change does not explain the result.
 
 ## As built
 
