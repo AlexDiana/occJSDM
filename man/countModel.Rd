@@ -33,6 +33,17 @@ log expected counts per unit of effort, and each species has its own
 negative binomial size, with a half-normal prior on \code{1 / sqrt(size)} whose
 standard deviation is \code{listPriors$size_prior_sd} (default 0.5; an error
 without \code{countModel}).
+
+\code{listPriors$size_prior = "community"}, in either count model, replaces
+that fixed prior: each species' log size is Normal with mean \code{m} and
+standard deviation \code{s}, where \code{m} has a Normal prior with mean 2 and
+standard deviation 2 and \code{s^2} an inverse-gamma prior with shape 2 and
+scale 1, so that the sizes of rare species are drawn towards the
+community's. The draws of \code{m} and \code{s} are stored as \code{size_mean_output} and
+\code{size_sd_output} (iterations by chains) in \code{results_output$jsdm_output},
+\code{infos$count$size_prior} is \code{"community"}, and \code{\link[=returnSizeSummary]{returnSizeSummary()}} and
+the message at the end of the fit, which compare each size with the fixed
+prior, do not apply. The default is \code{"fixed"}.
 }
 
 \section{The shared-predictor model (\code{occupancy = TRUE})}{

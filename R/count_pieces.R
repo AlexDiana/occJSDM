@@ -89,8 +89,12 @@ count_size_logprior <- function(log_r, prior_sd) {
 # log-likelihood subtracts log(1 - P0) for every site with a positive count
 # among its included cells, P0 the probability that all of the site's
 # included observed counts are zero. With NULL nothing changes.
+#
+# With prior = list(mean = , sd = ) (listPriors$size_prior = "community"),
+# the log prior of a log size is that Normal's log density in place of
+# count_size_logprior().
 count_size_step <- function(r, y, log_mean, include, prior_sd, step, adapt, t,
-                            site_index = NULL) {
+                            site_index = NULL, prior = NULL) {
   S <- ncol(y)
   if (length(r) != S || length(step) != S)
     stop("one size per species", call. = FALSE)
@@ -128,8 +132,10 @@ count_size_step <- function(r, y, log_mean, include, prior_sd, step, adapt, t,
     }
     out
   }
+  logprior <- if (is.null(prior)) function(x) count_size_logprior(x, prior_sd) else
+    function(x) stats::dnorm(x, prior$mean, prior$sd, log = TRUE)
   logratio <- species_loglik(ifelse(inside, proposed, r)) - species_loglik(r) +
-    count_size_logprior(log_proposed, prior_sd) - count_size_logprior(log_r, prior_sd)
+    logprior(log_proposed) - logprior(log_r)
   logratio[!inside] <- -Inf
 
   accepted <- is.finite(logratio) & log(u) < logratio

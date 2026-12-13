@@ -156,6 +156,43 @@ read_count_moves <- function(MCMCparams, count_model, intercept_prior) {
   list(interweave = interweave, shift = shift)
 }
 
+# The prior on the sizes, read from listPriors$size_prior: "fixed" (the
+# default; each size has the half-normal prior of size_prior_sd) or
+# "community" (each log size is Normal(m, s^2), with m and s^2 estimated;
+# plan Task 15). NULL for a non-count fit without the setting.
+read_size_prior_type <- function(listPriors, counts) {
+  value <- listPriors$size_prior
+  if (!counts) {
+    if (!is.null(value))
+      stop("size_prior requires countModel", call. = FALSE)
+    return(NULL)
+  }
+  if (is.null(value)) return("fixed")
+  if (!is.character(value) || length(value) != 1L || is.na(value) ||
+      !value %in% c("fixed", "community"))
+    stop("size_prior must be \"fixed\" or \"community\"", call. = FALSE)
+  if (value == "community" && !is.null(listPriors$size_prior_sd))
+    stop("size_prior_sd applies only to size_prior = \"fixed\"", call. = FALSE)
+  value
+}
+
+# The hyperpriors of the community prior on the log sizes: the mean m is
+# Normal(2, 2^2) and the variance s^2 inverse-gamma with shape 2 and scale 1.
+count_size_community_hyper <- list(m_mean = 2, m_sd = 2, s2_shape = 2, s2_scale = 1)
+
+# Draw m and then s^2 of the community prior on the log sizes from their
+# conjugate conditionals, given the current sizes and s^2. Draws one normal
+# and then one gamma.
+count_size_community_draw <- function(size, s2, hyper = count_size_community_hyper) {
+  x <- log(size)
+  S <- length(x)
+  precision <- S / s2 + 1 / hyper$m_sd^2
+  m <- (sum(x) / s2 + hyper$m_mean / hyper$m_sd^2) / precision + stats::rnorm(1) / sqrt(precision)
+  s2 <- 1 / stats::rgamma(1, shape = hyper$s2_shape + S / 2,
+                          rate = hyper$s2_scale + sum((x - m)^2) / 2)
+  list(m = m, s2 = s2)
+}
+
 # Stop when fitModel is a count fit. `what` names the calling function. Called
 # first by the functions whose output is an occupancy probability; for any
 # other fit it does nothing.
@@ -268,6 +305,10 @@ returnSizeSummary <- function(fitModel, threshold = 0.5) {
   size <- fitModel$results_output$jsdm_output$size_output
   if (is.null(fitModel$infos$count) || is.null(size))
     stop("returnSizeSummary needs a count fit", call. = FALSE)
+  if (identical(fitModel$infos$count$size_prior, "community"))
+    stop("returnSizeSummary compares each size with the fixed prior; under ",
+         "size_prior = \"community\" read the sizes with returnPosteriorDraws(fit, \"size\")",
+         call. = FALSE)
   if (!is.numeric(threshold) || length(threshold) != 1L || !is.finite(threshold) || threshold <= 0)
     stop("threshold must be a single positive number", call. = FALSE)
   draws <- matrix(size, nrow = dim(size)[1])
@@ -312,6 +353,17 @@ returnSizeSummary <- function(fitModel, threshold = 0.5) {
 #' negative binomial size, with a half-normal prior on `1 / sqrt(size)` whose
 #' standard deviation is `listPriors$size_prior_sd` (default 0.5; an error
 #' without `countModel`).
+#'
+#' `listPriors$size_prior = "community"`, in either count model, replaces
+#' that fixed prior: each species' log size is Normal with mean `m` and
+#' standard deviation `s`, where `m` has a Normal prior with mean 2 and
+#' standard deviation 2 and `s^2` an inverse-gamma prior with shape 2 and
+#' scale 1, so that the sizes of rare species are drawn towards the
+#' community's. The draws of `m` and `s` are stored as `size_mean_output` and
+#' `size_sd_output` (iterations by chains) in `results_output$jsdm_output`,
+#' `infos$count$size_prior` is `"community"`, and [returnSizeSummary()] and
+#' the message at the end of the fit, which compare each size with the fixed
+#' prior, do not apply. The default is `"fixed"`.
 #'
 #' @section The shared-predictor model (`occupancy = TRUE`):
 #' Each site and species has a latent occupancy state, and one JSDM predictor

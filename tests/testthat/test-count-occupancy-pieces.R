@@ -238,3 +238,36 @@ test_that("the zero replicate of a present site keeps at least one positive coun
   # conditioned on not all zero, row 1 of site 2 is zero with probability 0.5 * 0.75 / 0.875
   expect_lt(abs(mean(draws[4, ]) - 0.5 * 0.75 / 0.875), 0.03)
 })
+
+test_that("the size step under a community prior matches a direct Metropolis ratio", {
+  set.seed(17)
+  yy <- matrix(stats::rnbinom(16, size = 2, mu = 3), 8, 2)
+  log_mean <- matrix(stats::rnorm(16, 1, 0.3), 8, 2)
+  include <- matrix(TRUE, 8, 2)
+  r <- c(1.5, 0.7); step <- c(0.4, 0.6)
+  prior <- list(mean = 1.2, sd = 0.8)
+  set.seed(5)
+  got <- occJSDM:::count_size_step(r, yy, log_mean, include, 0.5, step, adapt = FALSE, t = 0L, prior = prior)
+  set.seed(5)
+  zz <- stats::rnorm(2); u <- stats::runif(2)
+  proposed <- r * exp(step * zz)
+  loglik <- function(size) colSums(stats::dnbinom(yy, size = rep(size, each = 8), mu = exp(log_mean), log = TRUE))
+  ratio <- loglik(proposed) - loglik(r) + stats::dnorm(log(proposed), 1.2, 0.8, log = TRUE) -
+    stats::dnorm(log(r), 1.2, 0.8, log = TRUE)
+  expect_equal(got$r, ifelse(log(u) < ratio, proposed, r))
+})
+
+test_that("the community prior's mean and variance are drawn from their conjugate conditionals", {
+  set.seed(23)
+  size <- exp(c(0.5, 1.5, 2, -0.3, 1))
+  s2 <- 0.6
+  draws <- replicate(20000, unlist(occJSDM:::count_size_community_draw(size, s2)))
+  x <- log(size)
+  precision <- 5 / s2 + 1 / 4
+  expect_lt(abs(mean(draws["m", ]) - (sum(x) / s2 + 2 / 4) / precision), 0.01)
+  expect_lt(abs(stats::var(draws["m", ]) / (1 / precision) - 1), 0.04)
+  # s2 given m is inverse gamma; check E(1 / s2 | m) = shape / rate averaged over the m draws
+  shape <- 2 + 5 / 2
+  rate <- 1 + colSums((matrix(x, 5, 20000) - rep(draws["m", ], each = 5))^2) / 2
+  expect_lt(abs(mean(1 / draws["s2", ]) / mean(shape / rate) - 1), 0.02)
+})

@@ -502,6 +502,10 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         if (model == "counts") {
           size_output_chain <- matrix(NA, S, niter)
           zeros_output_chain <- matrix(NA, S, niter)
+          if (identical(list_data$count$size_prior, "community")) {
+            size_mean_output_chain <- rep(NA, niter)
+            size_sd_output_chain <- rep(NA, niter)
+          }
         }
         # The shared-predictor count model (countModel$occupancy = TRUE):
         # tau_0 and tau, and the occupancy state and probability stored as an
@@ -700,6 +704,13 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         size_step <- rep(count_size_initial_step, S)
         size_t <- 0L
         size_accepted_kept <- integer(S)
+        # The community prior on the log sizes: its mean and variance start
+        # at the mean of their hyperpriors and 1.
+        size_community <- identical(count_data$size_prior, "community")
+        if (size_community) {
+          size_m <- count_size_community_hyper$m_mean
+          size_s2 <- 1
+        }
       }
       # The shared-predictor count model: tau_0 and tau start at 0 and 1.
       if (count_occ) {
@@ -950,8 +961,14 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         st_size <- count_size_step(list_jSDMparams$size, count_data$y, log_mean, count_include,
                                    count_data$size_prior_sd, size_step,
                                    adapt = iter <= nburn, t = size_t,
-                                   site_index = if (count_occ) size_site_index else NULL)
+                                   site_index = if (count_occ) size_site_index else NULL,
+                                   prior = if (size_community) list(mean = size_m, sd = sqrt(size_s2)))
         list_jSDMparams$size <- st_size$r
+        if (size_community) {
+          st_m <- count_size_community_draw(list_jSDMparams$size, size_s2)
+          size_m <- st_m$m
+          size_s2 <- st_m$s2
+        }
         size_step <- st_size$step
         size_t <- st_size$t
         if (iter > nburn) size_accepted_kept <- size_accepted_kept + st_size$accepted
@@ -1060,6 +1077,10 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
             if(community_b0) mu_b0_output_chain[currentIter] <- list_jSDMparams$mu_b0
             if (model == "counts" && !count_occ) {
               size_output_chain[, currentIter] <- list_jSDMparams$size
+              if (size_community) {
+                size_mean_output_chain[currentIter] <- size_m
+                size_sd_output_chain[currentIter] <- sqrt(size_s2)
+              }
               # Drawn for every cell, with probability 0 at a missing count.
               zero_prob <- exp(nbLogPmf_cpp(0 * count_data$y, log_mean, list_jSDMparams$size))
               zero_prob[is.na(count_data$y)] <- 0
@@ -1068,6 +1089,10 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
             }
             if (count_occ) {
               size_output_chain[, currentIter] <- list_jSDMparams$size
+              if (size_community) {
+                size_mean_output_chain[currentIter] <- size_m
+                size_sd_output_chain[currentIter] <- sqrt(size_s2)
+              }
               count_tau0_output_chain[, currentIter] <- list_jSDMparams$count_tau0
               count_tau_output_chain[, currentIter] <- list_jSDMparams$count_tau
               # One replicate dataset: a fresh occupancy state from psi, then a
@@ -1189,6 +1214,10 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
   if (model == "counts") {
     out$count <- list(size = size_output_chain, zeros = zeros_output_chain, step = size_step,
                       accepted_kept = size_accepted_kept)
+    if (size_community) {
+      out$count$size_mean <- size_mean_output_chain
+      out$count$size_sd <- size_sd_output_chain
+    }
     if (count_occ) {
       out$count$tau0 <- count_tau0_output_chain
       out$count$interweave <- list(step = interweave_step, accepted_kept = interweave_accepted_kept)

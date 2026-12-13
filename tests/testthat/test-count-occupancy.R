@@ -228,3 +228,25 @@ test_that("a fit with zeros as absences runs and fixes the state by the data", {
     expect_identical(again$results_output, fit$results_output)
   }
 })
+
+test_that("the community prior on the log size is read, drawn and stored", {
+  expect_identical(occJSDM:::read_size_prior_type(list(), TRUE), "fixed")
+  expect_identical(occJSDM:::read_size_prior_type(list(size_prior = "community"), TRUE), "community")
+  expect_null(occJSDM:::read_size_prior_type(list(), FALSE))
+  expect_error(occJSDM:::read_size_prior_type(list(size_prior = "community"), FALSE), "size_prior requires countModel")
+  expect_error(occJSDM:::read_size_prior_type(list(size_prior = "pooled"), TRUE), "size_prior must be")
+  expect_error(occJSDM:::read_size_prior_type(list(size_prior = "community", size_prior_sd = 1), TRUE),
+               "size_prior_sd applies only")
+  sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 2, useSpatField = FALSE, seed = 8, count_occupancy = TRUE)
+  for (occupancy in c(TRUE, FALSE)) {
+    set.seed(21)
+    fit <- suppressMessages(suppressWarnings(runOccJSDM(sim$data_list, occCovariates = fixture_occ_covariates(),
+      listParams = list(n_factors = 2L), listPriors = list(size_prior = "community"),
+      countModel = list(occupancy = occupancy, offset = "Effort"), MCMCparams = FIXTURE_MCMC)))
+    jsdm <- fit$results_output$jsdm_output
+    expect_equal(dim(jsdm$size_mean_output), c(FIXTURE_MCMC$niter, FIXTURE_MCMC$nchain))
+    expect_true(all(is.finite(jsdm$size_mean_output)) && all(jsdm$size_sd_output > 0))
+    expect_identical(fit$infos$count$size_prior, "community")
+    expect_error(returnSizeSummary(fit), "community")
+  }
+})

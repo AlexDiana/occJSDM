@@ -411,7 +411,11 @@ create_waic_quantities <- function(n_obs){
 #' recommended configuration. \code{size_prior_sd} (default \code{0.5}) is the
 #' standard deviation of the half-normal prior on \code{1 / sqrt(size)}, where
 #' \code{size} is each species' negative binomial size; it needs
-#' \code{countModel} and must be a finite positive number.
+#' \code{countModel} and must be a finite positive number. \code{size_prior}
+#' (\code{"fixed"}, the default, or \code{"community"}; needs
+#' \code{countModel}) replaces that prior with a community one: each log size
+#' is Normal with a mean and variance estimated from all the species. See
+#' \code{\link{countModel}}.
 #' \code{count_tau0_sd} (default \code{2}) and \code{count_tau_sd} (default
 #' \code{1}) are the standard deviations of the Normal prior on each species'
 #' \code{tau_0} and of the half-normal prior on its \code{tau} in the
@@ -1202,6 +1206,7 @@ runOccJSDM <- function(data,
     a_l_s <- 1; b_l_s <- 1
     # Read for every fit, so that size_prior_sd without countModel is an error.
     size_prior_sd <- read_size_prior(listPriors, !is.null(countModel))
+    size_prior_type <- read_size_prior_type(listPriors, !is.null(countModel))
     # Read for every fit too, so that an entry of the shared-predictor model in
     # any other fit is an error (R/count_model.R).
     count_tau_prior <- read_count_tau_prior(listPriors, count_model)
@@ -1220,6 +1225,7 @@ runOccJSDM <- function(data,
         "site_index" = site_index,
         "log_effort" = count_model$log_effort,
         "size_prior_sd" = size_prior_sd,
+        "size_prior" = size_prior_type,
         "occupancy" = count_model$occupancy)
       if (count_model$occupancy) {
         list_data$count$tau0_sd <- count_tau_prior$tau0_sd
@@ -1309,6 +1315,11 @@ runOccJSDM <- function(data,
         zeros_output <- array(NA, dim = c(S, niter, nchain))
         size_step <- matrix(NA, S, nchain)
         size_acceptance <- matrix(NA, S, nchain)
+        size_mean_output <- size_sd_output <- NULL
+        if (identical(size_prior_type, "community")) {
+          size_mean_output <- array(NA, dim = c(niter, nchain))
+          size_sd_output <- array(NA, dim = c(niter, nchain))
+        }
       }
       # The shared-predictor count model: tau_0 and tau, and the occupancy
       # state, its probability and the expected count where present per unit
@@ -1442,6 +1453,10 @@ runOccJSDM <- function(data,
           zeros_output[,,chain] <- res$count$zeros
           size_step[,chain] <- res$count$step
           size_acceptance[,chain] <- res$count$accepted_kept / (niter * nthin)
+          if (!is.null(size_mean_output)) {
+            size_mean_output[,chain] <- res$count$size_mean
+            size_sd_output[,chain] <- res$count$size_sd
+          }
         }
         if (count_occ) {
           count_tau0_output[,,chain] <- res$count$tau0
@@ -1565,6 +1580,9 @@ runOccJSDM <- function(data,
   if (model == "counts") {
     jsdm_results_output$size_output <- size_output
     jsdm_results_output$zeros_output <- zeros_output
+    # Present only under size_prior = "community".
+    jsdm_results_output$size_mean_output <- size_mean_output
+    jsdm_results_output$size_sd_output <- size_sd_output
   }
   if (count_occ) {
     jsdm_results_output$count_tau0_output <- count_tau0_output
@@ -1601,7 +1619,8 @@ runOccJSDM <- function(data,
   embedding_fit <- identical(coef_prior$type, "grouped") && any(coef_prior$is_emb)
   computeDiagnostics(results_output,
                      embedding_rows = if (embedding_fit) coef_prior$is_emb else NULL)
-  if (!is.null(results_output$jsdm_output$size_output))
+  if (!is.null(results_output$jsdm_output$size_output) &&
+      !identical(size_prior_type, "community"))
     message_prior_dominated_sizes(results_output$jsdm_output$size_output)
   if (embedding_fit) {
     report_grouped_convergence(jsdm_results_output, X_psi, coef_prior$is_emb)
@@ -1652,6 +1671,7 @@ runOccJSDM <- function(data,
       observed_zeros = as.integer(colSums(list_data$count$y == 0, na.rm = TRUE)),
       size_step = size_step,
       size_acceptance = size_acceptance)
+    if (identical(size_prior_type, "community")) infos$count$size_prior <- "community"
     if (count_occ) {
       infos$count$tau0_sd <- list_data$count$tau0_sd
       infos$count$tau_sd <- list_data$count$tau_sd
