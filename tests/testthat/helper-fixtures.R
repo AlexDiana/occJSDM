@@ -35,7 +35,8 @@ simulate_fixture <- function(model = "two_stage",
                              M = 2L, P = 1L, K = 2L,
                              g = 2L, gt = 2L, d = 2L,
                              useSpatField = TRUE,
-                             seed = 1L) {
+                             seed = 1L,
+                             count_occupancy = FALSE) {
   set.seed(seed)
 
   # M and K are only meaningful for the replicated designs; the simpler model
@@ -62,6 +63,11 @@ simulate_fixture <- function(model = "two_stage",
     jsdmParams$rnb <- rep(2, S)
     # drawn after every other random draw so the other models are unchanged
     datasettings$effort <- stats::runif(N, 0.5, 3)
+    # the shared-predictor model (countModel = list(occupancy = TRUE))
+    if (count_occupancy) {
+      jsdmParams$count_tau0 <- rep(1, S)
+      jsdmParams$count_tau <- rep(0.7, S)
+    }
   }
 
   simulateOccJSDMData(datasettings, params, jsdmParams, model = model)
@@ -92,6 +98,14 @@ fit_fixture <- function(sim,
                MCMCparams      = MCMCparams,
                countModel      = countModel)
   ))
+}
+
+# The prepared data of a count fit, without the fit (an internal test hook of
+# runOccJSDM()).
+count_setup <- function(data, ...) {
+  old <- options(occJSDM.return_count_setup = TRUE)
+  on.exit(options(old))
+  suppressMessages(runOccJSDM(data, ...))
 }
 
 # Cached fits -------------------------------------------------------------

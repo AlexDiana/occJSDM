@@ -738,7 +738,10 @@ runOccJSDM <- function(data,
     } else if(model == "continuous") {
       jsdmModel <- "continuous"
     }  else if(model == "counts") {
-      jsdmModel <- "counts"
+      # "counts" is the plain count JSDM, whose predictor is a log expected
+      # count; "counts_occupancy" is the shared-predictor model, whose
+      # predictor is the logit of occupancy.
+      jsdmModel <- if (isTRUE(countModel$occupancy)) "counts_occupancy" else "counts"
     }
 
     if(is.null(data_info$Site)){
@@ -1158,6 +1161,9 @@ runOccJSDM <- function(data,
     # is Tr. The spatial side always uses Tr.
     occ_columns <- occ_design_columns(X_psi, list_Xpsi_mat, X0_psi)
     coef_prior <- read_coef_prior(listPriors, listParams, S, gt, occ_columns)
+    if (!is.null(countModel) && identical(coef_prior$type, "grouped"))
+      stop("a count model cannot be fitted with the grouped coefficient prior yet ",
+           "(embeddingVars or b_prior = 'grouped')", call. = FALSE)
     Tr_b <- if (coef_prior$type == "grouped") cbind(1, Tr) else Tr
     g_b <- ncol(Tr_b)
 
@@ -1182,6 +1188,10 @@ runOccJSDM <- function(data,
     a_l_s <- 1; b_l_s <- 1
     # Read for every fit, so that size_prior_sd without countModel is an error.
     size_prior_sd <- read_size_prior(listPriors, !is.null(countModel))
+    # Read for every fit too, so that an entry of the shared-predictor model in
+    # any other fit is an error (R/count_model.R).
+    count_tau_prior <- read_count_tau_prior(listPriors, count_model)
+    count_moves <- read_count_moves(MCMCparams, count_model, intercept_prior)
 
     # Count data: the sample rows, sorted by site, and the site of each row.
     # z holds the site totals, without missing counts, and is used only for
@@ -1195,7 +1205,13 @@ runOccJSDM <- function(data,
         "y" = count_y,
         "site_index" = site_index,
         "log_effort" = count_model$log_effort,
-        "size_prior_sd" = size_prior_sd)
+        "size_prior_sd" = size_prior_sd,
+        "occupancy" = count_model$occupancy)
+      if (count_model$occupancy) {
+        list_data$count$tau0_sd <- count_tau_prior$tau0_sd
+        list_data$count$tau_sd <- count_tau_prior$tau_sd
+        list_data$count$moves <- count_moves
+      }
     }
 
     list_priors <- list(
@@ -1294,7 +1310,7 @@ runOccJSDM <- function(data,
     # Internal test hook, undocumented: the prepared count data without a fit.
     if (isTRUE(getOption("occJSDM.return_count_setup"))) {
       return(list(count = list_data$count, X_psi = X_psi, siteNames = siteNames,
-                  model = model, intercept_prior = intercept_prior))
+                  model = model, jsdmModel = jsdmModel, intercept_prior = intercept_prior))
     }
   }
   # A grouped binary fit too short for the staged burn-in is told so

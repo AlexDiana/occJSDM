@@ -31,9 +31,6 @@ read_count_model <- function(countModel, data_info) {
     stop("countModel$occupancy must be TRUE or FALSE: TRUE fits the shared-predictor ",
          "model, in which the covariates act on occupancy; FALSE fits the plain count ",
          "JSDM, in which they act on the expected count", call. = FALSE)
-  if (occupancy)
-    stop("countModel$occupancy = TRUE (the shared-predictor model) is not available ",
-         "yet; use occupancy = FALSE", call. = FALSE)
   family <- if (is.null(countModel$family)) "negbin" else countModel$family
   if (!identical(family, "negbin"))
     stop("countModel$family must be \"negbin\"", call. = FALSE)
@@ -50,7 +47,7 @@ read_count_model <- function(countModel, data_info) {
            call. = FALSE)
     log_effort <- log(effort)
   }
-  list(family = "negbin", occupancy = FALSE, offset = offset, log_effort = log_effort)
+  list(family = "negbin", occupancy = occupancy, offset = offset, log_effort = log_effort)
 }
 
 # Stop unless the response is whole numbers of at least 0. A count may be
@@ -81,6 +78,68 @@ read_size_prior <- function(listPriors, counts) {
   if (!is.numeric(value) || length(value) != 1 || !is.finite(value) || value <= 0)
     stop("size_prior_sd must be a finite positive number", call. = FALSE)
   value
+}
+
+# The default standard deviations of the priors on tau_0 (Normal, mean 0) and
+# tau (Normal, mean 0, truncated to positive values) in the shared-predictor
+# model. Alex confirmed them on 12 December 2026 (question 17).
+count_tau0_sd_default <- 2
+count_tau_sd_default <- 1
+
+# TRUE when count_model asks for the shared-predictor model.
+count_occupancy_on <- function(count_model) isTRUE(count_model$occupancy)
+
+# The priors on tau_0 and tau, read from listPriors: NULL unless count_model
+# is the shared-predictor model, where the entries are allowed.
+read_count_tau_prior <- function(priors, count_model) {
+  keys <- c("count_tau0_sd", "count_tau_sd")
+  given <- keys[keys %in% names(priors)]
+  if (!count_occupancy_on(count_model)) {
+    if (length(given))
+      stop(given[1], " requires countModel with occupancy = TRUE", call. = FALSE)
+    return(NULL)
+  }
+  read_one <- function(key, default) {
+    value <- priors[[key]]
+    if (is.null(value)) return(default)
+    if (!is.numeric(value) || length(value) != 1L || !is.finite(value) || value <= 0)
+      stop(key, " must be a finite positive number", call. = FALSE)
+    unname(value)
+  }
+  list(tau0_sd = read_one("count_tau0_sd", count_tau0_sd_default),
+       tau_sd = read_one("count_tau_sd", count_tau_sd_default))
+}
+
+# The extra moves of the shared-predictor model, read from MCMCparams: NULL
+# unless count_model is the shared-predictor model. interweave (default TRUE)
+# switches the interweaving step for tau; shift is "none", "compensated" or
+# "both", and defaults to "compensated" under the community intercept prior
+# and to "none" otherwise, because the shift moves need mu_b0.
+read_count_moves <- function(MCMCparams, count_model, intercept_prior) {
+  keys <- c("count_interweave", "count_shift")
+  given <- keys[keys %in% names(MCMCparams)]
+  if (!count_occupancy_on(count_model)) {
+    if (length(given))
+      stop(given[1], " requires countModel with occupancy = TRUE", call. = FALSE)
+    return(NULL)
+  }
+  interweave <- MCMCparams[["count_interweave"]]
+  if (is.null(interweave)) interweave <- TRUE
+  if (!is.logical(interweave) || length(interweave) != 1L || is.na(interweave))
+    stop("count_interweave must be TRUE or FALSE", call. = FALSE)
+  community <- identical(intercept_prior$type, "community")
+  shift <- MCMCparams[["count_shift"]]
+  if (is.null(shift)) {
+    shift <- if (community) "compensated" else "none"
+  } else {
+    if (!is.character(shift) || length(shift) != 1L || is.na(shift) ||
+        !shift %in% c("none", "compensated", "both"))
+      stop("count_shift must be \"none\", \"compensated\" or \"both\"", call. = FALSE)
+    if (shift != "none" && !community)
+      stop("count_shift requires b0_prior = 'community', which needs more than one species",
+           call. = FALSE)
+  }
+  list(interweave = interweave, shift = shift)
 }
 
 # Stop when fitModel is a count fit. `what` names the calling function. Called
