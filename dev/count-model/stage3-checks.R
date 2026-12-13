@@ -34,7 +34,9 @@ n_species <- if (smoke) 8L  else 40L
 n_samples <- 5L
 mcmc <- if (smoke) list(nchain = 2L, nburn = 60L, niter = 40L, nthin = 1L, ncores = 1L) else
   list(nchain = 2L, nburn = 3000L, niter = 1000L, nthin = 3L, ncores = 1L)
-data_seed <- 20261205L
+# STAGE3_CHECKS_DATA_SEED replaces the seed of dataset A, to repeat arms on
+# other draws of the truth (used for the size-prior follow-up).
+data_seed <- as.integer(Sys.getenv("STAGE3_CHECKS_DATA_SEED", "20261205"))
 data_seed_b <- 20261213L
 # The mean of the occupancy intercepts. The plan sets -1, to be changed only
 # in steps of 0.5, before any full fit, if a rarity band has fewer than 4
@@ -71,7 +73,10 @@ arms <- list(
   b3_absence = list(data = "B", M = 3, zeros = "absence"),
   m1_size_community = list(data = "A", M = 1, priors = list(size_prior = "community")),
   m3_size_community = list(data = "A", M = 3, priors = list(size_prior = "community")),
-  m5_size_community = list(data = "A", M = 5, priors = list(size_prior = "community")))
+  m5_size_community = list(data = "A", M = 5, priors = list(size_prior = "community")),
+  # follow-up (Doug, 13 December 2026): the size prior at 2 samples per site
+  m2 = list(data = "A", M = 2),
+  m2_size_community = list(data = "A", M = 2, priors = list(size_prior = "community")))
 
 if (mode == "arms") {
   cat(names(arms), sep = "\n")
@@ -329,7 +334,7 @@ report <- function(dir) {
   }
 
   rule("Recovery and coverage by rarity band")
-  for (nm in intersect(c("m1", "m3", "m5"), names(S))) {
+  for (nm in intersect(c("m1", "m2", "m3", "m5"), names(S))) {
     cat(nm, "\n")
     blocks <- arm_blocks(get(nm))
     for (b in intersect(c("intercepts", "coefficients", "tau_0", "tau", "log_size"), names(blocks)))
@@ -337,7 +342,7 @@ report <- function(dir) {
   }
 
   rule("Occupancy")
-  for (nm in intersect(c("m1", "m3", "m5"), names(S))) {
+  for (nm in intersect(c("m1", "m2", "m3", "m5"), names(S))) {
     s <- get(nm)
     err <- s$psi_mean - s$truth$psi
     cat(sprintf("%s: occupancy probability over cells: mean error %s, mean absolute error %s, 95%% coverage %s\n",
@@ -349,7 +354,7 @@ report <- function(dir) {
 
   rule("The all-zero cells")
   bins <- c(0, 0.1, 0.25, 0.5, 0.75, 1)
-  for (nm in intersect(c("m1", "m3", "m5"), names(S))) {
+  for (nm in intersect(c("m1", "m2", "m3", "m5"), names(S))) {
     s <- get(nm)
     observed <- rowsum(1 * !is.na(s$y), s$site, reorder = TRUE) > 0
     zero <- observed & !site_positive(s)
@@ -366,7 +371,7 @@ report <- function(dir) {
 
   rule("How far the data move tau and tau_0")
   tau_prior_width <- function(sd) sd * (stats::qnorm(0.9875) - stats::qnorm(0.5125))
-  for (nm in intersect(c("m1", "m3", "m5"), names(S))) {
+  for (nm in intersect(c("m1", "m2", "m3", "m5"), names(S))) {
     s <- get(nm)
     w_tau <- apply(flat(s$tau), 1, function(v) diff(stats::quantile(v, c(0.025, 0.975)))) /
       tau_prior_width(s$count$tau_sd)
@@ -387,7 +392,7 @@ report <- function(dir) {
   }
 
   rule("Missed species per plot")
-  for (nm in intersect(c("m1", "m3", "m5"), names(S))) {
+  for (nm in intersect(c("m1", "m2", "m3", "m5"), names(S))) {
     ms <- missed_species(get(nm))
     cat(sprintf("%s: true mean %s; model error %s RMSE %s cor %s; Chao1 error %s RMSE %s cor %s\n", nm,
                 fmt(ms$truth_mean, 2), fmt(ms$model[["error"]]), fmt(ms$model[["rmse"]]), fmt(ms$model[["cor"]], 2),
@@ -456,7 +461,7 @@ report <- function(dir) {
   }
 
   rule("A community prior on the log size")
-  for (m in c(1, 3, 5)) {
+  for (m in c(1, 2, 3, 5)) {
     for (nm in intersect(c(paste0("m", m), paste0("m", m, "_size_community")), names(S))) {
       s <- get(nm)
       mean_count <- colMeans(s$y, na.rm = TRUE)
