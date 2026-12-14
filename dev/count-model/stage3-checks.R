@@ -100,7 +100,12 @@ arms <- list(
   # rare species, continued: a narrower prior on tau_0, which stops a rare
   # species trading occupancy for a low count scale
   m1_t0sd1 = list(data = "A", M = 1, priors = list(count_tau0_sd = 1)),
-  m3_t0sd1 = list(data = "A", M = 3, priors = list(count_tau0_sd = 1)))
+  m3_t0sd1 = list(data = "A", M = 3, priors = list(count_tau0_sd = 1)),
+  # sigma_b0 = "estimate" became the default of the shared model on 14
+  # December 2026, so the arms above without a sigma_b0 now estimate it; these
+  # keep the old fixed value of 1 for comparison
+  m1_sb1 = list(data = "A", M = 1, priors = list(sigma_b0 = 1)),
+  m3_sb1 = list(data = "A", M = 3, priors = list(sigma_b0 = 1)))
 
 if (mode == "arms") {
   cat(names(arms), sep = "\n")

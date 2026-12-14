@@ -485,7 +485,17 @@ create_waic_quantities <- function(n_obs){
 #' Centred on 0, it puts about 95\% of the prior on
 #' baseline occupancies between 12\% and 88\%, so very rare or very common
 #' species can be pulled towards the middle; \code{sigma_b0 = 2} widens that
-#' range to about 2\% to 98\%. The value must be a finite positive number. It
+#' range to about 2\% to 98\%. The value must be a finite positive number, or
+#' \code{"estimate"}, which needs \code{b0_prior = "community"} and learns
+#' the spread from the data: \code{sigma_b0}^2 gets an inverse-gamma prior
+#' with shape \code{sigma_b0_a} and rate \code{sigma_b0_b} (both default
+#' \code{2}), is drawn from its conjugate conditional each iteration starting
+#' at 1, and its draws are saved in
+#' \code{results_output$jsdm_output$sigma_b0_output}. \code{"estimate"} is
+#' the default in the shared-predictor count model
+#' (\code{countModel = list(occupancy = TRUE)}), where a fixed 1 overestimated
+#' the occupancy of the rarest species (\code{dev/count-model/stage3-report.md});
+#' set \code{sigma_b0 = 1} there for the old behaviour. It
 #' applies to spatial and non-spatial fits and does not affect the collection
 #' (detection) intercept. The applied prior is saved in
 #' \code{infos$intercept_prior}. For continuous data \code{B0} is on the
@@ -1215,7 +1225,8 @@ runOccJSDM <- function(data,
     a_sigmab <- 10; b_sigmab <- 1
     a_sigmabs <- 10; b_sigmabs <- 1
     spatial_sd_prior <- read_spatial_sd_prior(listPriors,ps>0)
-    intercept_prior <- read_intercept_prior(listPriors, model, S)
+    intercept_prior <- read_intercept_prior(listPriors, model, S,
+                                            isTRUE(count_model$occupancy))
     # NULL unless the community prior is on in an occupancy or two-stage fit.
     b0_shift <- read_b0_shift(MCMCparams, intercept_prior, model)
     a_sigmah <- 10; b_sigmah <- 1
@@ -1334,6 +1345,8 @@ runOccJSDM <- function(data,
       idx_ls_output <- array(NA, dim = c(niter, nchain))
       varPart_output <- array(NA, dim = c(S, 4, niter, nchain))
       mu_b0_output <- if (identical(intercept_prior$type, "community"))
+        array(NA, dim = c(niter, nchain)) else NULL
+      sigma_b0_output <- if (isTRUE(intercept_prior$estimate_sd))
         array(NA, dim = c(niter, nchain)) else NULL
       # Count fits only: the size draws, the replicate zeros and, per species
       # and chain, the final step and the acceptance rate after burn-in.
@@ -1478,6 +1491,7 @@ runOccJSDM <- function(data,
         varPart_output[,,,chain] <- dr$varPart
         tau_output[,,chain] <- dr$tau
         if (!is.null(mu_b0_output)) mu_b0_output[,chain] <- dr$mu_b0
+        if (!is.null(sigma_b0_output)) sigma_b0_output[,chain] <- dr$sigma_b0
         if (model == "counts") {
           size_output[,,chain] <- res$count$size
           zeros_output[,,chain] <- res$count$zeros
@@ -1608,6 +1622,8 @@ runOccJSDM <- function(data,
   )
   # Present only when b0_prior = "community", so fixed-prior fits keep their shape.
   jsdm_results_output$mu_b0_output <- mu_b0_output
+  # Present only when sigma_b0 = "estimate".
+  jsdm_results_output$sigma_b0_output <- sigma_b0_output
   # Present only in a count fit.
   if (model == "counts") {
     jsdm_results_output$size_output <- size_output
@@ -1765,11 +1781,21 @@ default_b0_prior <- function(model, S) {
   if (model %in% c("binary", "occupancy", "two_stage", "counts") && S > 1) "community" else "fixed"
 }
 
-read_intercept_prior <- function(priors, model, S) {
-  sd <- get_param(priors, "sigma_b0", 1)
-  if (!is.numeric(sd) || length(sd) != 1L || !is.finite(sd) || sd <= 0)
-    stop("sigma_b0 must be a finite positive number")
+# sigma_b0 = "estimate" draws the intercepts' prior sd each iteration from its
+# conjugate conditional under sigma_b0^2 ~ InvGamma(sigma_b0_a, sigma_b0_b),
+# starting at 1. It needs the community prior, and is the default in the
+# shared-predictor count model (count_occupancy = TRUE) when that prior is on.
+read_intercept_prior <- function(priors, model, S, count_occupancy = FALSE) {
   type <- get_param(priors, "b0_prior", default_b0_prior(model, S))
+  default_sd <- if (count_occupancy && identical(type, "community") && S > 1) "estimate" else 1
+  sd <- get_param(priors, "sigma_b0", default_sd)
+  estimate_sd <- identical(sd, "estimate")
+  if (!estimate_sd && (!is.numeric(sd) || length(sd) != 1L || !is.finite(sd) || sd <= 0))
+    stop("sigma_b0 must be a finite positive number or \"estimate\"")
+  if (!estimate_sd && any(c("sigma_b0_a", "sigma_b0_b") %in% names(priors)))
+    stop("sigma_b0_a and sigma_b0_b require sigma_b0 = \"estimate\"")
+  if (estimate_sd && !identical(type, "community"))
+    stop("sigma_b0 = \"estimate\" requires b0_prior = 'community'")
   if (!is.character(type) || length(type) != 1L || is.na(type) ||
       !type %in% c("fixed", "community"))
     stop("b0_prior must be 'fixed' or 'community'")
@@ -1784,8 +1810,18 @@ read_intercept_prior <- function(priors, model, S) {
   if (!is.numeric(mu_b0_sd) || length(mu_b0_sd) != 1L || !is.finite(mu_b0_sd) ||
       mu_b0_sd <= 0)
     stop("mu_b0_sd must be a finite positive number")
-  list(type = "community", sd = unname(sd), mu_b0_mean = 0,
-       mu_b0_sd = unname(mu_b0_sd))
+  out <- list(type = "community", sd = if (estimate_sd) 1 else unname(sd), mu_b0_mean = 0,
+              mu_b0_sd = unname(mu_b0_sd))
+  if (estimate_sd) {
+    for (k in c("sigma_b0_a", "sigma_b0_b")) {
+      v <- get_param(priors, k, 2)
+      if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v <= 0)
+        stop(k, " must be a finite positive number")
+      out[[sub("sigma_b0_", "sd_", k)]] <- unname(v)
+    }
+    out$estimate_sd <- TRUE
+  }
+  out
 }
 
 # This prior controls spatial coefficients, not continuous-response noise.

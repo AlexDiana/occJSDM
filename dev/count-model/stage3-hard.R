@@ -74,7 +74,13 @@ arms <- list(
                                    priors = list(size_prior = "community")),
   # size_prior = "auto" (the default since 13 December 2026) gives the community
   # prior at 3 samples per site, so the fixed prior needs its own arm there
-  h3_size_fixed = list(data = "A", M = 3, priors = list(size_prior = "fixed")))
+  h3_size_fixed = list(data = "A", M = 3, priors = list(size_prior = "fixed")),
+  # the intercepts' prior sd: sigma_b0 = "estimate" is the default since 14
+  # December 2026; these fix it at the old default of 1 and at 2
+  h1_sb1 = list(data = "A", M = 1, priors = list(sigma_b0 = 1)),
+  h3_sb1 = list(data = "A", M = 3, priors = list(sigma_b0 = 1)),
+  h1_sb2 = list(data = "A", M = 1, priors = list(sigma_b0 = 2)),
+  h3_sb2 = list(data = "A", M = 3, priors = list(sigma_b0 = 2)))
 
 if (mode == "arms") {
   cat(names(arms), sep = "\n")

@@ -289,6 +289,13 @@ returnConvergenceDiagnostics <- function(fitmodel) {
     )
   }
 
+  if (!is.null(results_output$jsdm_output$sigma_b0_output)) {
+    pieces$sigma_b0 <- summarisePosterior(
+      results_output$jsdm_output$sigma_b0_output,
+      param_name = "sigma_b0"
+    )
+  }
+
   if (!is.null(results_output$jsdm_output$B_output)) {
     pieces$beta_psi <- summarisePosterior(
       results_output$jsdm_output$B_output,

@@ -497,6 +497,8 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         # Only b0_prior = "community" estimates mu_b0.
         community_b0 <- identical(list_priors$intercept_prior$type, "community")
         mu_b0_output_chain <- if (community_b0) rep(NA, niter) else NULL
+        estimate_sigma_b0 <- isTRUE(list_priors$intercept_prior$estimate_sd)
+        sigma_b0_output_chain <- if (estimate_sigma_b0) rep(NA, niter) else NULL
         # Count fits only: each species' size, and the number of zeros in one
         # replicate dataset drawn at each kept iteration.
         if (model == "counts") {
@@ -734,7 +736,6 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         # during burn-in.
         count_shift_mode <- count_data$moves$shift
         count_shift_proposals <- 5L
-        count_shift_hyper <- list_priors$intercept_prior
         shift_moves <- switch(count_shift_mode, none = character(0),
                               compensated = "compensated", both = c("compensated", "recompute"))
         count_shift_state <- lapply(stats::setNames(shift_moves, shift_moves), function(move)
@@ -753,7 +754,6 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         shift_t <- 0L
         shift_accepted <- c(burnin = 0L, kept = 0L)
         shift_proposed <- c(burnin = 0L, kept = 0L)
-        shift_hyper <- list_priors$intercept_prior
       }
 
     }
@@ -777,7 +777,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       if (shift_on) {
         pair <- b0_shift_pair_loglik(w, theta, theta0, idx_z_w, n)
         st <- b0_shift_step(list_jSDMparams$B0, list_jSDMparams$mu_b0, eta,
-                            pair$l1, pair$l0, shift_hyper,
+                            pair$l1, pair$l0, list_priors$intercept_prior,
                             sd = shift_sd, proposals = b0_shift$proposals,
                             adapt = shift_adapt && iter <= nburn, t = shift_t)
         list_jSDMparams$B0 <- st$B0
@@ -873,7 +873,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
           cs <- count_shift_state$compensated
           st_cs <- count_shift_compensated(list_jSDMparams$B0, list_jSDMparams$mu_b0,
                                            list_jSDMparams$count_tau0, list_jSDMparams$count_tau,
-                                           eta, count_ll$l1, count_ll$l0, count_shift_hyper,
+                                           eta, count_ll$l1, count_ll$l0, list_priors$intercept_prior,
                                            count_data$tau0_sd, sd = cs$sd,
                                            proposals = count_shift_proposals,
                                            adapt = iter <= nburn, t = cs$t)
@@ -896,7 +896,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
                            count_data$site_index, count_data$log_effort),
             list_jSDMparams$size, count_data$site_index, n, zeros = count_zeros)
           st_cr <- count_shift_recompute(list_jSDMparams$B0, list_jSDMparams$mu_b0, eta,
-                                         shift_loglik, count_shift_hyper, sd = cr$sd,
+                                         shift_loglik, list_priors$intercept_prior, sd = cr$sd,
                                          proposals = count_shift_proposals,
                                          adapt = iter <= nburn, t = cr$t)
           list_jSDMparams$B0 <- st_cr$B0
@@ -956,6 +956,8 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         )
         psi <- list_jSDMparams$psi
         eta <- list_jSDMparams$eta
+        # sigma_b0 = "estimate": every later step reads the prior sd from here.
+        if (estimate_sigma_b0) list_priors$intercept_prior$sd <- list_jSDMparams$sigma_b0
         if (axis_on) {
           axis_phase <- if (iter <= nburn) "burnin" else "kept"
           axis_accepted[[axis_phase]] <- axis_accepted[[axis_phase]] +
@@ -1098,6 +1100,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
             idx_ls_output_chain[currentIter] <- list_jSDMparams$idx_ls
             if(model == "continuous") tau_output_chain[,currentIter] <- list_jSDMparams$tau
             if(community_b0) mu_b0_output_chain[currentIter] <- list_jSDMparams$mu_b0
+            if(estimate_sigma_b0) sigma_b0_output_chain[currentIter] <- list_priors$intercept_prior$sd
             if (model == "counts" && !count_occ) {
               size_output_chain[, currentIter] <- list_jSDMparams$size
               if (size_community) {
@@ -1227,7 +1230,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       Cs = Cs_output_chain, U = U_output_chain, L = L_output_chain,
       sigmab = sigmab_output_chain, sigmabs = sigmabs_output_chain, sigmah = sigmah_output_chain,
       idx_ls = idx_ls_output_chain, varPart = varPart_output_chain, tau = tau_output_chain,
-      mu_b0 = mu_b0_output_chain,
+      mu_b0 = mu_b0_output_chain, sigma_b0 = sigma_b0_output_chain,
       sigmaemb = sigmaemb_output_chain, lambda = lambda_output_chain),
     latent_sums = list(z = z_sum, psi = psi_sum, theta = theta_sum, w = w_sum,
                        count_present = count_present_sum),

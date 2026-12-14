@@ -298,3 +298,52 @@ test_that("size_prior = \"auto\" chooses by the median number of samples per sit
   expect_true(any(grepl("size prior \"fixed\", chosen because", auto1$messages)))
   expect_identical(fit_with(list(size_prior = "fixed"), one)$fit$results_output, auto1$fit$results_output)
 })
+
+test_that("sigma_b0 = \"estimate\" is read, and is the default in the shared model only", {
+  f <- occJSDM:::read_intercept_prior
+  got <- f(list(), "counts", 5, count_occupancy = TRUE)
+  expect_identical(got[c("type", "sd", "sd_a", "sd_b", "estimate_sd")],
+                   list(type = "community", sd = 1, sd_a = 2, sd_b = 2, estimate_sd = TRUE))
+  expect_null(f(list(), "counts", 5)$estimate_sd)
+  expect_null(f(list(), "binary", 5)$estimate_sd)
+  expect_null(f(list(sigma_b0 = 2), "counts", 5, count_occupancy = TRUE)$estimate_sd)
+  expect_identical(f(list(sigma_b0 = 2), "counts", 5, count_occupancy = TRUE)$sd, 2)
+  expect_null(f(list(b0_prior = "fixed"), "counts", 5, count_occupancy = TRUE)$estimate_sd)
+  expect_true(f(list(sigma_b0 = "estimate"), "binary", 5)$estimate_sd)
+  expect_identical(f(list(sigma_b0 = "estimate", sigma_b0_a = 3, sigma_b0_b = 1), "counts", 5,
+                     count_occupancy = TRUE)[c("sd_a", "sd_b")], list(sd_a = 3, sd_b = 1))
+  expect_error(f(list(sigma_b0 = "estimate", b0_prior = "fixed"), "binary", 5),
+               "requires b0_prior = 'community'")
+  expect_error(f(list(sigma_b0_a = 3), "binary", 5), "require sigma_b0 = \"estimate\"")
+  expect_error(f(list(sigma_b0 = "estimate", sigma_b0_b = 0), "binary", 5),
+               "sigma_b0_b must be a finite positive number")
+  expect_error(f(list(sigma_b0 = "wide"), "binary", 5), "sigma_b0 must be a finite positive number")
+})
+
+test_that("the intercepts' prior sd is drawn from its conjugate conditional", {
+  b0 <- c(-3, -1.5, -0.2, 0.4, 1.1, 2)
+  set.seed(5)
+  s2 <- replicate(20000, occJSDM:::sample_sigma_b0(b0, -0.5, 2, 2))^2
+  shape <- 2 + length(b0) / 2
+  rate <- 2 + sum((b0 + 0.5)^2) / 2
+  expect_equal(mean(1 / s2), shape / rate, tolerance = 0.02)
+  expect_equal(mean(s2), rate / (shape - 1), tolerance = 0.03)
+})
+
+test_that("a shared-predictor fit estimates and stores sigma_b0 by default", {
+  sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 2, useSpatField = FALSE, seed = 8, count_occupancy = TRUE)
+  set.seed(21); fit <- shared_fit(sim)
+  s <- fit$results_output$jsdm_output$sigma_b0_output
+  expect_equal(dim(s), c(FIXTURE_MCMC$niter, FIXTURE_MCMC$nchain))
+  expect_true(all(is.finite(s) & s > 0))
+  expect_gt(length(unique(as.vector(s))), 1)
+  expect_true(fit$infos$intercept_prior$estimate_sd)
+  diag <- returnConvergenceDiagnostics(fit)
+  expect_true("sigma_b0" %in% diag$param)
+  set.seed(21)
+  fixed <- suppressMessages(suppressWarnings(runOccJSDM(sim$data_list, occCovariates = fixture_occ_covariates(),
+    listParams = list(n_factors = 2L), MCMCparams = FIXTURE_MCMC, listPriors = list(sigma_b0 = 1),
+    countModel = list(occupancy = TRUE, offset = "Effort"))))
+  expect_null(fixed$results_output$jsdm_output$sigma_b0_output)
+  expect_false("sigma_b0" %in% returnConvergenceDiagnostics(fixed)$param)
+})

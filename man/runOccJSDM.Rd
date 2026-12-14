@@ -215,7 +215,17 @@ prior under the community mean described below. The default is \code{1}.
 Centred on 0, it puts about 95\% of the prior on
 baseline occupancies between 12\% and 88\%, so very rare or very common
 species can be pulled towards the middle; \code{sigma_b0 = 2} widens that
-range to about 2\% to 98\%. The value must be a finite positive number. It
+range to about 2\% to 98\%. The value must be a finite positive number, or
+\code{"estimate"}, which needs \code{b0_prior = "community"} and learns
+the spread from the data: \code{sigma_b0}^2 gets an inverse-gamma prior
+with shape \code{sigma_b0_a} and rate \code{sigma_b0_b} (both default
+\code{2}), is drawn from its conjugate conditional each iteration starting
+at 1, and its draws are saved in
+\code{results_output$jsdm_output$sigma_b0_output}. \code{"estimate"} is
+the default in the shared-predictor count model
+(\code{countModel = list(occupancy = TRUE)}), where a fixed 1 overestimated
+the occupancy of the rarest species (\code{dev/count-model/stage3-report.md});
+set \code{sigma_b0 = 1} there for the old behaviour. It
 applies to spatial and non-spatial fits and does not affect the collection
 (detection) intercept. The applied prior is saved in
 \code{infos$intercept_prior}. For continuous data \code{B0} is on the

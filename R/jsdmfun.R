@@ -1336,6 +1336,12 @@ sample_mu_b0 <- function(B0, sigma_b0, mu_b0_sd, mu_b0_mean = 0) {
   rnorm(1, (mu_b0_mean/mu_b0_sd^2 + sum(B0)/sigma_b0^2)/precision, sqrt(1/precision))
 }
 
+# sigma_b0 = "estimate": the intercepts' prior sd, from the conjugate
+# conditional of sigma_b0^2 ~ InvGamma(a, b) given B0[s] ~ Normal(mu_b0, sigma_b0^2).
+sample_sigma_b0 <- function(B0, mu_b0, a, b) {
+  sqrt(1 / rgamma(1, shape = a + length(B0) / 2, rate = b + sum((B0 - mu_b0)^2) / 2))
+}
+
 # Exact categorical update, including the endpoints without proposal weights.
 sample_ls <- function(logweights) {
   sample.int(length(logweights),1L,prob=exp(logweights-max(logweights)))
@@ -1524,6 +1530,12 @@ update_jSDMcoef <- function(list_data,
   if (community_b0) {
     mu_b0 <- sample_mu_b0(B0, sigma_b0, list_priors$intercept_prior$mu_b0_sd,
                           list_priors$intercept_prior$mu_b0_mean)
+  }
+  # sigma_b0 = "estimate": the intercepts' prior sd, from the new mu_b0. The
+  # chain copies it into list_priors$intercept_prior$sd for the next steps.
+  if (isTRUE(list_priors$intercept_prior$estimate_sd)) {
+    sigma_b0 <- sample_sigma_b0(B0, mu_b0, list_priors$intercept_prior$sd_a,
+                                list_priors$intercept_prior$sd_b)
   }
 
   # update variance of residuals of environmental covariates
@@ -1732,6 +1744,7 @@ update_jSDMcoef <- function(list_data,
    "idx_ls" = idx_ls,
    "tau" = tau,
    "mu_b0" = mu_b0,
+   "sigma_b0" = sigma_b0,
    "eta" = eta,
    "psi" = psi,
    "variancePartitioning" = variancePartitioning,
