@@ -1,13 +1,3 @@
-# With an embedding, no b_prior is passed: naming embeddingVars must be enough.
-fit_grouped <- function(sim, priors = if (embedding) list() else list(b_prior = "grouped"), embedding = TRUE,
-                        params = list(), MCMCparams = FIXTURE_MCMC, spatCovariates = NULL) {
-  dat <- sim$data_list
-  occ <- grouped_occ_covariates(dat)
-  if (embedding) params$embeddingVars <- dat$embeddingVars
-  suppressMessages(suppressWarnings(runOccJSDM(dat, listParams = c(list(n_factors = 1L), params),
-    listPriors = priors, occCovariates = occ, spatCovariates = spatCovariates, MCMCparams = MCMCparams)))
-}
-
 test_that("a grouped binary fit returns the new scales with the right shapes", {
   sim <- simulate_grouped_fixture(p_meas = 2L, p_emb = 8L, S = 12L)
   fit <- fit_grouped(sim)
@@ -175,10 +165,13 @@ test_that("a chain starts with C at its prior scale, so the first scale draw agr
   set.seed(71)
   # Four kept sweeps and no burn-in: only the first sweep is used, and the
   # convergence diagnostics cannot be computed from a single draw.
-  fit <- fit_grouped(sim, params = list(n_lattrait = 4L),
+  # The embedding's own latent traits are the ones that reach its columns, so
+  # they are the number that matters here: 4, as the whole fit had before the
+  # measured covariates and the embedding had latent traits of their own.
+  fit <- fit_grouped(sim, params = list(n_lattrait_emb = 4L),
                      MCMCparams = list(nchain = 2L, nburn = 0L, niter = 4L, nthin = 1L))
   jo <- fit$results_output$jsdm_output; cp <- fit$infos$coef_prior
-  S <- dim(jo$A_output)[1]; gt <- dim(jo$A_output)[2]; g_b <- dim(jo$G_output)[1]
+  S <- dim(jo$A_output)[1]; gt <- cp$q_emb; g_b <- dim(jo$G_output)[1]
   expect_identical(c(S, gt, g_b), c(12L, 4L, 3L))
   thrown <- gt / sqrt(S + g_b + gt)             # 0.918: where a start at ones puts them
   expect_equal(cp$axis_scale, 0.7 / 8)          # 0.0875: where they start
@@ -198,27 +191,37 @@ test_that("a chain starts with C at its prior scale, so the first scale draw agr
   # Gamma variate would have to exceed 85, or 42 at half the rate: below 1e-9).
   expect_gt(min(first), cp$axis_scale^2 / sqrt(cp$axis_scale * thrown))
 
-  # The starting C itself. The pattern is the chain's usual start, ones on and
-  # above the diagonal; with 4 latent traits design columns 4 and up are all ones.
+  # The starting C itself. The measured covariates and the embedding have 4
+  # latent traits each, and each block starts at the chain's usual start
+  # within its own latent traits and columns: ones on and above the block's
+  # diagonal, zeros below it and zeros between the blocks.
   cols <- data.frame(column = c(paste0("m", 1:4), paste0("e", 1:3)),
                      variable = c(paste0("m", 1:4), paste0("e", 1:3)), kind = "numeric")
-  cp7 <- occJSDM:::read_coef_prior(list(), list(embeddingVars = paste0("e", 1:3)), 10L, 4L, cols)
-  pattern <- matrix(1, 4L, 7L); pattern[lower.tri(pattern)] <- 0
+  cp7 <- occJSDM:::read_coef_prior(list(), list(embeddingVars = paste0("e", 1:3), n_lattrait = 4L,
+                                                n_lattrait_emb = 4L), 10L, 4L, cols)
+  pattern <- matrix(1, 8L, 7L); pattern[lower.tri(pattern)] <- 0   # the chain's usual start
+  block <- matrix(1, 4L, 4L); block[lower.tri(block)] <- 0
   lambda <- occJSDM:::coef_scales_start(cp7, 7L)$lambda
   C <- occJSDM:::coef_C_start(cp7, pattern, lambda)
-  expect_identical(C[, 1:4], pattern[, 1:4])                    # measured columns: untouched
-  expect_true(all(C[, 4] == 1))
-  expect_equal(C[, 5:7], matrix((1 / sqrt(4)) * (0.7 / 3), 4L, 3L))
-  expect_identical(C[, 5:7], matrix(cp7$c_base[5:7] * cp7$axis_scale, 4L, 3L, byrow = TRUE))
-  # An embedding column that is partly below the diagonal keeps its zeros.
+  expect_identical(C[1:4, 1:4], block)                          # measured columns: no scaling
+  expect_true(all(C[1:4, 4] == 1))
+  expect_true(all(C[5:8, 1:4] == 0) && all(C[1:4, 5:7] == 0))   # nothing between the blocks
+  expect_equal(C[5:8, 5:7], block[, 1:3] * (1 / sqrt(4)) * (0.7 / 3))
+  expect_identical(C[5:8, 5:7], block[, 1:3] * matrix(cp7$c_base[5:7] * cp7$axis_scale, 4L, 3L, byrow = TRUE))
+  # The blocks follow the embedding columns, not their position.
   cp_first <- cp7; cp_first$is_emb <- rev(cp7$is_emb); cp_first$c_base <- rev(cp7$c_base)
-  expect_identical(occJSDM:::coef_C_start(cp_first, pattern, rev(lambda))[, 1:3],
-                   pattern[, 1:3] * cp7$c_base[5] * cp7$axis_scale)
+  cp_first$lattrait_free <- cp7$lattrait_free[, 7:1]
+  C_first <- occJSDM:::coef_C_start(cp_first, pattern, rev(lambda))
+  expect_identical(C_first[5:8, 1:3], block[, 1:3] * cp7$c_base[5] * cp7$axis_scale)
+  expect_identical(C_first[1:4, 4:7], block)
   # The fixed prior, and the grouped prior with no embedding, start as before.
-  expect_identical(occJSDM:::coef_C_start(list(type = "fixed"), pattern, rep(1, 7)), pattern)
+  shared <- pattern[1:4, ]
+  expect_identical(occJSDM:::coef_C_start(list(type = "fixed"), shared, rep(1, 7)), shared)
   none <- occJSDM:::read_coef_prior(list(b_prior = "grouped"), list(), 10L, 4L, cols)
-  expect_identical(occJSDM:::coef_C_start(none, pattern, rep(1, 7)), pattern)
-  expect_identical(occJSDM:::coef_C_start(cp7, pattern[0, , drop = FALSE], lambda),
+  expect_identical(occJSDM:::coef_C_start(none, shared, rep(1, 7)), shared)
+  cp0 <- occJSDM:::read_coef_prior(list(), list(embeddingVars = paste0("e", 1:3), n_lattrait = 0L,
+                                                n_lattrait_emb = 0L), 10L, 4L, cols)
+  expect_identical(occJSDM:::coef_C_start(cp0, pattern[0, , drop = FALSE], lambda),
                    pattern[0, , drop = FALSE])                  # no latent traits
 })
 
@@ -393,8 +396,10 @@ test_that("a grouped fit with no traits behaves like any fit with no traits", {
 
 test_that("the default number of blends is bounded by the embedding columns and species", {
   sim <- simulate_grouped_fixture(p_meas = 2L, p_emb = 1L, S = 12L, gt = 2L)
-  fit <- fit_grouped(sim, params = list(n_lattrait = 2L))
-  expect_identical(dim(fit$results_output$jsdm_output$A_output)[2], 2L)
+  # 2 latent traits for each block, so that the embedding's single column,
+  # not its number of latent traits, is what bounds the blends.
+  fit <- fit_grouped(sim, params = list(n_lattrait = 2L, n_lattrait_emb = 2L))
+  expect_identical(dim(fit$results_output$jsdm_output$A_output)[2], 4L)
   bl <- returnEmbeddingBlends(fit)
   expect_identical(dim(bl$weights), c(1L, 1L))
   expect_identical(ncol(bl$site_scores), 1L)
@@ -478,7 +483,7 @@ test_that("grouped fits run for every supported model type and layout", {
   expect_true(all(is.finite(wide$results_output$jsdm_output$B_output)))
   expect_grouped_scales_move(wide, 2L, 40L, "more columns than sites")
   noblend <- simulate_grouped_fixture(p_emb = 6L, S = 8L, gt = 0L)
-  fit0 <- fit_grouped(noblend, params = list(n_lattrait = 0L))
+  fit0 <- fit_grouped(noblend, params = list(n_lattrait = 0L, n_lattrait_emb = 0L))
   expect_true(all(is.finite(fit0$results_output$jsdm_output$lambda_output)))
   expect_grouped_scales_move(fit0, 2L, 6L, "no latent traits")
   # Values are not compared between the two: fits are identical across worker

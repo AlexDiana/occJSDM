@@ -88,11 +88,14 @@ test_that("the scale updates with both scale moves leave the half-Cauchy priors 
   zero <- matrix(0, n, S)
   cp <- occJSDM:::read_coef_prior(
     list(sigma_b_scale = 0.8, sigma_emb_scale = 1.3, axis_scale = 0.5),
-    list(embeddingVars = c("e1", "e2")), S, gt,
+    list(embeddingVars = c("e1", "e2"), n_lattrait_emb = 2L), S, gt,
     data.frame(column = c("m1", "e1", "e2"), variable = c("m1", "e1", "e2"), kind = "numeric"))
   start <- occJSDM:::coef_scales_start(cp, p)
+  # Separate latent traits: 1 for the measured column and 2 for the
+  # embedding, and C is zero where a column does not respond.
+  gt <- cp$q_meas + cp$q_emb
   sigma_b <- cp$sigma_b_scale; sigma_emb <- start$sigma_emb; lambda <- start$lambda
-  G <- matrix(rnorm(g_b * p), g_b, p); C <- matrix(rnorm(gt * p), gt, p)
+  G <- matrix(rnorm(g_b * p), g_b, p); C <- matrix(rnorm(gt * p), gt, p) * cp$lattrait_free
   A <- matrix(rnorm(S * gt), S, gt)
   keep <- matrix(NA_real_, N + burn, 4L,
                  dimnames = list(NULL, c("sigma_b", "sigma_emb", "lambda_e1", "lambda_e2")))
@@ -110,7 +113,8 @@ test_that("the scale updates with both scale moves leave the half-Cauchy priors 
       mv <- occJSDM:::axis_scale_move(B, G, C, lambda, X, zero, zero, sg$eta, cp, 0.5)
       B <- mv$B; G <- mv$G; C <- mv$C; lambda <- mv$lambda
       sds <- occJSDM:::coef_prior_sds(cp, sigma_b, sigma_emb, lambda, g_b, p)
-      gc <- occJSDM:::sample_GC(B, Tr_b, A, sds$b, sds$g, sds$c); G <- gc$G; C <- gc$C
+      gc <- occJSDM:::sample_GC(B, Tr_b, A, sds$b, sds$g, sds$c,
+                                 free = cp$lattrait_free); G <- gc$G; C <- gc$C
       A <- occJSDM:::sample_A(B, C, Tr_b, G, sds$b)$A
       keep[i, ] <- c(sigma_b / cp$sigma_b_scale, sigma_emb / cp$sigma_emb_scale,
                      lambda[2:3] / cp$axis_scale)

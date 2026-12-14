@@ -348,10 +348,10 @@ returnCommunityResponse <- function(fitModel, confidence = .95){
 #' to use for interpretation.
 #'
 #' @param fitModel Output from the function runOccJSDM, made with
-#' `embeddingVars` and at least one latent trait
+#' `embeddingVars` and at least one latent trait for the embedding
 #' @param n_blends Number of blends to keep. Defaults to the smallest of the
-#' number of latent traits, the number of embedding columns and the number of
-#' species, which is also the most that can be kept.
+#' number of the embedding's latent traits, the number of embedding columns
+#' and the number of species, which is also the most that can be kept.
 #'
 #' @return A list with three elements.
 #' * `weights`: embedding columns by blends, the posterior mean of the
@@ -375,21 +375,29 @@ returnCommunityResponse <- function(fitModel, confidence = .95){
 returnEmbeddingBlends <- function(fitModel, n_blends = NULL){
 
   jo <- fitModel$results_output$jsdm_output
+  # The embedding's own latent traits: q_emb in a fit with separate latent
+  # traits for the measured covariates and the embedding, and every latent
+  # trait in a fit saved before they were separated, which has no q_emb.
+  # The measured latent traits have zeros on the embedding columns of C, so
+  # the product A %*% C[, embedding columns] below is right either way.
+  n_lattrait_emb <- fitModel$infos$coef_prior$q_emb
+  if (is.null(n_lattrait_emb) && !is.null(jo$A_output)) n_lattrait_emb <- dim(jo$A_output)[2]
   if (!is_grouped_fit(fitModel) || is.null(jo$lambda_output) ||
-      is.null(jo$A_output) || dim(jo$A_output)[2] < 1L) {
-    stop("returnEmbeddingBlends() needs a fit with embeddingVars and at least one latent trait")
+      is.null(jo$A_output) || n_lattrait_emb < 1L) {
+    stop("returnEmbeddingBlends() needs a fit with embeddingVars and at least one latent trait for the embedding")
   }
   A <- jo$A_output
   C <- jo$C_output
   gt <- dim(A)[2]
   emb <- which(fitModel$infos$coef_prior$is_emb)
-  max_blends <- min(gt, length(emb), dim(A)[1])
+  max_blends <- min(n_lattrait_emb, length(emb), dim(A)[1])
   if (is.null(n_blends)) n_blends <- max_blends
   if (!is.numeric(n_blends) || length(n_blends) != 1L || is.na(n_blends) ||
       n_blends < 1 || n_blends != round(n_blends)) {
     stop("n_blends must be a single positive whole number")
   }
-  if (n_blends > gt) stop("n_blends cannot exceed the number of latent traits")
+  if (n_blends > n_lattrait_emb)
+    stop("n_blends cannot exceed the number of latent traits for the embedding")
   if (n_blends > max_blends) {
     stop("n_blends cannot exceed the number of embedding columns or species")
   }

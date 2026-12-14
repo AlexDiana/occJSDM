@@ -1089,8 +1089,14 @@ sample_BBsL <- function(k, X, Tr, U,
 # Covariate k's coefficients are regressed on cbind(Tr_b, A) with noise
 # standard deviation sd_b[k]. sd_g (trait rows by covariates) and sd_c (one per
 # covariate) are the prior standard deviations of G and C. All ones, with a
-# constant sd_b, is the original update.
-sample_GC <- function(B, Tr_b, A, sd_b, sd_g, sd_c){
+# constant sd_b, is the original update. `free`, when given, is the pattern of
+# a grouped fit with embedding columns (coef_prior$lattrait_free): latent
+# traits by covariates, TRUE where the covariate responds. Covariate k is then
+# regressed on cbind(Tr_b, A[, free[, k]]) and every other entry of C[, k] is
+# exactly 0. With no pattern (NULL) the loop is the original one, line for
+# line, so the spatial call and every fit without embedding columns draw the
+# same random numbers as before.
+sample_GC <- function(B, Tr_b, A, sd_b, sd_g, sd_c, free = NULL){
 
   p <- nrow(B)
   S <- ncol(B)
@@ -1108,16 +1114,38 @@ sample_GC <- function(B, Tr_b, A, sd_b, sd_g, sd_c){
 
       B_current <- tB[,k]
 
-      if(g + gt > 0){
+      if(is.null(free)){
 
-        TA <- cbind(Tr_b, A)
+        if(g + gt > 0){
 
-        b_prior <- rep(0, g + gt)
-        B_prior <- diag(c(sd_g[,k]^2, rep(sd_c[k]^2, gt)), nrow = g + gt)
+          TA <- cbind(Tr_b, A)
 
-        GC <- sampleBuniv(TA, B_prior, b_prior, B_current, sd_b[k])
-        G[seq_len(g),k] <- GC[seq_len(g)]
-        C[seq_len(gt),k] <- GC[g + seq_len(gt)]
+          b_prior <- rep(0, g + gt)
+          B_prior <- diag(c(sd_g[,k]^2, rep(sd_c[k]^2, gt)), nrow = g + gt)
+
+          GC <- sampleBuniv(TA, B_prior, b_prior, B_current, sd_b[k])
+          G[seq_len(g),k] <- GC[seq_len(g)]
+          C[seq_len(gt),k] <- GC[g + seq_len(gt)]
+
+        }
+
+      } else {
+
+        idx <- which(free[,k])
+        n_k <- length(idx)
+
+        if(g + n_k > 0){
+
+          TA <- cbind(Tr_b, A[, idx, drop = FALSE])
+
+          b_prior <- rep(0, g + n_k)
+          B_prior <- diag(c(sd_g[,k]^2, rep(sd_c[k]^2, n_k)), nrow = g + n_k)
+
+          GC <- sampleBuniv(TA, B_prior, b_prior, B_current, sd_b[k])
+          G[seq_len(g),k] <- GC[seq_len(g)]
+          C[idx,k] <- GC[g + seq_len(n_k)]
+
+        }
 
       }
 
@@ -1517,8 +1545,10 @@ update_jSDMcoef <- function(list_data,
   # Grouped prior: the measured scale, the embedding scale and the embedding
   # columns' covariate scales, from the leftovers of the coefficients just
   # drawn. Only here, after the joint draw. A chain starts with B, G and A at
-  # zero and with C at ones on and above the diagonal, times its prior scale
-  # on embedding columns (coef_C_start()). By this point of the first sweep B
+  # zero and with C at ones on and above the diagonal (of each block's own
+  # latent traits and columns, and zero between the blocks, when the measured
+  # covariates and the embedding have latent traits of their own), times its
+  # prior scale on embedding columns (coef_C_start()). By this point of the first sweep B
   # has been drawn given the starting scales, so the leftovers are non-zero
   # and of the size those scales imply, and the starting C contributes
   # sum(C[, k]^2) / c_base[k]^2 = (number of ones) * lambda[k]^2: every term
@@ -1620,7 +1650,10 @@ update_jSDMcoef <- function(list_data,
   }
 
   # sample response to traits (observed and unobsered)
-  list_GC <- sample_GC(B, Tr_b, A, sds$b, sds$g, sds$c)
+  # With separate latent traits for the measured covariates and the
+  # embedding, each column is drawn on its own block's latent traits only.
+  list_GC <- sample_GC(B, Tr_b, A, sds$b, sds$g, sds$c,
+                       free = coef_prior$lattrait_free)
   G <- list_GC$G
   C <- list_GC$C
   Bt <- list_GC$Bt
