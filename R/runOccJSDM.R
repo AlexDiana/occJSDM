@@ -491,11 +491,12 @@ create_waic_quantities <- function(n_obs){
 #' with shape \code{sigma_b0_a} and rate \code{sigma_b0_b} (both default
 #' \code{2}), is drawn from its conjugate conditional each iteration starting
 #' at 1, and its draws are saved in
-#' \code{results_output$jsdm_output$sigma_b0_output}. \code{"estimate"} is
-#' the default in the shared-predictor count model
-#' (\code{countModel = list(occupancy = TRUE)}), where a fixed 1 overestimated
-#' the occupancy of the rarest species (\code{dev/count-model/stage3-report.md});
-#' set \code{sigma_b0 = 1} there for the old behaviour. It
+#' \code{results_output$jsdm_output$sigma_b0_output}. In the shared-predictor
+#' count model (\code{countModel = list(occupancy = TRUE)}) the default is
+#' \code{2}: there a value of 1 overestimated the occupancy of the rarest
+#' species, and \code{"estimate"} learned a spread narrower than the truth
+#' and removed only part of that bias (\code{dev/count-model/stage3-report.md}).
+#' It
 #' applies to spatial and non-spatial fits and does not affect the collection
 #' (detection) intercept. The applied prior is saved in
 #' \code{infos$intercept_prior}. For continuous data \code{B0} is on the
@@ -1783,11 +1784,13 @@ default_b0_prior <- function(model, S) {
 
 # sigma_b0 = "estimate" draws the intercepts' prior sd each iteration from its
 # conjugate conditional under sigma_b0^2 ~ InvGamma(sigma_b0_a, sigma_b0_b),
-# starting at 1. It needs the community prior, and is the default in the
-# shared-predictor count model (count_occupancy = TRUE) when that prior is on.
+# starting at 1; it needs the community prior. The default is 2 in the
+# shared-predictor count model (count_occupancy = TRUE), where 1 overestimated
+# the occupancy of the rarest species and "estimate" learned too narrow a
+# spread (dev/count-model/stage3-report.md), and 1 elsewhere.
 read_intercept_prior <- function(priors, model, S, count_occupancy = FALSE) {
   type <- get_param(priors, "b0_prior", default_b0_prior(model, S))
-  default_sd <- if (count_occupancy && identical(type, "community") && S > 1) "estimate" else 1
+  default_sd <- if (count_occupancy) 2 else 1
   sd <- get_param(priors, "sigma_b0", default_sd)
   estimate_sd <- identical(sd, "estimate")
   if (!estimate_sd && (!is.numeric(sd) || length(sd) != 1L || !is.finite(sd) || sd <= 0))

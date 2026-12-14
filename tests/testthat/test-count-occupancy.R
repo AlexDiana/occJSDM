@@ -299,16 +299,18 @@ test_that("size_prior = \"auto\" chooses by the median number of samples per sit
   expect_identical(fit_with(list(size_prior = "fixed"), one)$fit$results_output, auto1$fit$results_output)
 })
 
-test_that("sigma_b0 = \"estimate\" is read, and is the default in the shared model only", {
+test_that("sigma_b0 defaults to 2 in the shared model, and \"estimate\" is read", {
   f <- occJSDM:::read_intercept_prior
   got <- f(list(), "counts", 5, count_occupancy = TRUE)
-  expect_identical(got[c("type", "sd", "sd_a", "sd_b", "estimate_sd")],
+  expect_identical(got$sd, 2)
+  expect_null(got$estimate_sd)
+  expect_identical(f(list(), "counts", 5)$sd, 1)
+  expect_identical(f(list(), "binary", 5)$sd, 1)
+  expect_identical(f(list(sigma_b0 = 1), "counts", 5, count_occupancy = TRUE)$sd, 1)
+  expect_identical(f(list(b0_prior = "fixed"), "counts", 5, count_occupancy = TRUE)$sd, 2)
+  est <- f(list(sigma_b0 = "estimate"), "counts", 5, count_occupancy = TRUE)
+  expect_identical(est[c("type", "sd", "sd_a", "sd_b", "estimate_sd")],
                    list(type = "community", sd = 1, sd_a = 2, sd_b = 2, estimate_sd = TRUE))
-  expect_null(f(list(), "counts", 5)$estimate_sd)
-  expect_null(f(list(), "binary", 5)$estimate_sd)
-  expect_null(f(list(sigma_b0 = 2), "counts", 5, count_occupancy = TRUE)$estimate_sd)
-  expect_identical(f(list(sigma_b0 = 2), "counts", 5, count_occupancy = TRUE)$sd, 2)
-  expect_null(f(list(b0_prior = "fixed"), "counts", 5, count_occupancy = TRUE)$estimate_sd)
   expect_true(f(list(sigma_b0 = "estimate"), "binary", 5)$estimate_sd)
   expect_identical(f(list(sigma_b0 = "estimate", sigma_b0_a = 3, sigma_b0_b = 1), "counts", 5,
                      count_occupancy = TRUE)[c("sd_a", "sd_b")], list(sd_a = 3, sd_b = 1))
@@ -330,9 +332,12 @@ test_that("the intercepts' prior sd is drawn from its conjugate conditional", {
   expect_equal(mean(s2), rate / (shape - 1), tolerance = 0.03)
 })
 
-test_that("a shared-predictor fit estimates and stores sigma_b0 by default", {
+test_that("a shared-predictor fit with sigma_b0 = \"estimate\" draws and stores it", {
   sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 2, useSpatField = FALSE, seed = 8, count_occupancy = TRUE)
-  set.seed(21); fit <- shared_fit(sim)
+  set.seed(21)
+  fit <- suppressMessages(suppressWarnings(runOccJSDM(sim$data_list, occCovariates = fixture_occ_covariates(),
+    listParams = list(n_factors = 2L), MCMCparams = FIXTURE_MCMC, listPriors = list(sigma_b0 = "estimate"),
+    countModel = list(occupancy = TRUE, offset = "Effort"))))
   s <- fit$results_output$jsdm_output$sigma_b0_output
   expect_equal(dim(s), c(FIXTURE_MCMC$niter, FIXTURE_MCMC$nchain))
   expect_true(all(is.finite(s) & s > 0))
@@ -340,10 +345,8 @@ test_that("a shared-predictor fit estimates and stores sigma_b0 by default", {
   expect_true(fit$infos$intercept_prior$estimate_sd)
   diag <- returnConvergenceDiagnostics(fit)
   expect_true("sigma_b0" %in% diag$param)
-  set.seed(21)
-  fixed <- suppressMessages(suppressWarnings(runOccJSDM(sim$data_list, occCovariates = fixture_occ_covariates(),
-    listParams = list(n_factors = 2L), MCMCparams = FIXTURE_MCMC, listPriors = list(sigma_b0 = 1),
-    countModel = list(occupancy = TRUE, offset = "Effort"))))
+  set.seed(21); fixed <- shared_fit(sim)
+  expect_identical(fixed$infos$intercept_prior$sd, 2)
   expect_null(fixed$results_output$jsdm_output$sigma_b0_output)
   expect_false("sigma_b0" %in% returnConvergenceDiagnostics(fixed)$param)
 })

@@ -101,9 +101,10 @@ arms <- list(
   # species trading occupancy for a low count scale
   m1_t0sd1 = list(data = "A", M = 1, priors = list(count_tau0_sd = 1)),
   m3_t0sd1 = list(data = "A", M = 3, priors = list(count_tau0_sd = 1)),
-  # sigma_b0 = "estimate" became the default of the shared model on 14
-  # December 2026, so the arms above without a sigma_b0 now estimate it; these
-  # keep the old fixed value of 1 for comparison
+  # The default sigma_b0 of the shared model was 1 until 14 December 2026,
+  # briefly "estimate" (the comparison in the report ran under it), and is now
+  # 2. These keep 1 for comparison; to repeat the comparison, add
+  # sigma_b0 = "estimate" to the arms without a sigma_b0
   m1_sb1 = list(data = "A", M = 1, priors = list(sigma_b0 = 1)),
   m3_sb1 = list(data = "A", M = 3, priors = list(sigma_b0 = 1)))
 
