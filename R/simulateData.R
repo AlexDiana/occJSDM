@@ -101,6 +101,18 @@ logistic <- function(x) 1 / (1 + exp(-x))
 #'   \item{rnb}{A vector of length \code{S}: the negative binomial size of
 #'   each species, all positive. Required by \code{"counts"} and ignored by
 #'   the other models.}
+#'   \item{count_tau0, count_tau}{Optional, \code{"counts"} only, and given
+#'   together: vectors of length \code{S}, with every \code{count_tau}
+#'   positive. With them the counts follow the shared-predictor model of
+#'   \code{countModel = list(occupancy = TRUE)}: each site and species is
+#'   occupied with probability \code{plogis(eta)}, a count at an unoccupied
+#'   site is 0, and a count at an occupied site is negative binomial with
+#'   mean \code{effort * exp(count_tau0 + count_tau * eta)}.}
+#'   \item{count_zeros}{Optional, with \code{count_tau0} and
+#'   \code{count_tau}: \code{"mixed"} (the default) or \code{"absence"}.
+#'   Under \code{"absence"} the counts of an occupied site are redrawn until
+#'   at least one is positive, so that every occupied site is counted, as
+#'   \code{countModel$zeros = "absence"} assumes.}
 #'   \item{useSpatField}{\code{TRUE} or \code{FALSE}; required. The spatial
 #'   field is added to the occupancy linear predictor only when it is
 #'   \code{TRUE}. When it is \code{FALSE}, \code{ds}, \code{sigma_s} and
@@ -141,7 +153,10 @@ logistic <- function(x) 1 / (1 + exp(-x))
 #'   count is negative binomial with mean \code{effort * exp(eta)}.
 #'   \code{data_list$info} then has the columns \code{Site}, \code{Effort}
 #'   and the site's covariates, and \code{true_params} gains
-#'   \code{size_true} and \code{effort}.
+#'   \code{size_true} and \code{effort}; with \code{count_tau0} and
+#'   \code{count_tau} it also gains \code{z_true} (the occupancy state,
+#'   sites by species), \code{count_tau0_true}, \code{count_tau_true} and
+#'   \code{count_zeros_true}.
 #'
 #' @details
 #' General-purpose simulation function that supports multiple model types.
@@ -269,6 +284,32 @@ simulateOccJSDMData <- function(list_datasettings,
        (!is.numeric(effort_in) || length(effort_in) != sum(list_datasettings$M) ||
         any(!is.finite(effort_in)) || any(effort_in <= 0))){
       stop("effort must give one positive value per sample row")
+    }
+    # The shared-predictor model: count_tau0 and count_tau, one value per
+    # species, given together.
+    tau0_in <- list_jsdmParams$count_tau0
+    tau_in <- list_jsdmParams$count_tau
+    if(is.null(tau0_in) != is.null(tau_in)){
+      stop("count_tau0 and count_tau must be given together")
+    }
+    if(!is.null(tau_in)){
+      if(!is.numeric(tau0_in) || length(tau0_in) != list_datasettings$S ||
+         any(!is.finite(tau0_in))){
+        stop("count_tau0 must give one finite value per species")
+      }
+      if(!is.numeric(tau_in) || length(tau_in) != list_datasettings$S ||
+         any(!is.finite(tau_in)) || any(tau_in <= 0)){
+        stop("count_tau must give one positive value per species")
+      }
+    }
+    zeros_in <- list_jsdmParams$count_zeros
+    if(!is.null(zeros_in)){
+      if(is.null(tau_in)){
+        stop("count_zeros requires count_tau0 and count_tau")
+      }
+      if(!identical(zeros_in, "mixed") && !identical(zeros_in, "absence")){
+        stop("count_zeros must be \"mixed\" or \"absence\"")
+      }
     }
   }
 
@@ -425,9 +466,34 @@ simulateOccJSDMData <- function(list_datasettings,
     # simulateData() returns for counts is ignored
     site_idx <- rep(seq_len(n), times = M)
     effort <- if(is.null(list_datasettings$effort)) rep(1, N) else list_datasettings$effort
-    mu_counts <- effort * exp(list_simjSDMData$trueParams$eta[site_idx, , drop = FALSE])
+    eta_true <- list_simjSDMData$trueParams$eta
+    count_occupancy <- !is.null(list_jsdmParams$count_tau)
+    if(count_occupancy){
+      # The shared-predictor model: occupancy from plogis(eta), drawn after
+      # every other random draw and just before the counts, and the counts
+      # of an occupied site with log mean count_tau0 + count_tau * eta.
+      z_count <- matrix(stats::rbinom(n * S, 1, stats::plogis(eta_true)), n, S)
+      log_mu <- sweep(sweep(eta_true, 2, list_jsdmParams$count_tau, "*"), 2,
+                      list_jsdmParams$count_tau0, "+")
+      mu_counts <- effort * exp(log_mu[site_idx, , drop = FALSE])
+    } else {
+      mu_counts <- effort * exp(eta_true[site_idx, , drop = FALSE])
+    }
     y <- matrix(stats::rnbinom(N * S, size = rep(rnb, each = N), mu = as.vector(mu_counts)),
                 N, S)
+    if(count_occupancy) y <- y * z_count[site_idx, , drop = FALSE]
+    # Zeros as absences: the counts of an occupied site are redrawn until at
+    # least one is positive, so that every occupied site is counted.
+    count_zeros <- if(count_occupancy && !is.null(list_jsdmParams$count_zeros))
+      list_jsdmParams$count_zeros else "mixed"
+    if(count_zeros == "absence"){
+      repeat {
+        counted <- rowsum(1 * (y > 0), site_idx, reorder = TRUE) > 0
+        redo <- (z_count == 1 & !counted)[site_idx, , drop = FALSE]
+        if(!any(redo)) break
+        y[redo] <- stats::rnbinom(sum(redo), size = rnb[col(y)[redo]], mu = mu_counts[redo])
+      }
+    }
   } else if(model == "occupancy"){
     y <- w
   } else if(model == "two_stage"){
@@ -495,6 +561,12 @@ simulateOccJSDMData <- function(list_datasettings,
   if(model == "counts"){
     true_params$size_true <- rnb
     true_params$effort <- effort
+    if(count_occupancy){
+      true_params$z_true <- z_count
+      true_params$count_tau0_true <- list_jsdmParams$count_tau0
+      true_params$count_tau_true <- list_jsdmParams$count_tau
+      true_params$count_zeros_true <- count_zeros
+    }
   }
 
   if(model == "two_stage"){

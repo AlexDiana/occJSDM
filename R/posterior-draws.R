@@ -10,7 +10,9 @@
 #'   \code{"p"} (PCR true-positive probabilities), \code{"q"} (PCR
 #'   false-positive probabilities), or \code{"theta0"} (field-contamination
 #'   probabilities), or \code{"size"} (the negative binomial size of each
-#'   species; count fits only).
+#'   species; count fits only), or \code{"count_tau0"} and \code{"count_tau"}
+#'   (the intercept and slope of each species' log expected count where
+#'   present on its occupancy predictor; shared-predictor count fits only).
 #' @param species Optional character vector of species names. \code{NULL}
 #'   returns every species, in fitted order.
 #' @param covariate Optional character vector of fitted covariate names, for
@@ -31,9 +33,12 @@
 #' models they are on the log-odds scale, and for continuous models occupancy
 #' coefficients are on the response scale. Numeric covariates use the fitting
 #' function's standardization; factor coefficients use its fitted contrasts.
-#' The \code{p}, \code{q} and \code{theta0} draws are probabilities. In a count
-#' fit (see [countModel]) the coefficients are on the log scale of the expected
-#' count per unit of effort, and \code{"size"} draws are on the count scale.
+#' The \code{p}, \code{q} and \code{theta0} draws are probabilities. In a plain
+#' count fit (see [countModel]) the coefficients are on the log scale of the
+#' expected count per unit of effort, and \code{"size"} draws are on the count
+#' scale. In a shared-predictor count fit (\code{occupancy = TRUE}) the
+#' coefficients are on the log-odds scale of occupancy, and the log expected
+#' count where present is \code{count_tau0 + count_tau} times the predictor.
 #'
 #' The iteration axis indexes saved draws after burn-in, from \code{1} to the
 #' number retained per chain. It does not give the original sampler iteration
@@ -57,7 +62,8 @@
 #' @export
 returnPosteriorDraws <- function(fitmodel, parameter, species = NULL,
                                  covariate = NULL, primer = NULL) {
-  supported <- c("beta0_psi", "beta_psi", "beta_theta", "p", "q", "theta0", "size")
+  supported <- c("beta0_psi", "beta_psi", "beta_theta", "p", "q", "theta0", "size",
+                 "count_tau0", "count_tau")
   if (!is.character(parameter) || length(parameter) != 1L ||
       is.na(parameter) || !parameter %in% supported) {
     stop("'parameter' must be a single name from: ", paste(supported, collapse = ", "))
@@ -82,12 +88,14 @@ returnPosteriorDraws <- function(fitmodel, parameter, species = NULL,
     p = results$p_output,
     q = results$q_output,
     theta0 = results$theta0_output,
-    size = results$jsdm_output$size_output
+    size = results$jsdm_output$size_output,
+    count_tau0 = results$jsdm_output$count_tau0_output,
+    count_tau = results$jsdm_output$count_tau_output
   )
   if (is.null(draws) || length(draws) == 0L) {
     stop("Parameter '", parameter, "' has no saved draws in this fit")
   }
-  species_only <- parameter %in% c("beta0_psi", "theta0", "size")
+  species_only <- parameter %in% c("beta0_psi", "theta0", "size", "count_tau0", "count_tau")
   if (!is.numeric(draws) || length(dim(draws)) != if (species_only) 3L else 4L) {
     stop("Saved draws for '", parameter, "' have an unexpected array shape")
   }

@@ -13,7 +13,9 @@ predictNewSites(
   useBiotic = NULL,
   summarised = T,
   confidence = 0.95,
-  verbose = T
+  verbose = T,
+  quantity = NULL,
+  effort = 1
 )
 }
 \arguments{
@@ -42,6 +44,17 @@ Resolved the same way as \code{useEnvCov}.}
 \item{summarised}{Should the output be return in the form of quantiles? Set to TRUE if the number of sites is very large}
 
 \item{confidence}{If quantiles are returned, the confidence level of the quantiles.}
+
+\item{quantity}{For a shared-predictor count fit only: \code{"occupancy"}
+(the default), \code{"count_present"}, \code{"count"} or
+\code{"detection"}; see Details. \code{NULL} (the default) gives
+\code{"occupancy"} for such a fit; any other value with any other fit is an
+error.}
+
+\item{effort}{For a shared-predictor count fit only: the effort of one
+sample at the new sites, on the scale of \code{countModel$offset}, used by
+\code{"detection"} and, under \code{zeros = "absence"}, by
+\code{"count_present"} and \code{"count"}. The default is 1.}
 }
 \value{
 An array of size (,sites,species) with either the quantiles or the
@@ -52,6 +65,23 @@ Computes the quantiles of the predictive occupancy probability at new sites
 }
 \details{
 Compute the credible interval of the occupancy probability at new sites. For
-a count fit (see \code{\link{countModel}}) the quantity is the expected count
-per unit of effort at the new sites, not an occupancy probability.
+a plain count fit (see \code{\link{countModel}}) the quantity is the expected
+count per unit of effort at the new sites, not an occupancy probability.
+
+For a shared-predictor count fit (\code{countModel$occupancy = TRUE})
+\code{quantity} chooses what is returned, computed per draw from the
+predictor \code{lp} at a new site, \code{psi = plogis(lp)} and the expected
+count where present per unit of effort \code{mu = exp(count_tau0 + count_tau * lp)}:
+\code{"occupancy"} (the default) is \code{psi}; \code{"count_present"} is
+\code{mu}; \code{"count"} is \code{psi * mu}, the expected count per unit of
+effort with absences included; and \code{"detection"} is the probability of
+counting at least one individual in one sample of the given \code{effort},
+\code{psi * (1 - (size / (size + effort * mu))^size)}. Under
+\code{countModel$zeros = "absence"} a present species is counted by
+definition: \code{"occupancy"} is then the probability that the species is
+counted at least once at a site sampled as the data were, \code{"count_present"}
+is the expected count of one sample of the given \code{effort} at a site
+where the species is counted, \code{mu_e / (1 - (size / (size + mu_e))^size)}
+with \code{mu_e = effort * mu}, \code{"count"} is \code{psi} times that, and
+\code{"detection"} is an error.
 }

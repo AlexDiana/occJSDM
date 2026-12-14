@@ -18,17 +18,26 @@ waic_test_fit <- function(y = matrix(c(0, 1), 2, 1), factors = 1L) {
 
 # A count fit made the same way: sample rows of counts, each row's site and
 # effort, and a size of 2 for every species.
-waic_count_fit <- function(y, site_index, effort, factors = 1L) {
+waic_count_fit <- function(y, site_index, effort, factors = 1L, occupancy = FALSE,
+                           tau0 = NULL, tau = NULL, zeros = "mixed") {
   fit <- waic_test_fit(y, factors = as.integer(factors))
   n <- max(site_index)
   S <- ncol(y)
   fit$infos$model <- fit$infos$jsdmModel <- "counts"
   fit$infos$n <- n
   fit$infos$siteNames <- paste0("site", seq_len(n))
-  fit$infos$count <- list(family = "negbin", occupancy = FALSE, y = y,
+  fit$infos$count <- list(family = "negbin", occupancy = occupancy, y = y,
     site_index = site_index, log_effort = log(effort))
   fit$X_psi <- matrix(numeric(), n, 0)
   fit$results_output$jsdm_output$size_output <- array(2, c(S, 3L, 1L))
+  # The shared-predictor model: tau_0 and tau, one value per species, the
+  # same at every draw.
+  if (occupancy) {
+    fit$infos$jsdmModel <- "counts_occupancy"
+    fit$infos$count$zeros <- zeros
+    fit$results_output$jsdm_output$count_tau0_output <- array(tau0, c(S, 3L, 1L))
+    fit$results_output$jsdm_output$count_tau_output <- array(tau, c(S, 3L, 1L))
+  }
   fit
 }
 
@@ -328,4 +337,72 @@ test_that("a missing count drops out of the count site likelihood", {
   want <- c(sum(stats::dnbinom(y[1:2, ], size = 2, mu = c(1, 2), log = TRUE), na.rm = TRUE),
             sum(stats::dnbinom(y[3, ], size = 2, mu = 0.5, log = TRUE)))
   expect_equal(unname(score$log_lik[1, ]), want, tolerance = 1e-10)
+})
+
+# The shared-predictor count model: each species sums its occupancy state out
+# of the site's likelihood, psi * prod(NB) + (1 - psi) * (all zero), with psi
+# and the NB mean both at the predictor (0 here, plus the factor's node).
+shared_site_term <- function(y_site, effort, u, tau0, tau, zeros = "mixed") {
+  psi <- stats::plogis(u)
+  out <- 1
+  for (j in seq_len(ncol(y_site))) {
+    seen <- !is.na(y_site[, j])
+    if (!any(seen)) next
+    yj <- y_site[seen, j]
+    mu <- effort[seen] * exp(tau0[j] + tau[j] * u)
+    log_present <- sum(stats::dnbinom(yj, size = 2, mu = mu, log = TRUE))
+    all_zero <- all(yj == 0)
+    if (zeros == "absence") {
+      log_p0 <- sum(stats::dnbinom(0, size = 2, mu = mu, log = TRUE))
+      log_present <- if (all_zero) -Inf else log_present - log(-expm1(log_p0))
+    }
+    present <- exp(log_present)
+    out <- out * (psi * present + (1 - psi) * all_zero)
+  }
+  out
+}
+
+shared_waic_case <- function() {
+  list(y = matrix(c(3, 0, 0, 0, NA, 0), 3, 2), site_index = c(1L, 1L, 2L),
+       effort = c(1, 2, 0.5), tau0 = c(0.4, -0.3), tau = c(0.8, 1.2))
+}
+
+test_that("with no factors the shared-predictor site likelihood sums the occupancy state out", {
+  for (zeros in c("mixed", "absence")) {
+    case <- shared_waic_case()
+    fit <- waic_count_fit(case$y, case$site_index, case$effort, factors = 0, occupancy = TRUE,
+                          tau0 = case$tau0, tau = case$tau, zeros = zeros)
+    score <- computeSiteWAIC(fit)
+    want <- c(log(shared_site_term(case$y[1:2, , drop = FALSE], case$effort[1:2], 0, case$tau0, case$tau, zeros)),
+              log(shared_site_term(case$y[3, , drop = FALSE], case$effort[3], 0, case$tau0, case$tau, zeros)))
+    expect_equal(unname(score$log_lik[1, ]), want, tolerance = 1e-10)
+  }
+})
+
+test_that("the shared-predictor site likelihood integrates the factor over the site", {
+  for (zeros in c("mixed", "absence")) {
+    case <- shared_waic_case()
+    fit <- waic_count_fit(case$y, case$site_index, case$effort, factors = 1, occupancy = TRUE,
+                          tau0 = case$tau0, tau = case$tau, zeros = zeros)
+    score <- computeSiteWAIC(fit)
+    site1 <- function(u) vapply(u, function(v) shared_site_term(case$y[1:2, , drop = FALSE], case$effort[1:2],
+                                                              0.8 * v, case$tau0, case$tau, zeros) *
+                                  stats::dnorm(v), numeric(1))
+    # over -12 to 12, where the normal density holds all but 1e-32 of its mass
+    # and the expected counts stay finite
+    expect_equal(unname(score$log_lik[1, 1]),
+                 log(stats::integrate(site1, -12, 12, rel.tol = 1e-10)$value), tolerance = 1e-6)
+  }
+})
+
+test_that("a real shared-predictor fit can be scored and a spatial one is refused", {
+  sim <- simulate_fixture(model = "counts", n = 30, S = 3, M = 2, useSpatField = FALSE, seed = 6,
+                          count_occupancy = TRUE)
+  fit <- shared_fit(sim)
+  score <- suppressWarnings(computeSiteWAIC(fit))
+  expect_true(is.finite(score$WAIC))
+  expect_identical(nrow(score$pointwise), 30L)
+  sim_spatial <- simulate_fixture(model = "counts", n = 30, S = 3, M = 2, useSpatField = TRUE, seed = 6,
+                                  count_occupancy = TRUE)
+  expect_error(computeSiteWAIC(shared_fit(sim_spatial, spatial = TRUE)), "non-spatial")
 })

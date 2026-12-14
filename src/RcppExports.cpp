@@ -212,8 +212,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // computeNewOutputs
-arma::cube computeNewOutputs(const arma::mat& X, const arma::mat& B0_output, const arma::cube& B_output, const arma::cube& Ks_all, const arma::cube& Bs_output, const arma::cube& L_output, const arma::vec sigmah_output, const arma::vec idx_ls_output, const arma::vec& conflevels, bool useEnvCov, bool useSpatial, bool useBiotic, std::string model, bool verbose);
-RcppExport SEXP _occJSDM_computeNewOutputs(SEXP XSEXP, SEXP B0_outputSEXP, SEXP B_outputSEXP, SEXP Ks_allSEXP, SEXP Bs_outputSEXP, SEXP L_outputSEXP, SEXP sigmah_outputSEXP, SEXP idx_ls_outputSEXP, SEXP conflevelsSEXP, SEXP useEnvCovSEXP, SEXP useSpatialSEXP, SEXP useBioticSEXP, SEXP modelSEXP, SEXP verboseSEXP) {
+arma::cube computeNewOutputs(const arma::mat& X, const arma::mat& B0_output, const arma::cube& B_output, const arma::cube& Ks_all, const arma::cube& Bs_output, const arma::cube& L_output, const arma::vec sigmah_output, const arma::vec idx_ls_output, const arma::vec& conflevels, bool useEnvCov, bool useSpatial, bool useBiotic, std::string model, bool verbose, Rcpp::Nullable<Rcpp::List> count);
+RcppExport SEXP _occJSDM_computeNewOutputs(SEXP XSEXP, SEXP B0_outputSEXP, SEXP B_outputSEXP, SEXP Ks_allSEXP, SEXP Bs_outputSEXP, SEXP L_outputSEXP, SEXP sigmah_outputSEXP, SEXP idx_ls_outputSEXP, SEXP conflevelsSEXP, SEXP useEnvCovSEXP, SEXP useSpatialSEXP, SEXP useBioticSEXP, SEXP modelSEXP, SEXP verboseSEXP, SEXP countSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -231,7 +231,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type useBiotic(useBioticSEXP);
     Rcpp::traits::input_parameter< std::string >::type model(modelSEXP);
     Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(computeNewOutputs(X, B0_output, B_output, Ks_all, Bs_output, L_output, sigmah_output, idx_ls_output, conflevels, useEnvCov, useSpatial, useBiotic, model, verbose));
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::List> >::type count(countSEXP);
+    rcpp_result_gen = Rcpp::wrap(computeNewOutputs(X, B0_output, B_output, Ks_all, Bs_output, L_output, sigmah_output, idx_ls_output, conflevels, useEnvCov, useSpatial, useBiotic, model, verbose, count));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -455,6 +456,27 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// site_loglik_count_occupancy_cpp
+arma::vec site_loglik_count_occupancy_cpp(const arma::mat& eta, const arma::mat& y, const Rcpp::IntegerVector& row_site, const arma::vec& log_effort, const arma::vec& size, const arma::vec& tau0, const arma::vec& tau, const arma::mat& loadings, const arma::mat& nodes, const arma::vec& log_weights, bool absence);
+RcppExport SEXP _occJSDM_site_loglik_count_occupancy_cpp(SEXP etaSEXP, SEXP ySEXP, SEXP row_siteSEXP, SEXP log_effortSEXP, SEXP sizeSEXP, SEXP tau0SEXP, SEXP tauSEXP, SEXP loadingsSEXP, SEXP nodesSEXP, SEXP log_weightsSEXP, SEXP absenceSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type eta(etaSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type row_site(row_siteSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type log_effort(log_effortSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type size(sizeSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type tau0(tau0SEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type tau(tauSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type loadings(loadingsSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type nodes(nodesSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type log_weights(log_weightsSEXP);
+    Rcpp::traits::input_parameter< bool >::type absence(absenceSEXP);
+    rcpp_result_gen = Rcpp::wrap(site_loglik_count_occupancy_cpp(eta, y, row_site, log_effort, size, tau0, tau, loadings, nodes, log_weights, absence));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_occJSDM_chain_moments_ess_cpp", (DL_FUNC) &_occJSDM_chain_moments_ess_cpp, 4},
@@ -470,7 +492,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_occJSDM_rinvgamma_cpp", (DL_FUNC) &_occJSDM_rinvgamma_cpp, 2},
     {"_occJSDM_K2", (DL_FUNC) &_occJSDM_K2, 4},
     {"_occJSDM_samplePGvariables_parallel", (DL_FUNC) &_occJSDM_samplePGvariables_parallel, 1},
-    {"_occJSDM_computeNewOutputs", (DL_FUNC) &_occJSDM_computeNewOutputs, 14},
+    {"_occJSDM_computeNewOutputs", (DL_FUNC) &_occJSDM_computeNewOutputs, 15},
     {"_occJSDM_sampleBuniv", (DL_FUNC) &_occJSDM_sampleBuniv, 5},
     {"_occJSDM_sample_U_cpp", (DL_FUNC) &_occJSDM_sample_U_cpp, 7},
     {"_occJSDM_KsBproduct", (DL_FUNC) &_occJSDM_KsBproduct, 3},
@@ -484,6 +506,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_occJSDM_samplePGcount_cpp", (DL_FUNC) &_occJSDM_samplePGcount_cpp, 2},
     {"_occJSDM_site_loglik_cpp", (DL_FUNC) &_occJSDM_site_loglik_cpp, 6},
     {"_occJSDM_site_loglik_count_cpp", (DL_FUNC) &_occJSDM_site_loglik_count_cpp, 8},
+    {"_occJSDM_site_loglik_count_occupancy_cpp", (DL_FUNC) &_occJSDM_site_loglik_count_occupancy_cpp, 11},
     {NULL, NULL, 0}
 };
 

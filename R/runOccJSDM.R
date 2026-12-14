@@ -382,6 +382,15 @@ create_waic_quantities <- function(n_obs){
 #' A list that gives only some of these settings takes the rest from that
 #' default: \code{list(nchain = 1)} runs one chain of 5,000 burn-in and 5,000
 #' kept iterations.
+#' In the shared-predictor count model (\code{countModel} with
+#' \code{occupancy = TRUE}), \code{count_interweave} (default \code{TRUE})
+#' switches the interweaving step for \code{tau}, and \code{count_shift}
+#' (\code{"none"}, \code{"compensated"} or \code{"both"}; default
+#' \code{"compensated"} under the community intercept prior and \code{"none"}
+#' otherwise) chooses the intercept shift moves, and \code{count_centre}
+#' (default \code{TRUE}) switches the per-species centring move of the
+#' intercept against \code{tau_0}. Any of these entries in any other fit is
+#' an error. See \code{\link{countModel}}.
 #' With \code{listPriors$b0_prior = "community"} in an occupancy or two-stage
 #' fit, three further settings control the shift step described under
 #' \code{listPriors}: \code{b0_shift} (logical, default \code{TRUE};
@@ -400,7 +409,8 @@ create_waic_quantities <- function(n_obs){
 #' computing credible intervals for conditional/predictive occupancy
 #' probabilities but produces a much larger object.
 #' @param countModel (Optional) list that fits counts of individuals with a
-#' negative binomial model, for example \code{list(occupancy = FALSE)}. The
+#' negative binomial model, for example \code{list(occupancy = FALSE)} or
+#' \code{list(occupancy = TRUE)}. The
 #' default \code{NULL} fits the other models. See \code{\link{countModel}} for
 #' every entry and for what changes in the data and the output.
 #' @param listPriors (Optional) list of prior hyperparameters. Currently
@@ -419,7 +429,29 @@ create_waic_quantities <- function(n_obs){
 #' recommended configuration. \code{size_prior_sd} (default \code{0.5}) is the
 #' standard deviation of the half-normal prior on \code{1 / sqrt(size)}, where
 #' \code{size} is each species' negative binomial size; it needs
-#' \code{countModel} and must be a finite positive number.
+#' \code{countModel} and must be a finite positive number. \code{size_prior}
+#' (\code{"fixed"}, \code{"community"} or \code{"auto"}; needs
+#' \code{countModel}) chooses between that prior and a community one, in
+#' which each log size is Normal with a mean and variance estimated from all
+#' the species. The default is \code{"fixed"} in the plain count JSDM and
+#' \code{"auto"} in the shared-predictor model, unless \code{size_prior_sd}
+#' is given: \code{"auto"} takes \code{"fixed"} when the median number of
+#' samples per site is 1 and \code{"community"} otherwise, and says which.
+#' See \code{\link{countModel}}.
+#' \code{count_tau0_sd} (default \code{2}) and \code{count_tau_sd} (default
+#' \code{1}) are the standard deviations of the Normal prior on each species'
+#' \code{tau_0} and of the half-normal prior on its \code{tau} in the
+#' shared-predictor count model; they need \code{countModel} with
+#' \code{occupancy = TRUE}. \code{count_tau0_prior = "community"}, the default
+#' unless \code{count_tau0_sd} is given, replaces the
+#' fixed Normal(0, \code{count_tau0_sd}^2) prior on \code{tau_0} by a
+#' Normal(m, s^2) shared by all species, with m (Normal(0, 5^2) hyperprior) and
+#' s^2 (inverse-gamma with shape 2 and scale 1) drawn each iteration, so that
+#' species with few counts borrow their count scale from the others without a
+#' scale fixed in the units of the effort offset; the draws are saved as
+#' \code{count_tau0_mean_output} and \code{count_tau0_sd_output}. It cannot be
+#' combined with \code{count_tau0_sd}; \code{count_tau0_prior = "fixed"} or a
+#' value of \code{count_tau0_sd} gives the fixed prior. See \code{\link{countModel}}.
 #'
 #' For continuous responses, \code{tau_prior} selects the noise prior:
 #' \code{"inverse_gamma"} (current default) places an inverse-gamma prior on
@@ -462,7 +494,18 @@ create_waic_quantities <- function(n_obs){
 #' Centred on 0, it puts about 95\% of the prior on
 #' baseline occupancies between 12\% and 88\%, so very rare or very common
 #' species can be pulled towards the middle; \code{sigma_b0 = 2} widens that
-#' range to about 2\% to 98\%. The value must be a finite positive number. It
+#' range to about 2\% to 98\%. The value must be a finite positive number, or
+#' \code{"estimate"}, which needs \code{b0_prior = "community"} and learns
+#' the spread from the data: \code{sigma_b0}^2 gets an inverse-gamma prior
+#' with shape \code{sigma_b0_a} and rate \code{sigma_b0_b} (both default
+#' \code{2}), is drawn from its conjugate conditional each iteration starting
+#' at 1, and its draws are saved in
+#' \code{results_output$jsdm_output$sigma_b0_output}. In the shared-predictor
+#' count model (\code{countModel = list(occupancy = TRUE)}) the default is
+#' \code{2}: there a value of 1 overestimated the occupancy of the rarest
+#' species, and \code{"estimate"} learned a spread narrower than the truth
+#' and removed only part of that bias (\code{dev/count-model/stage3-report.md}).
+#' It
 #' applies to spatial and non-spatial fits and does not affect the collection
 #' (detection) intercept. The applied prior is saved in
 #' \code{infos$intercept_prior}. For continuous data \code{B0} is on the
@@ -591,7 +634,8 @@ create_waic_quantities <- function(n_obs){
 #'   either posterior means or full samples of \code{z_output} (latent
 #'   occupancy), \code{w_output} (latent collection), \code{psi_output}
 #'   (occupancy probabilities), and \code{theta_output} (collection
-#'   probabilities).}
+#'   probabilities). A count fit adds its own output; see
+#'   \code{\link{countModel}}.}
 #'   \item{infos}{Metadata about the fitted model (e.g. \code{S}, \code{n},
 #'   \code{M}, \code{K}, \code{speciesNames}, \code{primerNames},
 #'   \code{siteNames}, \code{ncov_psi}, \code{ncov_theta}, the \code{OTU}
@@ -754,7 +798,10 @@ runOccJSDM <- function(data,
     } else if(model == "continuous") {
       jsdmModel <- "continuous"
     }  else if(model == "counts") {
-      jsdmModel <- "counts"
+      # "counts" is the plain count JSDM, whose predictor is a log expected
+      # count; "counts_occupancy" is the shared-predictor model, whose
+      # predictor is the logit of occupancy.
+      jsdmModel <- if (isTRUE(countModel$occupancy)) "counts_occupancy" else "counts"
     }
 
     if(is.null(data_info$Site)){
@@ -1174,6 +1221,9 @@ runOccJSDM <- function(data,
     # is Tr. The spatial side always uses Tr.
     occ_columns <- occ_design_columns(X_psi, list_Xpsi_mat, X0_psi)
     coef_prior <- read_coef_prior(listPriors, listParams, S, gt, occ_columns)
+    if (!is.null(countModel) && identical(coef_prior$type, "grouped"))
+      stop("a count model cannot be fitted with the grouped coefficient prior yet ",
+           "(embeddingVars or b_prior = 'grouped')", call. = FALSE)
     Tr_b <- if (coef_prior$type == "grouped") cbind(1, Tr) else Tr
     g_b <- ncol(Tr_b)
 
@@ -1185,7 +1235,8 @@ runOccJSDM <- function(data,
     a_sigmab <- 10; b_sigmab <- 1
     a_sigmabs <- 10; b_sigmabs <- 1
     spatial_sd_prior <- read_spatial_sd_prior(listPriors,ps>0)
-    intercept_prior <- read_intercept_prior(listPriors, model, S)
+    intercept_prior <- read_intercept_prior(listPriors, model, S,
+                                            isTRUE(count_model$occupancy))
     # NULL unless the community prior is on in an occupancy or two-stage fit.
     b0_shift <- read_b0_shift(MCMCparams, intercept_prior, model)
     a_sigmah <- 10; b_sigmah <- 1
@@ -1198,6 +1249,13 @@ runOccJSDM <- function(data,
     a_l_s <- 1; b_l_s <- 1
     # Read for every fit, so that size_prior_sd without countModel is an error.
     size_prior_sd <- read_size_prior(listPriors, !is.null(countModel))
+    size_prior_type <- read_size_prior_type(listPriors, !is.null(countModel),
+                                             isTRUE(count_model$occupancy))
+    size_prior_note <- NULL
+    # Read for every fit too, so that an entry of the shared-predictor model in
+    # any other fit is an error (R/count_model.R).
+    count_tau_prior <- read_count_tau_prior(listPriors, count_model)
+    count_moves <- read_count_moves(MCMCparams, count_model, intercept_prior)
 
     # Count data: the sample rows, sorted by site, and the site of each row.
     # z holds the site totals, without missing counts, and is used only for
@@ -1205,13 +1263,28 @@ runOccJSDM <- function(data,
     if (model == "counts") {
       count_y <- as.matrix(y)
       site_index <- as.integer(idx_z_w)
+      size_prior_resolved <- resolve_size_prior(size_prior_type, site_index)
+      size_prior_type <- size_prior_resolved$type
+      size_prior_note <- size_prior_resolved$note
       z <- rowsum(count_y, site_index, na.rm = TRUE)
       rownames(z) <- NULL
       list_data$count <- list(
         "y" = count_y,
         "site_index" = site_index,
         "log_effort" = count_model$log_effort,
-        "size_prior_sd" = size_prior_sd)
+        "size_prior_sd" = size_prior_sd,
+        "size_prior" = size_prior_type,
+        "occupancy" = count_model$occupancy)
+      if (count_model$occupancy) {
+        list_data$count$tau0_sd <- count_tau_prior$tau0_sd
+        list_data$count$tau_sd <- count_tau_prior$tau_sd
+        if (identical(count_tau_prior$tau0_prior, "community")) {
+          list_data$count$tau0_prior <- "community"
+          list_data$count$tau0_mean <- count_tau_prior$tau0_mean
+        }
+        list_data$count$moves <- count_moves
+        list_data$count$zeros <- count_model$zeros
+      }
     }
 
     list_priors <- list(
@@ -1287,6 +1360,8 @@ runOccJSDM <- function(data,
       varPart_output <- array(NA, dim = c(S, 4, niter, nchain))
       mu_b0_output <- if (identical(intercept_prior$type, "community"))
         array(NA, dim = c(niter, nchain)) else NULL
+      sigma_b0_output <- if (isTRUE(intercept_prior$estimate_sd))
+        array(NA, dim = c(niter, nchain)) else NULL
       # Count fits only: the size draws, the replicate zeros and, per species
       # and chain, the final step and the acceptance rate after burn-in.
       if (model == "counts") {
@@ -1294,6 +1369,30 @@ runOccJSDM <- function(data,
         zeros_output <- array(NA, dim = c(S, niter, nchain))
         size_step <- matrix(NA, S, nchain)
         size_acceptance <- matrix(NA, S, nchain)
+        size_mean_output <- size_sd_output <- NULL
+        if (identical(size_prior_type, "community")) {
+          size_mean_output <- array(NA, dim = c(niter, nchain))
+          size_sd_output <- array(NA, dim = c(niter, nchain))
+        }
+      }
+      # The shared-predictor count model: tau_0 and tau, and the occupancy
+      # state, its probability and the expected count where present per unit
+      # of effort, stored as an occupancy fit stores z and psi.
+      count_occ <- identical(jsdmModel, "counts_occupancy")
+      count_present_output <- NULL
+      if (count_occ) {
+        count_tau0_output <- array(NA, dim = c(S, niter, nchain))
+        tau0_mean_output <- tau0_sd_output <- NULL
+        interweave_step <- matrix(NA, S, nchain)
+        interweave_acceptance <- matrix(NA, S, nchain)
+        count_shift_parts <- vector("list", nchain)
+        centre_acceptance <- matrix(NA, S, nchain)
+        count_tau_output <- array(NA, dim = c(S, niter, nchain))
+        if (!summarisedLatentPresences) {
+          z_output <- array(NA, dim = c(n, S, niter, nchain))
+          psi_output <- array(NA, dim = c(n, S, niter, nchain))
+          count_present_output <- array(NA, dim = c(n, S, niter, nchain))
+        }
       }
       # The embedding scale and the embedding columns' covariate scales, only
       # when the fit has embedding columns.
@@ -1310,7 +1409,7 @@ runOccJSDM <- function(data,
     # Internal test hook, undocumented: the prepared count data without a fit.
     if (isTRUE(getOption("occJSDM.return_count_setup"))) {
       return(list(count = list_data$count, X_psi = X_psi, siteNames = siteNames,
-                  model = model, intercept_prior = intercept_prior))
+                  model = model, jsdmModel = jsdmModel, intercept_prior = intercept_prior))
     }
   }
   # A grouped binary fit too short for the staged burn-in is told so
@@ -1321,6 +1420,8 @@ runOccJSDM <- function(data,
   # So is a grouped fit without embedding columns, which has no sigma_b move.
   sigma_b_note <- sigma_b_move_note(coef_prior)
   if (!is.null(sigma_b_note)) message(sigma_b_note)
+  # The size prior chosen for a shared-predictor count fit (R/count_model.R).
+  if (!is.null(size_prior_note)) message(size_prior_note)
 
   # run MCMC
   message("Running MCMC")
@@ -1405,11 +1506,35 @@ runOccJSDM <- function(data,
         varPart_output[,,,chain] <- dr$varPart
         tau_output[,,chain] <- dr$tau
         if (!is.null(mu_b0_output)) mu_b0_output[,chain] <- dr$mu_b0
+        if (!is.null(sigma_b0_output)) sigma_b0_output[,chain] <- dr$sigma_b0
         if (model == "counts") {
           size_output[,,chain] <- res$count$size
           zeros_output[,,chain] <- res$count$zeros
           size_step[,chain] <- res$count$step
           size_acceptance[,chain] <- res$count$accepted_kept / (niter * nthin)
+          if (!is.null(size_mean_output)) {
+            size_mean_output[,chain] <- res$count$size_mean
+            size_sd_output[,chain] <- res$count$size_sd
+          }
+        }
+        if (count_occ) {
+          count_tau0_output[,,chain] <- res$count$tau0
+          if (!is.null(res$count$tau0_mean)) {
+            if (is.null(tau0_mean_output)) tau0_mean_output <- tau0_sd_output <- array(NA, dim = c(niter, nchain))
+            tau0_mean_output[,chain] <- res$count$tau0_mean
+            tau0_sd_output[,chain] <- res$count$tau0_sd
+          }
+          count_tau_output[,,chain] <- res$count$tau
+          interweave_step[,chain] <- res$count$interweave$step
+          interweave_acceptance[,chain] <- res$count$interweave$accepted_kept / (niter * nthin)
+          count_shift_parts[chain] <- list(res$count$shift)
+          if (!is.null(res$count$centre))
+            centre_acceptance[,chain] <- res$count$centre$accepted_kept / (niter * nthin)
+          if (!summarisedLatentPresences) {
+            z_output[,,,chain] <- dr$z
+            psi_output[,,,chain] <- dr$psi
+            count_present_output[,,,chain] <- res$count$present
+          }
         }
         if (!is.null(sigmaemb_output)) sigmaemb_output[,chain] <- dr$sigmaemb
         if (!is.null(lambda_output)) lambda_output[,,chain] <- dr$lambda
@@ -1442,6 +1567,11 @@ runOccJSDM <- function(data,
     theta_output_mean <- latent_sums$theta / (niter * nchain)
   }
   if (model == "two_stage") w_output_mean <- latent_sums$w / (niter * nchain)
+  if (count_occ && summarisedLatentPresences) {
+    z_output_mean <- latent_sums$z / (niter * nchain)
+    psi_output_mean <- latent_sums$psi / (niter * nchain)
+    count_present_output <- latent_sums$count_present / (niter * nchain)
+  }
 
   # compute WAIC
   {
@@ -1512,10 +1642,22 @@ runOccJSDM <- function(data,
   )
   # Present only when b0_prior = "community", so fixed-prior fits keep their shape.
   jsdm_results_output$mu_b0_output <- mu_b0_output
+  # Present only when sigma_b0 = "estimate".
+  jsdm_results_output$sigma_b0_output <- sigma_b0_output
   # Present only in a count fit.
   if (model == "counts") {
     jsdm_results_output$size_output <- size_output
     jsdm_results_output$zeros_output <- zeros_output
+    # Present only under size_prior = "community".
+    jsdm_results_output$size_mean_output <- size_mean_output
+    jsdm_results_output$size_sd_output <- size_sd_output
+  }
+  if (count_occ) {
+    jsdm_results_output$count_tau0_output <- count_tau0_output
+    # Present only under count_tau0_prior = "community".
+    jsdm_results_output$count_tau0_mean_output <- tau0_mean_output
+    jsdm_results_output$count_tau0_sd_output <- tau0_sd_output
+    jsdm_results_output$count_tau_output <- count_tau_output
   }
   # Present only when the fit has embedding columns, for the same reason.
   jsdm_results_output$sigmaemb_output <- sigmaemb_output
@@ -1539,6 +1681,8 @@ runOccJSDM <- function(data,
   }
   results_output$w_output <- w_output_mean
   results_output$theta_output <- theta_output_mean
+  # Present only in a shared-predictor count fit.
+  results_output$count_present_output <- count_present_output
 
   # print diagnostics. For a fit with embedding columns the report treats the
   # embedding rows of B apart, and the grouped prior's own convergence checks
@@ -1546,7 +1690,8 @@ runOccJSDM <- function(data,
   embedding_fit <- identical(coef_prior$type, "grouped") && any(coef_prior$is_emb)
   computeDiagnostics(results_output,
                      embedding_rows = if (embedding_fit) coef_prior$is_emb else NULL)
-  if (!is.null(results_output$jsdm_output$size_output))
+  if (!is.null(results_output$jsdm_output$size_output) &&
+      !identical(size_prior_type, "community"))
     message_prior_dominated_sizes(results_output$jsdm_output$size_output)
   if (embedding_fit) {
     report_grouped_convergence(jsdm_results_output, X_psi, coef_prior$is_emb)
@@ -1597,6 +1742,22 @@ runOccJSDM <- function(data,
       observed_zeros = as.integer(colSums(list_data$count$y == 0, na.rm = TRUE)),
       size_step = size_step,
       size_acceptance = size_acceptance)
+    if (identical(size_prior_type, "community")) infos$count$size_prior <- "community"
+    if (count_occ) {
+      infos$count$tau0_sd <- list_data$count$tau0_sd
+      if (identical(list_data$count$tau0_prior, "community")) infos$count$tau0_prior <- "community"
+      infos$count$tau_sd <- list_data$count$tau_sd
+      infos$count$moves <- list_data$count$moves
+      infos$count$zeros <- list_data$count$zeros
+      # The interweaving step: each species' final step and its acceptance
+      # rate over the kept iterations, species by chains.
+      infos$count$interweave <- if (isTRUE(list_data$count$moves$interweave))
+        list(enabled = TRUE, step = interweave_step, acceptance = interweave_acceptance) else
+        list(enabled = FALSE)
+      infos$count$shift <- count_shift_record(list_data$count$moves$shift, count_shift_parts)
+      if (isTRUE(list_data$count$moves$centre))
+        infos$count$centre <- list(enabled = TRUE, acceptance = centre_acceptance)
+    }
   }
   infos$coef_prior <- coef_prior
   infos$covariate_group <- coef_prior_groups(coef_prior, occ_columns)
@@ -1644,11 +1805,23 @@ default_b0_prior <- function(model, S) {
   if (model %in% c("binary", "occupancy", "two_stage", "counts") && S > 1) "community" else "fixed"
 }
 
-read_intercept_prior <- function(priors, model, S) {
-  sd <- get_param(priors, "sigma_b0", 1)
-  if (!is.numeric(sd) || length(sd) != 1L || !is.finite(sd) || sd <= 0)
-    stop("sigma_b0 must be a finite positive number")
+# sigma_b0 = "estimate" draws the intercepts' prior sd each iteration from its
+# conjugate conditional under sigma_b0^2 ~ InvGamma(sigma_b0_a, sigma_b0_b),
+# starting at 1; it needs the community prior. The default is 2 in the
+# shared-predictor count model (count_occupancy = TRUE), where 1 overestimated
+# the occupancy of the rarest species and "estimate" learned too narrow a
+# spread (dev/count-model/stage3-report.md), and 1 elsewhere.
+read_intercept_prior <- function(priors, model, S, count_occupancy = FALSE) {
   type <- get_param(priors, "b0_prior", default_b0_prior(model, S))
+  default_sd <- if (count_occupancy) 2 else 1
+  sd <- get_param(priors, "sigma_b0", default_sd)
+  estimate_sd <- identical(sd, "estimate")
+  if (!estimate_sd && (!is.numeric(sd) || length(sd) != 1L || !is.finite(sd) || sd <= 0))
+    stop("sigma_b0 must be a finite positive number or \"estimate\"")
+  if (!estimate_sd && any(c("sigma_b0_a", "sigma_b0_b") %in% names(priors)))
+    stop("sigma_b0_a and sigma_b0_b require sigma_b0 = \"estimate\"")
+  if (estimate_sd && !identical(type, "community"))
+    stop("sigma_b0 = \"estimate\" requires b0_prior = 'community'")
   if (!is.character(type) || length(type) != 1L || is.na(type) ||
       !type %in% c("fixed", "community"))
     stop("b0_prior must be 'fixed' or 'community'")
@@ -1663,8 +1836,18 @@ read_intercept_prior <- function(priors, model, S) {
   if (!is.numeric(mu_b0_sd) || length(mu_b0_sd) != 1L || !is.finite(mu_b0_sd) ||
       mu_b0_sd <= 0)
     stop("mu_b0_sd must be a finite positive number")
-  list(type = "community", sd = unname(sd), mu_b0_mean = 0,
-       mu_b0_sd = unname(mu_b0_sd))
+  out <- list(type = "community", sd = if (estimate_sd) 1 else unname(sd), mu_b0_mean = 0,
+              mu_b0_sd = unname(mu_b0_sd))
+  if (estimate_sd) {
+    for (k in c("sigma_b0_a", "sigma_b0_b")) {
+      v <- get_param(priors, k, 2)
+      if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v <= 0)
+        stop(k, " must be a finite positive number")
+      out[[sub("sigma_b0_", "sd_", k)]] <- unname(v)
+    }
+    out$estimate_sd <- TRUE
+  }
+  out
 }
 
 # This prior controls spatial coefficients, not continuous-response noise.

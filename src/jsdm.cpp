@@ -439,7 +439,8 @@ arma::cube computeNewOutputs(
     bool useSpatial,
     bool useBiotic,
     std::string model,
-    bool verbose)
+    bool verbose,
+    Rcpp::Nullable<Rcpp::List> count = R_NilValue)
 {
 
   // The number of new sites comes from whichever term is actually in use.
@@ -460,6 +461,26 @@ arma::cube computeNewOutputs(
 
   arma::mat mcmc_output(n, niter);
   arma::cube output(3, n, S);
+
+  // The shared-predictor count model: count holds tau_0, tau and the size,
+  // species by draws in the order of B0_output, and the quantity to return at
+  // the given effort; it is NULL for every other model. absence (optional, FALSE by default) is countModel$zeros =
+  // "absence", under which a present species is counted by definition.
+  arma::mat count_tau0, count_tau, count_size;
+  std::string count_quantity;
+  double count_effort = 1.0;
+  bool count_absence = false;
+  if (model == "counts_occupancy") {
+    if (count.isNull())
+      Rcpp::stop("A shared-predictor count fit needs the count settings");
+    Rcpp::List settings(count.get());
+    count_tau0 = Rcpp::as<arma::mat>(settings["tau0"]);
+    count_tau = Rcpp::as<arma::mat>(settings["tau"]);
+    count_size = Rcpp::as<arma::mat>(settings["size"]);
+    count_quantity = Rcpp::as<std::string>(settings["quantity"]);
+    count_effort = Rcpp::as<double>(settings["effort"]);
+    if (settings.containsElementNamed("absence")) count_absence = Rcpp::as<bool>(settings["absence"]);
+  }
 
   for (int j = 0; j < S; j++) {
 
@@ -504,6 +525,37 @@ arma::cube computeNewOutputs(
       } else if (model == "counts"){
         // the expected count per unit of effort
         mcmc_output.col(iter) = arma::exp(linpred);
+      } else if (model == "counts_occupancy"){
+        // psi = plogis(lp) and the expected count where present per unit of
+        // effort, mu = exp(tau_0 + tau * lp)
+        arma::vec psi = logistic(linpred);
+        arma::vec mu = arma::exp(count_tau0(j, iter) + count_tau(j, iter) * linpred);
+        double r = count_size(j, iter);
+        if (count_absence) {
+          // zeros as absences: a present site has at least one positive count
+          arma::vec mu_e = count_effort * mu;
+          arma::vec present = mu_e / (1.0 - arma::pow(r / (r + mu_e), r));
+          if (count_quantity == "occupancy") {
+            mcmc_output.col(iter) = psi;
+          } else if (count_quantity == "count_present") {
+            mcmc_output.col(iter) = present;
+          } else if (count_quantity == "count") {
+            mcmc_output.col(iter) = psi % present;
+          } else {
+            Rcpp::stop("Unknown quantity: " + count_quantity);
+          }
+        } else if (count_quantity == "occupancy") {
+          mcmc_output.col(iter) = psi;
+        } else if (count_quantity == "count_present") {
+          mcmc_output.col(iter) = mu;
+        } else if (count_quantity == "count") {
+          mcmc_output.col(iter) = psi % mu;
+        } else if (count_quantity == "detection") {
+          // the probability of counting at least one individual at the effort
+          mcmc_output.col(iter) = psi % (1.0 - arma::pow(r / (r + count_effort * mu), r));
+        } else {
+          Rcpp::stop("Unknown quantity: " + count_quantity);
+        }
       } else {
         Rcpp::stop("Unknown model: " + model);
       }

@@ -6,44 +6,136 @@
 \description{
 The \code{countModel} argument of \code{\link[=runOccJSDM]{runOccJSDM()}} fits a negative binomial joint
 species distribution model to counts of individuals. This page describes
-what the list holds and what changes in the data and the output.
+what the list holds, the two models it fits, and what changes in the data
+and the output.
 }
 \details{
 \code{countModel} is a list. It is \code{NULL} by default, and a count model is fitted
 only when you supply it; it is never chosen from the data. Its entries are:
 \describe{
 \item{\code{occupancy}}{\code{TRUE} or \code{FALSE}, with no default. \code{FALSE} fits the
-plain count JSDM. \code{TRUE} is the shared-predictor model, which is not
-available yet and stops with an error.}
+plain count JSDM. \code{TRUE} fits the shared-predictor model, described below.}
 \item{\code{family}}{The count distribution. \code{"negbin"} (the default) is the
 only value.}
 \item{\code{offset}}{The name of a column of \code{data$info} that holds the effort
 of each sample, such as hours of survey, on the natural scale. The effort
 must be finite and positive, and the model uses its log as an offset. The
 default is an effort of 1 for every sample.}
+\item{\code{zeros}}{Only with \code{occupancy = TRUE}: \code{"mixed"} (the default) or
+\code{"absence"}, how zeros are read; see below.}
+}
+}
+\section{The plain count JSDM (\code{occupancy = FALSE})}{
+
+The covariates in \code{occCovariates} act on the log of the expected count per
+unit of effort, despite the name of that argument. The intercepts are the
+log expected counts per unit of effort, and each species has its own
+negative binomial size, with a half-normal prior on \code{1 / sqrt(size)} whose
+standard deviation is \code{listPriors$size_prior_sd} (default 0.5; an error
+without \code{countModel}).
+
+\code{listPriors$size_prior = "community"}, in either count model, replaces
+that fixed prior: each species' log size is Normal with mean \code{m} and
+standard deviation \code{s}, where \code{m} has a Normal prior with mean 2 and
+standard deviation 2 and \code{s^2} an inverse-gamma prior with shape 2 and
+scale 1, so that the sizes of rare species are drawn towards the
+community's. The draws of \code{m} and \code{s} are stored as \code{size_mean_output} and
+\code{size_sd_output} (iterations by chains) in \code{results_output$jsdm_output},
+\code{infos$count$size_prior} is \code{"community"}, and \code{\link[=returnSizeSummary]{returnSizeSummary()}} and
+the message at the end of the fit, which compare each size with the fixed
+prior, do not apply. In the plain count JSDM the default is \code{"fixed"}.
+
+In the shared-predictor model the default is \code{"auto"}: the fixed prior
+when the median number of samples per site is 1, and the community prior
+otherwise, with a message at the start of the fit that says which was
+chosen. Set \code{listPriors$size_prior} to \code{"fixed"} or \code{"community"} to choose
+it yourself; giving \code{size_prior_sd} alone also selects the fixed prior. In
+the measurements of \code{dev/count-model/stage3-report.md}, at one sample per
+site the community prior recovered the sizes of rare species but raised
+each species' estimated number of occupied sites by about 4 to 5 (and by 11
+on data that broke the model's assumptions); with two or more samples per
+site it cost under one site and still recovered the sizes.
 }
 
-With \code{occupancy = FALSE} the covariates in \code{occCovariates} act on the log of
-the expected count per unit of effort, despite the name of that argument.
-The intercepts are the log expected counts per unit of effort, and each
-species has its own negative binomial size, with a half-normal prior on
-\code{1 / sqrt(size)} whose standard deviation is \code{listPriors$size_prior_sd}
-(default 0.5; an error without \code{countModel}).
+\section{The shared-predictor model (\code{occupancy = TRUE})}{
 
-Use the model for counts of individuals: animals seen, plants counted,
-specimens caught. Do not use it for sequence read counts, which are not
+Each site and species has a latent occupancy state, and one JSDM predictor
+\code{eta} (intercept, covariates, latent factors and the spatial field, as in an
+occupancy fit) does two jobs. It is the logit of the occupancy probability,
+\code{psi = plogis(eta)}, and, through two parameters per species, \code{tau_0} and
+\code{tau}, it gives the log of the expected count per unit of effort where the
+species is present, \code{tau_0 + tau * eta}. A count at an unoccupied site is 0;
+a count at an occupied site is negative binomial with mean
+\code{effort * exp(tau_0 + tau * eta)} and the species' size. The covariates in
+\code{occCovariates} therefore act on occupancy, on the log-odds scale, and the
+model assumes that occupancy and abundance rise together: \code{tau} is positive.
+\code{tau_0} is the log expected count per unit of effort where occupancy is
+0.5, and \code{tau} is how much the log expected count rises per unit of the
+logit of occupancy.
+
+By default (\code{zeros = "mixed"}) a count at an occupied site can be zero: the
+count part is not truncated, so a zero is either an absence or a zero of
+the count distribution, and a zero from a long sample is stronger evidence
+of absence than a zero from a short one. With one sample per site the split
+of the zeros between absence and the count distribution rests on the shape
+of the count distribution, which the size sets; replicate samples per site
+are what separates them.
+
+With \code{zeros = "absence"} a site and species is absent when every observed
+count there is zero, and present otherwise, and the counts of a present
+site follow the negative binomial conditioned on at least one being
+positive (a hurdle model applied at the site). With one sample per site
+every zero is an absence. The size then no longer decides whether a zero is
+an absence, but the occupancy probability becomes the probability of
+counting the species at least once at a site sampled as the data were: it
+depends on effort, missed species are not estimated, and effort that
+varies between sites belongs among the occupancy covariates. The default is
+\code{"mixed"} until the stage 3 measurements have compared the two settings.
+
+The priors are: the intercepts and coefficients as in an occupancy fit
+(the community intercept prior is the default with more than one species);
+\code{tau_0} Normal with mean 0 and standard deviation \code{listPriors$count_tau0_sd}
+(default 2); \code{tau} half-normal with standard deviation
+\code{listPriors$count_tau_sd} (default 1); the size as in the plain count JSDM.
+Three settings of \code{MCMCparams} control extra moves: \code{count_interweave}
+(default \code{TRUE}) runs one interweaving step per species and iteration,
+which rescales \code{tau} against the species' coefficients and mixes the
+scale of the predictor far better when there is one sample per site; and
+\code{count_shift} (\code{"none"}, \code{"compensated"} or \code{"both"}; default
+\code{"compensated"} under the community intercept prior, \code{"none"} otherwise)
+adds moves that shift every intercept and the community mean together, the
+compensated one with \code{tau_0} moved so that the expected counts where
+present do not change; and \code{count_centre} (default \code{TRUE}) runs one move
+per species and iteration that raises the species' intercept by \code{d} and
+lowers its \code{tau_0} by \code{tau * d}, leaving its expected counts where present
+unchanged. The counts alone cannot separate the intercept from \code{tau_0}
+when a species' predictor is far from zero at every site, as it is for a
+common species, and this move travels along that ridge; it made \code{tau_0} and
+\code{tau} of the commonest species converge in the stage 3 measurements. These
+entries are an error in any other fit.
+
+A count model cannot be fitted with the grouped coefficient prior yet
+(\code{embeddingVars} or \code{b_prior = "grouped"}); that is an error.
+}
+
+\section{Data}{
+
+Use either model for counts of individuals: animals seen, plants counted,
+specimens caught. Do not use them for sequence read counts, which are not
 counts of organisms.
 
 Without \code{countModel}, counts with repeated rows per site are fitted as an
 occupancy or two-stage model and cut to detections at \code{threshold}, with no
-warning. With
-\code{countModel}, repeated rows per site are replicate samples, every row is its
-own sample and \code{threshold} is not applied. The response \code{data$OTU} must hold
-whole numbers of at least 0. \code{collCovariates} are not accepted and give an
-error.
+warning. With \code{countModel}, repeated rows per site are replicate samples,
+every row is its own sample and \code{threshold} is not applied. The response
+\code{data$OTU} must hold whole numbers of at least 0. \code{collCovariates} are not
+accepted and give an error.
 
 A missing count (\code{NA}) is allowed and is left out of the likelihood. Every
 species needs at least one count that is not missing.
+}
+
+\section{Output}{
 
 A count fit stores \code{size_output} (species by iterations by chains) and
 \code{zeros_output} (the zero counts of replicate data) in
@@ -54,17 +146,44 @@ row), \code{size_prior_sd}, \code{observed_zeros} (each species' zero counts, mi
 counts left out), \code{size_step} (the size move's step) and \code{size_acceptance}
 (its acceptance rate, species by chains). A count fit is always sorted by
 \code{Site}, with any number of rows per site, so per-site results follow
-\code{infos$siteNames}. It has no \code{psi_output}. Read the size draws with
+\code{infos$siteNames}. Read the size draws with
 \code{returnPosteriorDraws(fit, "size")}, summarise them with
 \code{\link[=returnSizeSummary]{returnSizeSummary()}}, which flags the species whose size is set mostly by
 its prior (a count fit says how many at the end of the run), compare the
-zero counts with \code{\link[=returnZeroCheck]{returnZeroCheck()}}, and score the fit with \code{\link[=computeSiteWAIC]{computeSiteWAIC()}}, which
-accepts non-spatial count fits. \code{\link[=returnCovariateEffect]{returnCovariateEffect()}},
+zero counts with \code{\link[=returnZeroCheck]{returnZeroCheck()}}, and score the fit with
+\code{\link[=computeSiteWAIC]{computeSiteWAIC()}}, which accepts non-spatial count fits.
+
+A plain count fit has no \code{psi_output}. \code{\link[=returnCovariateEffect]{returnCovariateEffect()}},
 \code{\link[=plotCovariateEffect]{plotCovariateEffect()}} and \code{\link[=predictNewSites]{predictNewSites()}} give the expected count per
-unit of effort. The functions that return occupancy probabilities, such as
-\code{\link[=returnOccupancyRates]{returnOccupancyRates()}} and \code{\link[=computeConditionalOccupancyProbs]{computeConditionalOccupancyProbs()}}, stop with
-an error for a count fit.
+unit of effort, and the functions that return occupancy probabilities,
+such as \code{\link[=returnOccupancyRates]{returnOccupancyRates()}} and \code{\link[=computeConditionalOccupancyProbs]{computeConditionalOccupancyProbs()}},
+stop with an error.
+
+A shared-predictor fit also stores \code{count_tau0_output} and
+\code{count_tau_output} (species by iterations by chains) in
+\code{results_output$jsdm_output}; \code{z_output} and \code{psi_output} as an occupancy
+fit stores them (posterior means, or draws with
+\code{summarisedLatentPresences = FALSE}); and \code{count_present_output}, the
+expected count where present per unit of effort, \code{exp(tau_0 + tau * eta)},
+in the same form as \code{psi_output}. Its replicate zeros draw a fresh
+occupancy state, and its stored WAIC has one term per site and species with
+the occupancy state summed out. \code{infos$count} adds \code{tau0_sd}, \code{tau_sd},
+\code{moves} (the two settings above), \code{zeros}, \code{interweave} (whether the step
+ran and, when it did, each species' final step and acceptance rate, species
+by chains) and \code{shift} (the mode and, for each move that ran, each chain's
+final proposal standard deviation and acceptance rates). Read \code{tau_0} and
+\code{tau} with \code{returnPosteriorDraws(fit, "count_tau0")} and
+\code{returnPosteriorDraws(fit, "count_tau")}; \code{\link[=returnConvergenceDiagnostics]{returnConvergenceDiagnostics()}}
+reports both. The occupancy functions, such as \code{\link[=returnOccupancyRates]{returnOccupancyRates()}} and
+\code{\link[=computeConditionalOccupancyProbs]{computeConditionalOccupancyProbs()}}, work as for an occupancy fit, and
+\code{\link[=returnCovariateEffect]{returnCovariateEffect()}} is on the scale of the occupancy probability.
+\code{\link[=predictNewSites]{predictNewSites()}} takes \code{quantity}: \code{"occupancy"} (the default),
+\code{"count_present"}, \code{"count"} (with absences included) or \code{"detection"}
+(the probability of counting at least one individual at a given \code{effort}).
+The variation partitioning is on the standard deviation across sites of
+the expected count with absences included, \code{psi * exp(tau * eta)}.
 }
+
 \seealso{
 \code{\link[=runOccJSDM]{runOccJSDM()}}, \code{\link[=simulateOccJSDMData]{simulateOccJSDMData()}} (with \code{model = "counts"}),
 \code{\link[=returnZeroCheck]{returnZeroCheck()}}, \code{\link[=returnSizeSummary]{returnSizeSummary()}}

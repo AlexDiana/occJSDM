@@ -21,7 +21,9 @@ intercepts), \code{"beta_psi"} (occupancy covariate effects),
 \code{"p"} (PCR true-positive probabilities), \code{"q"} (PCR
 false-positive probabilities), or \code{"theta0"} (field-contamination
 probabilities), or \code{"size"} (the negative binomial size of each
-species; count fits only).}
+species; count fits only), or \code{"count_tau0"} and \code{"count_tau"}
+(the intercept and slope of each species' log expected count where
+present on its occupancy predictor; shared-predictor count fits only).}
 
 \item{species}{Optional character vector of species names. \code{NULL}
 returns every species, in fitted order.}
@@ -56,9 +58,12 @@ Coefficients retain their fitted scale: for binary, occupancy and two-stage
 models they are on the log-odds scale, and for continuous models occupancy
 coefficients are on the response scale. Numeric covariates use the fitting
 function's standardization; factor coefficients use its fitted contrasts.
-The \code{p}, \code{q} and \code{theta0} draws are probabilities. In a count
-fit (see \link{countModel}) the coefficients are on the log scale of the expected
-count per unit of effort, and \code{"size"} draws are on the count scale.
+The \code{p}, \code{q} and \code{theta0} draws are probabilities. In a plain
+count fit (see \link{countModel}) the coefficients are on the log scale of the
+expected count per unit of effort, and \code{"size"} draws are on the count
+scale. In a shared-predictor count fit (\code{occupancy = TRUE}) the
+coefficients are on the log-odds scale of occupancy, and the log expected
+count where present is \code{count_tau0 + count_tau} times the predictor.
 
 The iteration axis indexes saved draws after burn-in, from \code{1} to the
 number retained per chain. It does not give the original sampler iteration
