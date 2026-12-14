@@ -109,7 +109,10 @@ arms <- list(
   m3_sb1 = list(data = "A", M = 3, priors = list(sigma_b0 = 1)),
   # Doug (14 December 2026): sigma_b0 = 2 combined with the narrower tau_0 prior
   m1_sb2_t0sd1 = list(data = "A", M = 1, priors = list(sigma_b0 = 2, count_tau0_sd = 1)),
-  m3_sb2_t0sd1 = list(data = "A", M = 3, priors = list(sigma_b0 = 2, count_tau0_sd = 1)))
+  m3_sb2_t0sd1 = list(data = "A", M = 3, priors = list(sigma_b0 = 2, count_tau0_sd = 1)),
+  # Doug (14 December 2026): sigma_b0 = 2 with the community prior on tau_0
+  m1_sb2_t0c = list(data = "A", M = 1, priors = list(sigma_b0 = 2, count_tau0_prior = "community")),
+  m3_sb2_t0c = list(data = "A", M = 3, priors = list(sigma_b0 = 2, count_tau0_prior = "community")))
 
 if (mode == "arms") {
   cat(names(arms), sep = "\n")

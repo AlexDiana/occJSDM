@@ -508,6 +508,11 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
             size_mean_output_chain <- rep(NA, niter)
             size_sd_output_chain <- rep(NA, niter)
           }
+          tau0_community <- identical(list_data$count[["tau0_prior"]], "community")
+          if (tau0_community) {
+            tau0_mean_output_chain <- rep(NA, niter)
+            tau0_sd_output_chain <- rep(NA, niter)
+          }
         }
         # The shared-predictor count model (countModel$occupancy = TRUE):
         # tau_0 and tau, and the occupancy state and probability stored as an
@@ -718,6 +723,9 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       if (count_occ) {
         list_jSDMparams$count_tau0 <- rep(0, S)
         list_jSDMparams$count_tau <- rep(1, S)
+        # The mean of the tau_0 prior: 0, or under count_tau0_prior =
+        # "community" its current draw (updated after each coefficient update).
+        count_tau0_mean <- if (is.null(count_data$tau0_mean)) 0 else count_data$tau0_mean
         count_zeros <- if (is.null(count_data$zeros)) "mixed" else count_data$zeros
         # The interweaving step for tau (R/count_moves.R): one step per
         # species, adapted during burn-in; acceptances counted after burn-in.
@@ -854,7 +862,8 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
                                      list_jSDMparams$count_tau, eta, count_ll$l1, count_ll$l0,
                                      list_jSDMparams$mu_b0, list_priors$intercept_prior$sd,
                                      count_data$tau0_sd, centre_step,
-                                     adapt = iter <= nburn, t = centre_t)
+                                     adapt = iter <= nburn, t = centre_t,
+                                     tau0_mean = count_tau0_mean)
           list_jSDMparams$B0[] <- st_ce$b0
           list_jSDMparams$count_tau0 <- st_ce$tau0
           eta <- st_ce$eta
@@ -876,7 +885,8 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
                                            eta, count_ll$l1, count_ll$l0, list_priors$intercept_prior,
                                            count_data$tau0_sd, sd = cs$sd,
                                            proposals = count_shift_proposals,
-                                           adapt = iter <= nburn, t = cs$t)
+                                           adapt = iter <= nburn, t = cs$t,
+                                           tau0_mean = count_tau0_mean)
           list_jSDMparams$B0 <- st_cs$B0
           list_jSDMparams$mu_b0 <- st_cs$mu_b0
           list_jSDMparams$count_tau0 <- st_cs$tau0
@@ -958,6 +968,15 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         eta <- list_jSDMparams$eta
         # sigma_b0 = "estimate": every later step reads the prior sd from here.
         if (estimate_sigma_b0) list_priors$intercept_prior$sd <- list_jSDMparams$sigma_b0
+        # count_tau0_prior = "community": the mean and sd of the tau_0 prior,
+        # from the tau_0 just drawn; the moves below and the next tau draw
+        # read them from count_data and list_data$count.
+        if (count_occ && tau0_community) {
+          st_t0 <- count_tau0_community_draw(list_jSDMparams$count_tau0, count_data$tau0_sd^2)
+          count_data$tau0_mean <- list_data$count$tau0_mean <- st_t0$m
+          count_data$tau0_sd <- list_data$count$tau0_sd <- sqrt(st_t0$s2)
+        }
+        if (count_occ && tau0_community) count_tau0_mean <- count_data$tau0_mean
         if (axis_on) {
           axis_phase <- if (iter <= nburn) "burnin" else "kept"
           axis_accepted[[axis_phase]] <- axis_accepted[[axis_phase]] +
@@ -1120,6 +1139,10 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
                 size_sd_output_chain[currentIter] <- sqrt(size_s2)
               }
               count_tau0_output_chain[, currentIter] <- list_jSDMparams$count_tau0
+              if (tau0_community) {
+                tau0_mean_output_chain[currentIter] <- count_data$tau0_mean
+                tau0_sd_output_chain[currentIter] <- count_data$tau0_sd
+              }
               count_tau_output_chain[, currentIter] <- list_jSDMparams$count_tau
               # One replicate dataset: a fresh occupancy state from psi, then a
               # cell is a zero when its site is unoccupied or its fresh
@@ -1246,6 +1269,10 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
     }
     if (count_occ) {
       out$count$tau0 <- count_tau0_output_chain
+      if (tau0_community) {
+        out$count$tau0_mean <- tau0_mean_output_chain
+        out$count$tau0_sd <- tau0_sd_output_chain
+      }
       out$count$interweave <- list(step = interweave_step, accepted_kept = interweave_accepted_kept)
       if (centre_on) out$count$centre <- list(step = centre_step, accepted_kept = centre_accepted_kept)
       out$count$shift <- count_shift_state

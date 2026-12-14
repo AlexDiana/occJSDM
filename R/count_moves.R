@@ -74,22 +74,25 @@ count_interweave_step <- function(own, tau, eta, l1, l0, own_mean, own_sd, tau_s
 # occupancy probability and the priors of the intercept and tau_0 change.
 # b0_mean and b0_sd are the intercept prior's mean (mu_b0, or 0 under the
 # fixed prior) and standard deviation. Returns one log ratio per species.
-count_centre_logratio <- function(d, eta, l1, l0, b0, b0_mean, b0_sd, tau0, tau, tau0_sd) {
+count_centre_logratio <- function(d, eta, l1, l0, b0, b0_mean, b0_sd, tau0, tau, tau0_sd,
+                                  tau0_mean = 0) {
   eta_new <- sweep(eta, 2, d, "+")
   colSums(count_occupancy_marginal(eta_new, l1, l0) - count_occupancy_marginal(eta, l1, l0)) +
     stats::dnorm(b0 + d, b0_mean, b0_sd, log = TRUE) - stats::dnorm(b0, b0_mean, b0_sd, log = TRUE) +
-    stats::dnorm(tau0 - tau * d, 0, tau0_sd, log = TRUE) - stats::dnorm(tau0, 0, tau0_sd, log = TRUE)
+    stats::dnorm(tau0 - tau * d, tau0_mean, tau0_sd, log = TRUE) -
+    stats::dnorm(tau0, tau0_mean, tau0_sd, log = TRUE)
 }
 
 # One centring proposal for every species at once. Draws S normals and then
 # S uniforms; adapts each species' step during burn-in as
 # count_interweave_step() does. Returns b0, tau0, eta, which species
 # accepted, the steps and t.
-count_centre_step <- function(b0, tau0, tau, eta, l1, l0, b0_mean, b0_sd, tau0_sd, step, adapt, t) {
+count_centre_step <- function(b0, tau0, tau, eta, l1, l0, b0_mean, b0_sd, tau0_sd, step, adapt, t,
+                              tau0_mean = 0) {
   S <- length(tau)
   d <- step * stats::rnorm(S)
   u <- stats::runif(S)
-  lr <- count_centre_logratio(d, eta, l1, l0, b0, b0_mean, b0_sd, tau0, tau, tau0_sd)
+  lr <- count_centre_logratio(d, eta, l1, l0, b0, b0_mean, b0_sd, tau0, tau, tau0_sd, tau0_mean)
   accepted <- is.finite(lr) & log(u) < lr
   if (any(accepted)) {
     b0[accepted] <- b0[accepted] + d[accepted]
@@ -110,10 +113,11 @@ count_centre_step <- function(b0, tau0, tau, eta, l1, l0, b0_mean, b0_sd, tau0_s
 # present, tau_0 + tau * eta, does not change and neither does l1. The ratio
 # is the occupancy part of b0_shift_logratio() and the prior of tau_0. The
 # priors of the intercepts cancel because B0 - mu_b0 does not change.
-count_shift_compensated_logratio <- function(delta, eta, l1, l0, mu_b0, hyper, tau0, tau, tau0_sd) {
+count_shift_compensated_logratio <- function(delta, eta, l1, l0, mu_b0, hyper, tau0, tau, tau0_sd,
+                                             tau0_mean = 0) {
   b0_shift_logratio(delta, eta, l1, l0, mu_b0, hyper)$logratio +
-    sum(stats::dnorm(tau0 - tau * delta, 0, tau0_sd, log = TRUE) -
-          stats::dnorm(tau0, 0, tau0_sd, log = TRUE))
+    sum(stats::dnorm(tau0 - tau * delta, tau0_mean, tau0_sd, log = TRUE) -
+          stats::dnorm(tau0, tau0_mean, tau0_sd, log = TRUE))
 }
 
 # The recomputing shift (option 1): every B0, mu_b0 and the predictor move by
@@ -146,12 +150,13 @@ count_shift_adapt <- function(sd, lr, t) {
 # `proposals` compensated shifts. Each draws delta from R's RNG, then a
 # uniform. Returns B0, mu_b0, tau0, eta, the number accepted, sd and t.
 count_shift_compensated <- function(B0, mu_b0, tau0, tau, eta, l1, l0, hyper, tau0_sd,
-                                    sd, proposals, adapt, t) {
+                                    sd, proposals, adapt, t, tau0_mean = 0) {
   accepted <- 0L
   for (k in seq_len(proposals)) {
     delta <- stats::rnorm(1, 0, sd)
     u <- stats::runif(1)
-    lr <- count_shift_compensated_logratio(delta, eta, l1, l0, mu_b0, hyper, tau0, tau, tau0_sd)
+    lr <- count_shift_compensated_logratio(delta, eta, l1, l0, mu_b0, hyper, tau0, tau, tau0_sd,
+                                           tau0_mean)
     if (is.finite(lr) && log(u) < lr) {
       B0 <- B0 + delta
       mu_b0 <- mu_b0 + delta

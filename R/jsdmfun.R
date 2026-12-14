@@ -1699,7 +1699,8 @@ update_jSDMcoef <- function(list_data,
     # at the predictor just drawn.
     if (model == "counts_occupancy") {
       tau_draw <- count_tau_draw(eta, working$S0, working$S1,
-                                 list_data$count$tau0_sd, list_data$count$tau_sd)
+                                 list_data$count$tau0_sd, list_data$count$tau_sd,
+                                 if (is.null(list_data$count$tau0_mean)) 0 else list_data$count$tau0_mean)
     }
     if(computeVarPart) {
       variancePartitioning <- computeVariancePartitioning_stdevs(

@@ -106,7 +106,7 @@ count_occupancy_on <- function(count_model) isTRUE(count_model$occupancy)
 # The priors on tau_0 and tau, read from listPriors: NULL unless count_model
 # is the shared-predictor model, where the entries are allowed.
 read_count_tau_prior <- function(priors, count_model) {
-  keys <- c("count_tau0_sd", "count_tau_sd")
+  keys <- c("count_tau0_sd", "count_tau_sd", "count_tau0_prior")
   given <- keys[keys %in% names(priors)]
   if (!count_occupancy_on(count_model)) {
     if (length(given))
@@ -120,8 +120,39 @@ read_count_tau_prior <- function(priors, count_model) {
       stop(key, " must be a finite positive number", call. = FALSE)
     unname(value)
   }
-  list(tau0_sd = read_one("count_tau0_sd", count_tau0_sd_default),
-       tau_sd = read_one("count_tau_sd", count_tau_sd_default))
+  type <- priors[["count_tau0_prior"]]
+  if (is.null(type)) type <- "fixed"
+  if (!is.character(type) || length(type) != 1L || is.na(type) || !type %in% c("fixed", "community"))
+    stop("count_tau0_prior must be \"fixed\" or \"community\"", call. = FALSE)
+  if (type == "community" && !is.null(priors[["count_tau0_sd"]]))
+    stop("count_tau0_sd cannot be set with count_tau0_prior = \"community\"", call. = FALSE)
+  out <- list(tau0_sd = read_one("count_tau0_sd", count_tau0_sd_default),
+              tau_sd = read_one("count_tau_sd", count_tau_sd_default))
+  # The community prior: tau_0 ~ Normal(m, s^2) for every species, with m and
+  # s^2 drawn each iteration (count_tau0_community_draw()), starting at 0 and 1.
+  if (type == "community") {
+    out$tau0_prior <- "community"
+    out$tau0_mean <- 0
+    out$tau0_sd <- 1
+  }
+  out
+}
+
+# The hyperpriors of count_tau0_prior = "community": m ~ Normal(m_mean,
+# m_sd^2), wide because tau_0 depends on the units of the effort offset, and
+# s^2 ~ InvGamma(s2_shape, s2_scale), as for the community size prior.
+count_tau0_community_hyper <- list(m_mean = 0, m_sd = 5, s2_shape = 2, s2_scale = 1)
+
+# Draw m and then s^2 of the community prior on tau_0 from their conjugate
+# conditionals, given the current tau_0 and s^2. Draws one normal and then
+# one gamma.
+count_tau0_community_draw <- function(tau0, s2, hyper = count_tau0_community_hyper) {
+  S <- length(tau0)
+  precision <- S / s2 + 1 / hyper$m_sd^2
+  m <- (sum(tau0) / s2 + hyper$m_mean / hyper$m_sd^2) / precision + stats::rnorm(1) / sqrt(precision)
+  s2 <- 1 / stats::rgamma(1, shape = hyper$s2_shape + S / 2,
+                          rate = hyper$s2_scale + sum((tau0 - m)^2) / 2)
+  list(m = m, s2 = s2)
 }
 
 # The extra moves of the shared-predictor model, read from MCMCparams: NULL

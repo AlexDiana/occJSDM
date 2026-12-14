@@ -442,7 +442,14 @@ create_waic_quantities <- function(n_obs){
 #' \code{1}) are the standard deviations of the Normal prior on each species'
 #' \code{tau_0} and of the half-normal prior on its \code{tau} in the
 #' shared-predictor count model; they need \code{countModel} with
-#' \code{occupancy = TRUE}. See \code{\link{countModel}}.
+#' \code{occupancy = TRUE}. \code{count_tau0_prior = "community"} replaces the
+#' fixed Normal(0, \code{count_tau0_sd}^2) prior on \code{tau_0} by a
+#' Normal(m, s^2) shared by all species, with m (Normal(0, 5^2) hyperprior) and
+#' s^2 (inverse-gamma with shape 2 and scale 1) drawn each iteration, so that
+#' species with few counts borrow their count scale from the others without a
+#' scale fixed in the units of the effort offset; the draws are saved as
+#' \code{count_tau0_mean_output} and \code{count_tau0_sd_output}. It cannot be
+#' combined with \code{count_tau0_sd}. See \code{\link{countModel}}.
 #'
 #' For continuous responses, \code{tau_prior} selects the noise prior:
 #' \code{"inverse_gamma"} (current default) places an inverse-gamma prior on
@@ -1269,6 +1276,10 @@ runOccJSDM <- function(data,
       if (count_model$occupancy) {
         list_data$count$tau0_sd <- count_tau_prior$tau0_sd
         list_data$count$tau_sd <- count_tau_prior$tau_sd
+        if (identical(count_tau_prior$tau0_prior, "community")) {
+          list_data$count$tau0_prior <- "community"
+          list_data$count$tau0_mean <- count_tau_prior$tau0_mean
+        }
         list_data$count$moves <- count_moves
         list_data$count$zeros <- count_model$zeros
       }
@@ -1369,6 +1380,7 @@ runOccJSDM <- function(data,
       count_present_output <- NULL
       if (count_occ) {
         count_tau0_output <- array(NA, dim = c(S, niter, nchain))
+        tau0_mean_output <- tau0_sd_output <- NULL
         interweave_step <- matrix(NA, S, nchain)
         interweave_acceptance <- matrix(NA, S, nchain)
         count_shift_parts <- vector("list", nchain)
@@ -1505,6 +1517,11 @@ runOccJSDM <- function(data,
         }
         if (count_occ) {
           count_tau0_output[,,chain] <- res$count$tau0
+          if (!is.null(res$count$tau0_mean)) {
+            if (is.null(tau0_mean_output)) tau0_mean_output <- tau0_sd_output <- array(NA, dim = c(niter, nchain))
+            tau0_mean_output[,chain] <- res$count$tau0_mean
+            tau0_sd_output[,chain] <- res$count$tau0_sd
+          }
           count_tau_output[,,chain] <- res$count$tau
           interweave_step[,chain] <- res$count$interweave$step
           interweave_acceptance[,chain] <- res$count$interweave$accepted_kept / (niter * nthin)
@@ -1635,6 +1652,9 @@ runOccJSDM <- function(data,
   }
   if (count_occ) {
     jsdm_results_output$count_tau0_output <- count_tau0_output
+    # Present only under count_tau0_prior = "community".
+    jsdm_results_output$count_tau0_mean_output <- tau0_mean_output
+    jsdm_results_output$count_tau0_sd_output <- tau0_sd_output
     jsdm_results_output$count_tau_output <- count_tau_output
   }
   # Present only when the fit has embedding columns, for the same reason.
@@ -1723,6 +1743,7 @@ runOccJSDM <- function(data,
     if (identical(size_prior_type, "community")) infos$count$size_prior <- "community"
     if (count_occ) {
       infos$count$tau0_sd <- list_data$count$tau0_sd
+      if (identical(list_data$count$tau0_prior, "community")) infos$count$tau0_prior <- "community"
       infos$count$tau_sd <- list_data$count$tau_sd
       infos$count$moves <- list_data$count$moves
       infos$count$zeros <- list_data$count$zeros

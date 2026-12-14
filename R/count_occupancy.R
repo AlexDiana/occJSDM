@@ -165,11 +165,11 @@ count_occupancy_working_response <- function(y, z, eta, tau0, tau, size, site_in
 # it stays finite and positive when the untruncated mean is many standard
 # deviations below zero; then tau_0 from its normal conditional given tau.
 # Draws S uniforms and then S normals.
-count_tau_draw <- function(eta, S0, S1, tau0_sd, tau_sd) {
+count_tau_draw <- function(eta, S0, S1, tau0_sd, tau_sd, tau0_mean = 0) {
   q11 <- colSums(S0) + 1 / tau0_sd^2
   q12 <- colSums(S0 * eta)
   q22 <- colSums(S0 * eta^2) + 1 / tau_sd^2
-  b1 <- colSums(S1)
+  b1 <- colSums(S1) + tau0_mean / tau0_sd^2
   b2 <- colSums(S1 * eta)
   det <- q11 * q22 - q12^2
   v11 <- q22 / det

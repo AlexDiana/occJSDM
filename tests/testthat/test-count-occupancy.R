@@ -350,3 +350,60 @@ test_that("a shared-predictor fit with sigma_b0 = \"estimate\" draws and stores 
   expect_null(fixed$results_output$jsdm_output$sigma_b0_output)
   expect_false("sigma_b0" %in% returnConvergenceDiagnostics(fixed)$param)
 })
+
+test_that("count_tau0_prior = \"community\" is read, and refuses count_tau0_sd", {
+  f <- occJSDM:::read_count_tau_prior
+  expect_null(f(list(), shared)$tau0_prior)
+  got <- f(list(count_tau0_prior = "community"), shared)
+  expect_identical(got[c("tau0_sd", "tau_sd", "tau0_prior", "tau0_mean")],
+                   list(tau0_sd = 1, tau_sd = 1, tau0_prior = "community", tau0_mean = 0))
+  expect_null(f(list(count_tau0_prior = "fixed"), shared)$tau0_prior)
+  expect_error(f(list(count_tau0_prior = "community", count_tau0_sd = 1), shared), "cannot be set")
+  expect_error(f(list(count_tau0_prior = "wide"), shared), "must be \"fixed\" or \"community\"")
+  expect_error(f(list(count_tau0_prior = "community"), plain), "requires countModel with occupancy = TRUE")
+})
+
+test_that("the community prior on tau_0 is drawn from its conjugate conditionals", {
+  tau0 <- c(-1, 0.2, 0.8, 1.1, 1.9, 2.5)
+  set.seed(9)
+  m <- replicate(20000, occJSDM:::count_tau0_community_draw(tau0, 0.5)$m)
+  h <- occJSDM:::count_tau0_community_hyper
+  precision <- length(tau0) / 0.5 + 1 / h$m_sd^2
+  expect_equal(mean(m), (sum(tau0) / 0.5 + h$m_mean / h$m_sd^2) / precision, tolerance = 0.01)
+  expect_equal(var(m), 1 / precision, tolerance = 0.05)
+})
+
+test_that("the tau_0 prior mean enters the tau draw and the move ratios", {
+  set.seed(3)
+  eta <- matrix(rnorm(20), 10, 2); S0 <- matrix(runif(20), 10, 2); S1 <- matrix(rnorm(20), 10, 2)
+  f <- occJSDM:::count_tau_draw
+  set.seed(1); a <- f(eta, S0, S1, 1, 1, tau0_mean = 0)
+  set.seed(1); b <- f(eta, S0, S1, 1, 1)
+  expect_identical(a, b)
+  set.seed(1); c3 <- f(eta, S0, S1, 1, 1, tau0_mean = 3)
+  expect_true(all(c3$tau0 > a$tau0))
+  l1 <- matrix(-1, 10, 2); l0 <- matrix(-0.5, 10, 2)
+  r <- occJSDM:::count_centre_logratio
+  d <- c(0.3, -0.2); tau0 <- c(1, 2); tau <- c(0.5, 1)
+  diff <- r(d, eta, l1, l0, c(0, 0), 0, 1, tau0, tau, 1, tau0_mean = 1.5) - r(d, eta, l1, l0, c(0, 0), 0, 1, tau0, tau, 1)
+  expect_equal(diff, dnorm(tau0 - tau * d, 1.5, 1, log = TRUE) - dnorm(tau0, 1.5, 1, log = TRUE) -
+                 (dnorm(tau0 - tau * d, 0, 1, log = TRUE) - dnorm(tau0, 0, 1, log = TRUE)))
+})
+
+test_that("a shared-predictor fit with the community tau_0 prior draws and stores it", {
+  sim <- simulate_fixture(model = "counts", n = 40, S = 4, M = 2, useSpatField = FALSE, seed = 8, count_occupancy = TRUE)
+  set.seed(21)
+  fit <- suppressMessages(suppressWarnings(runOccJSDM(sim$data_list, occCovariates = fixture_occ_covariates(),
+    listParams = list(n_factors = 2L), MCMCparams = FIXTURE_MCMC, listPriors = list(count_tau0_prior = "community"),
+    countModel = list(occupancy = TRUE, offset = "Effort"))))
+  jsdm <- fit$results_output$jsdm_output
+  for (nm in c("count_tau0_mean_output", "count_tau0_sd_output")) {
+    expect_equal(dim(jsdm[[nm]]), c(FIXTURE_MCMC$niter, FIXTURE_MCMC$nchain))
+    expect_true(all(is.finite(jsdm[[nm]])))
+  }
+  expect_true(all(jsdm$count_tau0_sd_output > 0))
+  expect_identical(fit$infos$count$tau0_prior, "community")
+  set.seed(21); fixed <- shared_fit(sim)
+  expect_null(fixed$results_output$jsdm_output$count_tau0_mean_output)
+  expect_null(fixed$infos$count$tau0_prior)
+})
