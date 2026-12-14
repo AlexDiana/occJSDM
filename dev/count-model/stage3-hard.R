@@ -71,7 +71,10 @@ arms <- list(
   h1_absence_size_community = list(data = "A", M = 1, zeros = "absence",
                                    priors = list(size_prior = "community")),
   h3_absence_size_community = list(data = "A", M = 3, zeros = "absence",
-                                   priors = list(size_prior = "community")))
+                                   priors = list(size_prior = "community")),
+  # size_prior = "auto" (the default since 13 December 2026) gives the community
+  # prior at 3 samples per site, so the fixed prior needs its own arm there
+  h3_size_fixed = list(data = "A", M = 3, priors = list(size_prior = "fixed")))
 
 if (mode == "arms") {
   cat(names(arms), sep = "\n")
@@ -467,7 +470,7 @@ report <- function(dir) {
 
   rule("A community prior on the log size")
   for (m in c(1, 3)) {
-    for (nm in intersect(c(paste0("h", m), paste0("h", m, "_size_community"),
+    for (nm in intersect(c(paste0("h", m), paste0("h", m, "_size_fixed"), paste0("h", m, "_size_community"),
                            paste0("h", m, "_absence"), paste0("h", m, "_absence_size_community")), names(S))) {
       s <- get(nm)
       mean_count <- colMeans(s$y, na.rm = TRUE)

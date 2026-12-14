@@ -82,7 +82,25 @@ arms <- list(
   m3_centre = list(data = "A", M = 3, mcmc = list(count_centre = TRUE)),
   m5_centre = list(data = "A", M = 5, mcmc = list(count_centre = TRUE)),
   m5_absence_centre = list(data = "A", M = 5, zeros = "absence", mcmc = list(count_centre = TRUE)),
-  b3_absence_centre = list(data = "B", M = 3, zeros = "absence", mcmc = list(count_centre = TRUE)))
+  b3_absence_centre = list(data = "B", M = 3, zeros = "absence", mcmc = list(count_centre = TRUE)),
+  # follow-up (Doug, 13 December 2026): why the rarest species' occupancy is
+  # overestimated. A wider intercept prior, and occupancy-only fits of the
+  # same data cut to detections (no count part).
+  m1_sb2 = list(data = "A", M = 1, priors = list(sigma_b0 = 2)),
+  m3_sb2 = list(data = "A", M = 3, priors = list(sigma_b0 = 2)),
+  m3_occ = list(data = "A", M = 3, occ_only = TRUE),
+  m5_occ = list(data = "A", M = 5, occ_only = TRUE),
+  m3_occ_sb2 = list(data = "A", M = 3, occ_only = TRUE, priors = list(sigma_b0 = 2)),
+  # rerun with the centring move (13 December 2026): size_prior = "auto" is now
+  # the default, which gives the community prior at 2 or more samples per site,
+  # so the fixed prior needs its own arms there
+  m2_size_fixed = list(data = "A", M = 2, priors = list(size_prior = "fixed")),
+  m3_size_fixed = list(data = "A", M = 3, priors = list(size_prior = "fixed")),
+  m5_size_fixed = list(data = "A", M = 5, priors = list(size_prior = "fixed")),
+  # rare species, continued: a narrower prior on tau_0, which stops a rare
+  # species trading occupancy for a low count scale
+  m1_t0sd1 = list(data = "A", M = 1, priors = list(count_tau0_sd = 1)),
+  m3_t0sd1 = list(data = "A", M = 3, priors = list(count_tau0_sd = 1)))
 
 if (mode == "arms") {
   cat(names(arms), sep = "\n")
@@ -195,6 +213,11 @@ fit_arm <- function(arm_name, dir) {
   cat("Data ", arm$data, ", ", arm$M, " sample(s) per site, ", n_sites, " sites, ", n_species,
       " species\n", sep = "")
   count_model <- list(occupancy = !isTRUE(arm$plain), offset = "Effort")
+  # An occupancy-only fit: the same samples cut to detections, no count part.
+  if (isTRUE(arm$occ_only)) {
+    count_model <- NULL
+    data$OTU <- 1 * (data$OTU > 0)
+  }
   if (!is.null(arm$zeros)) count_model$zeros <- arm$zeros
   seed <- data_seed + match(arm_name, names(arms))
   set.seed(seed)
@@ -221,7 +244,7 @@ fit_arm <- function(arm_name, dir) {
     mu_b0 = jsdm$mu_b0_output,
     size_mean = jsdm$size_mean_output, size_sd = jsdm$size_sd_output,
     diagnostics = as.data.frame(returnConvergenceDiagnostics(fit)),
-    zero_check = returnZeroCheck(fit),
+    zero_check = tryCatch(returnZeroCheck(fit), error = function(e) NULL),
     size_summary = tryCatch(returnSizeSummary(fit), error = function(e) NULL),
     count = fit$infos$count[setdiff(names(fit$infos$count), c("y", "site_index", "log_effort"))],
     seconds = seconds, iterations = mcmc$nburn + mcmc$niter * mcmc$nthin)
@@ -318,6 +341,9 @@ report <- function(dir) {
   have <- file.exists(files)
   S <- lapply(files[have], readRDS)
   names(S) <- names(arms)[have]
+  # The occupancy-only arms have no count part; they are compared by hand in
+  # the report's last follow-up, not here.
+  S <- S[!vapply(names(S), function(nm) isTRUE(arms[[nm]]$occ_only), logical(1))]
   get <- function(nm) S[[nm]]
   rule("Arms found")
   cat(paste(names(S), collapse = ", "), "\n")
@@ -468,7 +494,8 @@ report <- function(dir) {
 
   rule("A community prior on the log size")
   for (m in c(1, 2, 3, 5)) {
-    for (nm in intersect(c(paste0("m", m), paste0("m", m, "_size_community")), names(S))) {
+    for (nm in intersect(c(paste0("m", m), paste0("m", m, "_size_fixed"),
+                           paste0("m", m, "_size_community")), names(S))) {
       s <- get(nm)
       mean_count <- colMeans(s$y, na.rm = TRUE)
       mband <- cut(mean_count, mean_breaks, labels = mean_labels)
