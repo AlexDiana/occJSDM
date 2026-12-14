@@ -296,3 +296,16 @@ Means over the four gentle datasets, for fixed 1, estimated and fixed 2 in that 
 - **A fixed 2 is better on every dataset at both settings**, on the rarest band and on the all-species intercept RMSE. It did not overshoot in any count fit: the rarest band's intercept error stays positive (+0.09 to +0.98) and coverage is 0.90 to 1.00. It costs a little mixing at 1 sample: on seed 20261303 the largest R-hat of the intercepts is 1.105 and of `tau_0` and `tau` 1.10, against 1.03 estimated; elsewhere at most 1.05 for the intercepts.
 - **What 2 does not fix.** At 1 sample the rarest band is still too high by about 17 occupied sites on average, and the all-species RMSE improves by only a fifth. The narrower `tau_0` prior of the rare-species follow-up helped more there on the original data (RMSE 13.5), so the two changes may be worth combining.
 - **Decision.** Doug chose (14 December 2026) `sigma_b0 = 2` as the default of the shared count model, with `"estimate"` kept as an option. Other models keep 1.
+
+## Follow-up: `sigma_b0 = 2` with a narrower `tau_0` prior
+
+Run 14 December 2026, 14:00 to 15:20 UTC, at Doug's request. Ten fits, `sigma_b0 = 2` with `count_tau0_sd = 1` (`m1_sb2_t0sd1`, `m3_sb2_t0sd1`, `h1_sb2_t0sd1` and `h3_sb2_t0sd1`), at 1 and 3 samples per site on the same five datasets, compared with `sigma_b0 = 2` alone from the previous section. Summaries and the table `combined-comparison.txt` are in the project files folder `stage3-checks/sigma-b0-tau0/`.
+
+Means over the four gentle datasets, `sigma_b0 = 2` alone and then combined:
+
+- 1 sample: intercept error of the rarest band +0.72 and +0.33; intercept RMSE 0.46 and 0.39; coverage 0.97 and 0.96; occupied sites of the rarest band +16.9 and +7.1; RMSE of occupied sites 12.1 and 10.1; mean absolute error of the occupancy probability 0.069 and 0.065; largest R-hat of the intercepts 1.05 and 1.03.
+- 3 samples: rarest band +0.32 and +0.08; intercept RMSE 0.27 and 0.24; coverage 0.96 in both; occupied sites of the rarest band +7.0 and +2.8; RMSE of occupied sites 5.0 and 3.5; mean absolute error 0.044 and 0.042.
+- Hard dataset: rarest band +0.36 and +0.31 at 1 sample, +0.09 and +0.05 at 3; RMSE of occupied sites 11.5 and 10.7 at 1 sample, 4.5 and 4.4 at 3; intercept coverage at 3 samples 0.92 and 0.87.
+
+- The combination is better than `sigma_b0 = 2` alone on every gentle dataset at both settings, and at least as good on the hard one. It also recovers `tau_0` better: its RMSE falls from 0.30 to 0.81 to 0.25 to 0.54, mostly in the rarest band, while the species with the largest true `tau_0` (above 1.8, up to 2.97) move by at most 0.17 more than under sd 2.
+- **The catch.** `tau_0` is the log expected count per unit of effort at a predictor of zero, so its scale depends on the units of the effort offset and on how abundant the organisms are. A fixed prior Normal(0, 1) suits these simulations, where the true `tau_0` has mean 1 and sd 0.75, but would squeeze `tau_0` on data whose count scale sits far from zero, for example effort in different units or very abundant organisms. A community prior on `tau_0`, with its mean and sd learned from all species like the community size prior, would give the same help to rare species without fixing the scale.
