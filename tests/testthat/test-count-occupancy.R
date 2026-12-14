@@ -13,7 +13,7 @@ test_that("countModel accepts the shared-predictor model", {
 
 test_that("the priors on tau_0 and tau belong to the shared-predictor model", {
   f <- occJSDM:::read_count_tau_prior
-  expect_identical(f(list(), shared), list(tau0_sd = 2, tau_sd = 1))
+  expect_identical(f(list(count_tau0_prior = "fixed"), shared), list(tau0_sd = 2, tau_sd = 1))
   expect_identical(f(list(count_tau0_sd = 3, count_tau_sd = 0.5), shared), list(tau0_sd = 3, tau_sd = 0.5))
   expect_null(f(list(), plain))
   expect_null(f(list(), NULL))
@@ -47,7 +47,8 @@ test_that("a shared-predictor fit is set up as a count fit with its own JSDM nam
   expect_identical(got$jsdmModel, "counts_occupancy")
   expect_true(got$count$occupancy)
   expect_identical(got$count$site_index, c(1L, 1L, 2L, 2L, 3L))
-  expect_identical(got$count[c("tau0_sd", "tau_sd")], list(tau0_sd = 2, tau_sd = 1))
+  expect_identical(got$count[c("tau0_sd", "tau_sd", "tau0_prior", "tau0_mean")],
+                   list(tau0_sd = 1, tau_sd = 1, tau0_prior = "community", tau0_mean = 0))
   expect_identical(got$count$moves, list(interweave = TRUE, shift = "compensated", centre = TRUE))
   expect_identical(got$intercept_prior$type, "community")
   plain_setup <- count_setup(list(info = info, OTU = y), occCovariates = "elev", countModel = list(occupancy = FALSE))
@@ -351,9 +352,10 @@ test_that("a shared-predictor fit with sigma_b0 = \"estimate\" draws and stores 
   expect_false("sigma_b0" %in% returnConvergenceDiagnostics(fixed)$param)
 })
 
-test_that("count_tau0_prior = \"community\" is read, and refuses count_tau0_sd", {
+test_that("count_tau0_prior defaults to \"community\", and refuses count_tau0_sd", {
   f <- occJSDM:::read_count_tau_prior
-  expect_null(f(list(), shared)$tau0_prior)
+  expect_identical(f(list(), shared)$tau0_prior, "community")
+  expect_null(f(list(count_tau0_sd = 2), shared)$tau0_prior)
   got <- f(list(count_tau0_prior = "community"), shared)
   expect_identical(got[c("tau0_sd", "tau_sd", "tau0_prior", "tau0_mean")],
                    list(tau0_sd = 1, tau_sd = 1, tau0_prior = "community", tau0_mean = 0))
@@ -403,7 +405,12 @@ test_that("a shared-predictor fit with the community tau_0 prior draws and store
   }
   expect_true(all(jsdm$count_tau0_sd_output > 0))
   expect_identical(fit$infos$count$tau0_prior, "community")
-  set.seed(21); fixed <- shared_fit(sim)
+  set.seed(21); default <- shared_fit(sim)
+  expect_identical(default$results_output, fit$results_output)
+  set.seed(21)
+  fixed <- suppressMessages(suppressWarnings(runOccJSDM(sim$data_list, occCovariates = fixture_occ_covariates(),
+    listParams = list(n_factors = 2L), MCMCparams = FIXTURE_MCMC, listPriors = list(count_tau0_prior = "fixed"),
+    countModel = list(occupancy = TRUE, offset = "Effort"))))
   expect_null(fixed$results_output$jsdm_output$count_tau0_mean_output)
   expect_null(fixed$infos$count$tau0_prior)
 })

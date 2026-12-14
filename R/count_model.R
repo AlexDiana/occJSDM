@@ -120,8 +120,10 @@ read_count_tau_prior <- function(priors, count_model) {
       stop(key, " must be a finite positive number", call. = FALSE)
     unname(value)
   }
+  # The default is "community" (Doug, 14 December 2026), unless count_tau0_sd
+  # is given, which asks for the fixed prior.
   type <- priors[["count_tau0_prior"]]
-  if (is.null(type)) type <- "fixed"
+  if (is.null(type)) type <- if (is.null(priors[["count_tau0_sd"]])) "community" else "fixed"
   if (!is.character(type) || length(type) != 1L || is.na(type) || !type %in% c("fixed", "community"))
     stop("count_tau0_prior must be \"fixed\" or \"community\"", call. = FALSE)
   if (type == "community" && !is.null(priors[["count_tau0_sd"]]))

@@ -442,14 +442,16 @@ create_waic_quantities <- function(n_obs){
 #' \code{1}) are the standard deviations of the Normal prior on each species'
 #' \code{tau_0} and of the half-normal prior on its \code{tau} in the
 #' shared-predictor count model; they need \code{countModel} with
-#' \code{occupancy = TRUE}. \code{count_tau0_prior = "community"} replaces the
+#' \code{occupancy = TRUE}. \code{count_tau0_prior = "community"}, the default
+#' unless \code{count_tau0_sd} is given, replaces the
 #' fixed Normal(0, \code{count_tau0_sd}^2) prior on \code{tau_0} by a
 #' Normal(m, s^2) shared by all species, with m (Normal(0, 5^2) hyperprior) and
 #' s^2 (inverse-gamma with shape 2 and scale 1) drawn each iteration, so that
 #' species with few counts borrow their count scale from the others without a
 #' scale fixed in the units of the effort offset; the draws are saved as
 #' \code{count_tau0_mean_output} and \code{count_tau0_sd_output}. It cannot be
-#' combined with \code{count_tau0_sd}. See \code{\link{countModel}}.
+#' combined with \code{count_tau0_sd}; \code{count_tau0_prior = "fixed"} or a
+#' value of \code{count_tau0_sd} gives the fixed prior. See \code{\link{countModel}}.
 #'
 #' For continuous responses, \code{tau_prior} selects the noise prior:
 #' \code{"inverse_gamma"} (current default) places an inverse-gamma prior on
