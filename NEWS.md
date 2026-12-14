@@ -1,4 +1,6 @@
-# occJSDM (development version)
+# occJSDM 0.4.1
+
+Eighth beta, released on GitHub as `v0.4.1-beta`. Fits without a spatial field run about 2.5 times faster per iteration, with the same model; a seeded non-spatial fit gives draws that differ from 0.4.0 at round-off. `listParams$splineVars` is now documented.
 
 ## Documentation
 
