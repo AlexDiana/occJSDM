@@ -28,3 +28,17 @@ test_that("the C++ spatial precision uses the same symmetric routine as weighted
   expect_identical(actual, weighted_gram(cbind(X, Ks), Omega))
   expect_identical(actual, t(actual))
 })
+
+test_that("without a spatial basis the C++ precision also uses the symmetric routine", {
+  # A non-spatial fit passes X_centers = 0. It used to fall through to the
+  # indexed loops, which agree with this to round-off but were much slower.
+  set.seed(2026121401)
+  n <- 80L
+  X <- cbind(1, matrix(rnorm(n * 5), n, 5))
+  Omega <- exp(rnorm(n))
+  empty <- matrix(0, n, 0)
+  actual <- XtOmegaX_SoR(X, 0L, Omega, empty, empty)
+  expect_identical(actual, weighted_gram(X, Omega))
+  expect_identical(actual, t(actual))
+  expect_equal(actual, crossprod(X, Omega * X), tolerance = 1e-12)
+})
