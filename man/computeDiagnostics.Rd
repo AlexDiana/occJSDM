@@ -39,8 +39,12 @@ the console for each block of parameters in a fitted model's
 entirely fixed/constant. In a count fit the size block (`size_output`) is
 checked on the log scale, as `log(size_output)`, because the raw draws have
 extreme right tails. Emits a warning for any parameter block whose
-max R-hat exceeds 1.05 or minimum ESS falls below 50. Called automatically
-at the end of \code{\link{runOccJSDM}}.
+max R-hat exceeds 1.05 or minimum ESS falls below 50, and for a block of
+coefficients (`B` and `beta_theta`) whose smallest ESS among the
+coefficients falls below 100. For those blocks it also prints how many
+coefficients have an interval whose end nearest zero is within 2 Monte
+Carlo standard errors of zero (see "Effects near zero"). Called
+automatically at the end of \code{\link{runOccJSDM}}.
 
 For a fit made with `embeddingVars` (see
 \link[=grouped-prior]{grouped-prior}) the latent trait blocks (`A_output`
@@ -79,6 +83,42 @@ fit that has just finished. Vehtari and others recommend 1.01 for the
 parameters a conclusion rests on, which
 \code{\link{returnConvergenceDiagnostics}} lets you apply to each one. No
 R-hat is given for a single chain, or for chains of fewer than four draws.
+}
+
+\section{Effects near zero}{
+
+An effective sample size alone does not say whether the chains are long
+enough for a coefficient, because that depends on the size of the effect.
+An interval of 2.1 to 2.2 is settled with an ESS of 100: another run would
+move it by much less than its distance from zero. An interval of 0.001 to
+3 is not settled with an ESS of 1,000: another run could put its lower end
+below zero.
+
+So for each coefficient of `B` (the occupancy covariates, except the
+embedding columns of a fit made with `embeddingVars`) and of `beta_theta`
+(the collection covariates, except the intercept), the summary takes the
+end of the 95% interval that is nearer zero and its Monte Carlo standard
+error: how far that end would typically move if the chains were run again
+(Vehtari and others 2021, section 4.3, as `posterior::mcse_quantile()`
+computes it). The line `Zero` counts the coefficients whose end is fewer
+than 2 of those standard errors from zero. Whether their interval excludes
+zero is not settled by the chains, and if a conclusion rests on one of
+them, run the chains longer. The `zero_margin` column of
+\code{\link{returnConvergenceDiagnostics}} gives the distance for each
+coefficient.
+
+The count is printed and does not raise a warning. In a fit with many
+coefficients a few of them nearly always sit this close to zero: longer
+chains make the window narrower, so the count falls, but slowly (it about
+halves when the chains are four times as long) and not to zero. In
+simulations, a coefficient that was counted had its "excludes zero" verdict
+reversed by an independent rerun a quarter to a third of the time, and one that was
+not counted fewer than one time in 150; the counted coefficients held about
+9 in 10 of the reversals.
+
+The standard errors need enough effective draws to be trusted, so a
+coefficient block also warns when its smallest effective sample size is
+below 100, where other blocks warn below 50.
 }
 
 \references{

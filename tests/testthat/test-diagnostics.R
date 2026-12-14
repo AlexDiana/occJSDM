@@ -181,7 +181,9 @@ test_that("paramOutputToLong() defaults labels to the index positions", {
 test_that("summarisePosterior() returns the documented columns, one row per element", {
   out <- occJSDM:::summarisePosterior(diag_array(dim1 = 2L, dim2 = 3L))
   expect_named(out, c("param", "idx1", "idx2", "label1", "label2",
-                      "mean", "sd", "q2.5", "q97.5", "rhat", "ess"))
+                      "mean", "sd", "q2.5", "q97.5", "rhat", "ess",
+                      "mcse_q2.5", "mcse_q97.5", "zero_margin",
+                      "p_positive"))
   expect_equal(nrow(out), 2L * 3L)
 })
 
@@ -253,7 +255,9 @@ test_that("returnConvergenceDiagnostics() returns the documented table", {
   out <- cached_convergence()
   expect_s3_class(out, "tbl_df")
   expect_named(out, c("param", "idx1", "idx2", "label1", "label2",
-                      "mean", "sd", "q2.5", "q97.5", "rhat", "ess"))
+                      "mean", "sd", "q2.5", "q97.5", "rhat", "ess",
+                      "mcse_q2.5", "mcse_q97.5", "zero_margin",
+                      "p_positive"))
   expect_gt(nrow(out), 0L)
 })
 
@@ -615,7 +619,18 @@ capture_with <- function(fun, results_output) {
   list(messages = msgs, warnings = warns)
 }
 
+# The effect-aware check is new as well: without_effect() takes out its two
+# summary lines and the coefficient blocks' ESS floor of 100, which are
+# asserted in test-quantile-mcse.R.
+without_effect <- function(captured) {
+  list(messages = captured$messages[!grepl("^  Zero  \\||^        \\| \\[Whether",
+                                           captured$messages)],
+       warnings = captured$warnings[!grepl("Min ESS of a coefficient",
+                                           captured$warnings)])
+}
+
 without_rhat <- function(captured) {
+  captured <- without_effect(captured)
   list(messages = captured$messages[!grepl("^  R-hat \\|", captured$messages)],
        warnings = captured$warnings[!grepl("^Convergence issue", captured$warnings)])
 }
@@ -641,7 +656,8 @@ test_that("computeDiagnostics() prints what the coda implementation printed", {
 test_that("computeDiagnostics() prints what the coda implementation printed for one chain", {
   results_output <- synthetic_results_output(nchain = 1L)
   new <- capture_with(computeDiagnostics, results_output)
-  expect_identical(new, capture_with(legacy_computeDiagnostics, results_output))
+  expect_identical(without_effect(new),
+                   capture_with(legacy_computeDiagnostics, results_output))
   expect_match(paste(new$messages, collapse = ""),
                "Requires multiple chains", fixed = TRUE)
 })
