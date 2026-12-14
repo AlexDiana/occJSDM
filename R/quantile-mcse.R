@@ -182,6 +182,24 @@ zeroMargin <- function(x, both = TRUE) {
        margin = unname(margin))
 }
 
+#' Probability that an effect is positive, allowing for Monte Carlo error
+#'
+#' Under a normal approximation to the posterior, `P(effect > 0)` is
+#' `pnorm(mu / sigma)`. The mean `mu` is known only through the draws, with
+#' a Monte Carlo standard error of `sigma / sqrt(ess)`; integrating over it
+#' gives `pnorm(mean / (sd * sqrt(1 + 1 / ess)))` (Alex Diana's proposal on
+#' PR 60). `NA` when `sd` or `ess` is missing or not positive.
+#'
+#' @param mean,sd,ess The posterior mean, standard deviation and effective
+#'   sample size of one coefficient.
+#' @noRd
+pPositive <- function(mean, sd, ess) {
+  if (is.na(mean) || is.na(sd) || is.na(ess) || sd <= 0 || ess <= 0) {
+    return(NA_real_)
+  }
+  stats::pnorm(mean / (sd * sqrt(1 + 1 / ess)))
+}
+
 #' Limits of the effect-aware check
 #'
 #' `margin`: a coefficient is flagged when the end of its 95% interval

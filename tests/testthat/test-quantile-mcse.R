@@ -275,3 +275,31 @@ test_that("returnConvergenceDiagnostics() gives zero_margin to effects only", {
   expect_true(all(is.na(out$zero_margin[out$param == "beta_psi" & out$label1 == "b"])))
   expect_true(all(!is.na(out$zero_margin[out$param == "beta_psi" & out$label1 == "a"])))
 })
+
+# pPositive() ------------------------------------------------------------------
+
+test_that("pPositive() is Alex Diana's normal approximation with Monte Carlo error", {
+  expect_equal(occJSDM:::pPositive(1.5, 0.765, 1000),
+               stats::pnorm(1.5 / (0.765 * sqrt(1 + 1 / 1000))))
+  # The correction is small: at an ESS of 100 it moves 0.975 by about 6e-4.
+  expect_lt(abs(occJSDM:::pPositive(1.96, 1, 100) - stats::pnorm(1.96)), 1e-3)
+  # With very few effective draws it pulls the probability towards one half.
+  expect_lt(occJSDM:::pPositive(1.96, 1, 1), stats::pnorm(1.96))
+  expect_equal(occJSDM:::pPositive(0, 1, 100), 0.5)
+  expect_true(is.na(occJSDM:::pPositive(1, 0, 100)))
+  expect_true(is.na(occJSDM:::pPositive(1, 1, NA)))
+})
+
+test_that("returnConvergenceDiagnostics() gives p_positive to effects only", {
+  fit <- list(
+    results_output = coef_output(B = coef_block(2L, 3L, niter = 100L),
+                                 beta_theta = coef_block(2L, 3L, niter = 100L)),
+    infos = list(speciesNames = paste0("sp", 1:3)),
+    X_psi = matrix(0, 1, 2, dimnames = list(NULL, c("a", "b"))),
+    X_theta = matrix(0, 1, 2, dimnames = list(NULL, c("(Intercept)", "c"))))
+  out <- returnConvergenceDiagnostics(fit)
+  expect_identical(is.na(out$p_positive), is.na(out$zero_margin))
+  row <- out[out$param == "beta_psi" & out$idx1 == 2 & out$idx2 == 3, ]
+  expect_equal(row$p_positive,
+               stats::pnorm(row$mean / (row$sd * sqrt(1 + 1 / row$ess))))
+})

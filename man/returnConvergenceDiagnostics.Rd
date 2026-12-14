@@ -12,7 +12,8 @@ returnConvergenceDiagnostics(fitmodel)
 \value{
 A tibble with columns `param`, `idx1`, `idx2`, `label1`, `label2`,
   `mean`, `sd`, `q2.5`, `q97.5`, `rhat`, `ess`, `mcse_q2.5`,
-  `mcse_q97.5` and `zero_margin`, one row per parameter element. `rhat` is the rank-normalised R-hat of Vehtari and others
+  `mcse_q97.5`, `zero_margin` and `p_positive`, one row per parameter
+  element. `rhat` is the rank-normalised R-hat of Vehtari and others
   (2021), described in \code{\link{computeDiagnostics}}; up to occJSDM
   0.3.2 it was the Gelman-Rubin statistic of the `coda` package, so its
   values differ from those of earlier versions for the same draws. It is
@@ -34,6 +35,18 @@ A tibble with columns `param`, `idx1`, `idx2`, `label1`, `label2`,
   the chains against the size of the effect, as `ess` alone cannot. An
   interval of 2.1 to 2.2 is settled with an `ess` of 100, and one of 0.001
   to 3 is not with an `ess` of 1,000. See \code{\link{computeDiagnostics}}.
+
+  `p_positive`, for the same coefficients, is the posterior probability
+  that the effect is positive, under a normal approximation to the
+  posterior that allows for the Monte Carlo error of its mean:
+  `pnorm(mean / (sd * sqrt(1 + 1 / ess)))`, as Alex Diana proposed. One
+  minus it is the probability that the effect is negative. It says how
+  sure the posterior is of the sign. It is not a test of whether the
+  chains are long enough: the factor `sqrt(1 + 1 / ess)` is under 1.005
+  for any `ess` over 100, so the value barely depends on chain length,
+  and that is the question `zero_margin` answers. The normal
+  approximation can be poor for a skewed or heavy-tailed posterior, where
+  the share of draws above zero is the better guide.
 }
 \description{
 Convenience wrapper around [summarisePosterior()] that assembles one

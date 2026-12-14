@@ -182,7 +182,8 @@ test_that("summarisePosterior() returns the documented columns, one row per elem
   out <- occJSDM:::summarisePosterior(diag_array(dim1 = 2L, dim2 = 3L))
   expect_named(out, c("param", "idx1", "idx2", "label1", "label2",
                       "mean", "sd", "q2.5", "q97.5", "rhat", "ess",
-                      "mcse_q2.5", "mcse_q97.5", "zero_margin"))
+                      "mcse_q2.5", "mcse_q97.5", "zero_margin",
+                      "p_positive"))
   expect_equal(nrow(out), 2L * 3L)
 })
 
@@ -255,7 +256,8 @@ test_that("returnConvergenceDiagnostics() returns the documented table", {
   expect_s3_class(out, "tbl_df")
   expect_named(out, c("param", "idx1", "idx2", "label1", "label2",
                       "mean", "sd", "q2.5", "q97.5", "rhat", "ess",
-                      "mcse_q2.5", "mcse_q97.5", "zero_margin"))
+                      "mcse_q2.5", "mcse_q97.5", "zero_margin",
+                      "p_positive"))
   expect_gt(nrow(out), 0L)
 })
 

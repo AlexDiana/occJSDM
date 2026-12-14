@@ -169,12 +169,12 @@ paramOutputToLong <- function(param_output, param_name = "parameter",
 #'   species names). Defaults to `1:dim2`.
 #' @param effect_rows Which values of the first index are effects, for which
 #'   being away from zero is a conclusion: a logical vector recycled to
-#'   `dim1`. Those rows get a `zero_margin` (see [zeroMargin()]); the others
-#'   get `NA`.
+#'   `dim1`. Those rows get a `zero_margin` (see [zeroMargin()]) and a
+#'   `p_positive`; the others get `NA`.
 #'
 #' @return A tibble with columns `param`, `idx1`, `idx2`, `label1`, `label2`,
-#'   `mean`, `sd`, `q2.5`, `q97.5`, `rhat`, `ess`, `mcse_q2.5`, `mcse_q97.5`
-#'   and `zero_margin`.
+#'   `mean`, `sd`, `q2.5`, `q97.5`, `rhat`, `ess`, `mcse_q2.5`, `mcse_q97.5`,
+#'   `zero_margin` and `p_positive`.
 #' @noRd
 summarisePosterior <- function(param_output, param_name = "parameter",
                                 dimnames1 = NULL, dimnames2 = NULL,
@@ -195,6 +195,11 @@ summarisePosterior <- function(param_output, param_name = "parameter",
     purrr::map_dfr(seq_len(dim2), function(y) {
       draws <- as.vector(param_output[x, y, , ])
       zm <- zeroMargin(matrix(draws, nrow = dim(param_output)[3]))
+      p_pos <- if (effect_rows[x]) {
+        pPositive(mean(draws), stats::sd(draws), ess[x, y])
+      } else {
+        NA_real_
+      }
       tibble::tibble(
         param = param_name,
         idx1 = x,
@@ -209,7 +214,8 @@ summarisePosterior <- function(param_output, param_name = "parameter",
         ess = ess[x, y],
         mcse_q2.5 = zm$mcse_lower,
         mcse_q97.5 = zm$mcse_upper,
-        zero_margin = if (effect_rows[x]) zm$margin else NA_real_
+        zero_margin = if (effect_rows[x]) zm$margin else NA_real_,
+        p_positive = p_pos
       )
     })
   })
@@ -267,7 +273,8 @@ plotTraceplot <- function(param_output, param_name = "parameter",
 #'
 #' @return A tibble with columns `param`, `idx1`, `idx2`, `label1`, `label2`,
 #'   `mean`, `sd`, `q2.5`, `q97.5`, `rhat`, `ess`, `mcse_q2.5`,
-#'   `mcse_q97.5` and `zero_margin`, one row per parameter element. `rhat` is the rank-normalised R-hat of Vehtari and others
+#'   `mcse_q97.5`, `zero_margin` and `p_positive`, one row per parameter
+#'   element. `rhat` is the rank-normalised R-hat of Vehtari and others
 #'   (2021), described in \code{\link{computeDiagnostics}}; up to occJSDM
 #'   0.3.2 it was the Gelman-Rubin statistic of the `coda` package, so its
 #'   values differ from those of earlier versions for the same draws. It is
@@ -289,6 +296,18 @@ plotTraceplot <- function(param_output, param_name = "parameter",
 #'   the chains against the size of the effect, as `ess` alone cannot. An
 #'   interval of 2.1 to 2.2 is settled with an `ess` of 100, and one of 0.001
 #'   to 3 is not with an `ess` of 1,000. See \code{\link{computeDiagnostics}}.
+#'
+#'   `p_positive`, for the same coefficients, is the posterior probability
+#'   that the effect is positive, under a normal approximation to the
+#'   posterior that allows for the Monte Carlo error of its mean:
+#'   `pnorm(mean / (sd * sqrt(1 + 1 / ess)))`, as Alex Diana proposed. One
+#'   minus it is the probability that the effect is negative. It says how
+#'   sure the posterior is of the sign. It is not a test of whether the
+#'   chains are long enough: the factor `sqrt(1 + 1 / ess)` is under 1.005
+#'   for any `ess` over 100, so the value barely depends on chain length,
+#'   and that is the question `zero_margin` answers. The normal
+#'   approximation can be poor for a skewed or heavy-tailed posterior, where
+#'   the share of draws above zero is the better guide.
 #' @export
 returnConvergenceDiagnostics <- function(fitmodel) {
   results_output <- fitmodel$results_output

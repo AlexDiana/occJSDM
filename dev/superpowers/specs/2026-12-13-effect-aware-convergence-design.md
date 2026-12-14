@@ -35,7 +35,7 @@ Spline basis coefficients from `splineVars` are rows of `B` and get the check, t
 
 - **End of fit (`computeDiagnostics()`).** For `B` (or `B (measured)`) and `beta_theta`, one more line after the ESS line, for example `Zero  | 3 of 60 coefficients: 95% interval end within 2 MCSE of zero`, and when the count is above zero a second line pointing to the `zero_margin` column of `returnConvergenceDiagnostics()`. No R warning (decided 13 December 2026; see "Why a line and not a warning").
 - **ESS floor.** For those two blocks the low-ESS warning fires when the smallest ESS among the coefficients is below 100, with the message `Low ESS in 'B'. Min ESS of a coefficient < 100`. Every other block keeps the floor of 50, and a coefficient block under 50 still gets the old message. The floor is there because the MCSE is itself an estimate, and with few effective draws it cannot be trusted.
-- **`returnConvergenceDiagnostics()`** gains three columns at the end: `mcse_q2.5` and `mcse_q97.5` for every row, and `zero_margin` for the coefficients above (`NA` elsewhere). The existing columns are unchanged.
+- **`returnConvergenceDiagnostics()`** gains four columns at the end: `mcse_q2.5` and `mcse_q97.5` for every row, and `zero_margin` and `p_positive` for the coefficients above (`NA` elsewhere). The existing columns are unchanged.
 
 ## Why a line and not a warning
 
@@ -49,11 +49,17 @@ So the rule does what it is meant to: it finds about 9 in 10 of the coefficients
 
 On the shipped fits: `sampleresults` counts 1 of 20 coefficients in `B` (margin 1.6, ESS 216) and 3 of 20 in `beta_theta` (margins 0.11 to 0.84, with ESS between 860 and 1,730); `quickstartresults` counts 3 of 60 in `B` and 2 of 20 in `beta_theta`, among them an interval of -1.44 to 0.0008 with an ESS of 854 (margin 0.07). Neither fit trips the new ESS floor of 100.
 
+## The probability of a positive effect (added 14 December 2026)
+
+On PR 60 Alex proposed reporting the probability that an effect is positive. Under a normal approximation to the posterior that is `pnorm(mu / sigma)`. The mean is known only through the draws, with Monte Carlo standard error `sigma / sqrt(ESS)`, and integrating over it gives `pnorm(mean / (sd * sqrt(1 + 1 / ESS)))`. It was added as the column `p_positive`, beside `zero_margin`, not in its place, because it answers a different question: how sure the posterior is of the sign. The factor `sqrt(1 + 1 / ESS)` is under 1.005 for any ESS over 100, so the value barely depends on chain length and cannot say whether a rerun would change the conclusion. Alex's own interval of 0.001 to 3 gets about 0.975 with an ESS of 100 or of 1,000. It uses the `ess` column (coda's), and it inherits the normal approximation, which can be poor for a skewed posterior.
+
 ## Implementation
 
 - `R/quantile-mcse.R` (new): `geyerESS()` (posterior's `.ess()`, written out, using `mvfft()` over the chains), `quantileMCSE()` (posterior's `ess_quantile()` and `mcse_quantile()`), `zeroMargin()` (the rule; `both = FALSE` computes only the near end's MCSE, which halves the cost at the end of a fit) and `EFFECT_LIMITS` (`margin = 2`, `min_ess = 100`). Plain R; no new dependency. `posterior` stays in Suggests, for the tests.
 - `R/diagnostics.R`: `blockRhatESS()` takes `effect` and returns `zero_margin`; `computeDiagnostics()` marks the effects of `B` and `beta_theta` and prints the line; `summarisePosterior()` takes `effect_rows` and adds the three columns; `returnConvergenceDiagnostics()` marks the effects, reading `infos$coef_prior$is_emb` for the embedding columns.
 - The ESS that the package reports is still coda's. Only the MCSE uses posterior's ESS of the indicator series, because that is what the MCSE of a quantile is defined with.
+
+`pPositive()` in the same file computes Alex's probability.
 
 Agreement: `quantileMCSE()` equals `posterior` 1.5.0's `quantile()`, `ess_quantile()` and `mcse_quantile()` to about 1e-14 over 200 random cases of 7 to 500 draws and 1 to 4 chains. One quirk is copied on purpose: with half chains of fewer than six draws posterior sums `rho[1:0]`, which is `rho[1]`, and so does `geyerESS()`.
 
@@ -89,4 +95,4 @@ The check needs a sort and two fast Fourier transforms per coefficient. Measured
 
 - `returnGroupedConvergence()` is unchanged. Its measured-coefficient check is about chains agreeing, not about effects near zero.
 - Trait effects `G`, and a version for other interval widths (the 90% interval, say).
-- The lessons and the Quickstart text are not changed, except the printed dimensions of the diagnostics table in the rendered Quickstart, which gains three columns (221 by 14).
+- The lessons and the Quickstart text are not changed, except the printed dimensions of the diagnostics table in the rendered Quickstart, which gains four columns (221 by 15).
