@@ -55,11 +55,73 @@ read_coef_prior <- function(priors, params, S, gt, columns) {
     # scale (dev/simstudy/grouped-prior-checks-20261111).
     axis_scale <- read_scale("axis_scale", 0.7 / p_emb)
   }
+  # The latent traits. With no embedding columns there is one set, of gt, as
+  # before, and no pattern. With embedding columns the measured covariates and
+  # the embedding each have latent traits of their own: q_meas and q_emb, each
+  # floor(sqrt(min(S, p))) with p that block's number of design columns.
+  # listParams$n_lattrait sets q_meas and listParams$n_lattrait_emb sets q_emb;
+  # 0 turns that block's term off. lattrait_free has one row per latent trait
+  # (the q_meas measured ones first) and one column per design column, TRUE
+  # where the column responds to that latent trait. It follows is_emb, not the
+  # position of the columns.
+  q_meas <- as.integer(gt)
+  q_emb <- 0L
+  lattrait_free <- NULL
+  if (has_emb) {
+    lattrait_default <- function(p) as.integer(floor(sqrt(min(S, p))))
+    q_meas <- as.integer(get_param(params, "n_lattrait", lattrait_default(sum(!is_emb))))
+    q_emb <- as.integer(get_param(params, "n_lattrait_emb", lattrait_default(p_emb)))
+    p <- length(is_emb)
+    lattrait_free <- rbind(matrix(rep(!is_emb, each = q_meas), q_meas, p),
+                           matrix(rep(is_emb, each = q_emb), q_emb, p))
+  }
+  # The prior standard deviation of an embedding column's responses to its
+  # latent traits is 1 / sqrt(q_emb) times its covariate scale, so that the
+  # embedding's latent-trait part does not grow with the number of the
+  # embedding's own latent traits. The measured latent traits do not reach the
+  # embedding columns, so they are not counted.
   c_base <- rep(1, length(is_emb))
-  if (gt > 0) c_base[is_emb] <- 1 / sqrt(gt)
+  if (q_emb > 0) c_base[is_emb] <- 1 / sqrt(q_emb)
   list(type = "grouped", is_emb = is_emb, sigma_b_scale = sigma_b_scale,
        sigma_emb_scale = sigma_emb_scale, axis_scale = axis_scale,
-       c_base = c_base)
+       c_base = c_base, q_meas = q_meas, q_emb = q_emb,
+       lattrait_free = lattrait_free)
+}
+
+# The number of latent traits of each block: list(meas, emb). Under the fixed
+# prior, and in a grouped fit with no embedding columns, `meas` is the single
+# number of the fit, gt, and `emb` is 0.
+coef_lattrait_counts <- function(coef_prior, gt) {
+  if (!identical(coef_prior$type, "grouped")) return(list(meas = gt, emb = 0L))
+  list(meas = coef_prior$q_meas, emb = coef_prior$q_emb)
+}
+
+# The rotation of reparamFactorModel() applied to each block of latent traits
+# on its own: the columns of A_output and the rows and columns of C_output
+# that `free` gives to the measured covariates, then those it gives to the
+# embedding. A rotation within a block leaves A C of every draw unchanged and
+# keeps the zeros of C outside the block. A block with no latent trait is
+# skipped.
+reparam_lattrait_blocks <- function(A_output, C_output, free) {
+  # The latent traits of one block share one row of the pattern.
+  key <- apply(free, 1L, function(r) paste(as.integer(r), collapse = ""))
+  blocks <- split(seq_len(nrow(free)), factor(key, levels = unique(key)))
+  for (rows in blocks) {
+    cols <- which(free[rows[1L], ])
+    if (!length(cols)) next
+    out <- reparamFactorModel(A_output[, rows, , , drop = FALSE],
+                              C_output[rows, cols, , , drop = FALSE])
+    A_output[, rows, , ] <- out$U_output
+    C_output[rows, cols, , ] <- out$L_output
+  }
+  list(A_output = A_output, C_output = C_output)
+}
+
+# "measured" or "embedding" for every latent trait of a fit with embedding
+# columns, in the order of the columns of A; NULL in any other fit.
+coef_prior_lattrait_groups <- function(coef_prior) {
+  if (is.null(coef_prior$lattrait_free)) return(NULL)
+  rep(c("measured", "embedding"), c(coef_prior$q_meas, coef_prior$q_emb))
 }
 
 # One row per column of the occupancy design matrix X: its name, the covariate
@@ -144,9 +206,27 @@ coef_scales_start <- function(coef_prior, p) {
 # scale to about gt / sqrt(S + g_b + gt) in the first sweep, whatever
 # axis_scale is, and the chains take thousands of sweeps to come back.
 # Measured columns, and every column under the fixed prior, are returned
-# untouched. No random numbers are drawn.
+# untouched. With separate latent traits (coef_prior$lattrait_free) the start
+# is first rebuilt block by block: the measured latent traits by the measured
+# columns, and the embedding's latent traits by the embedding columns, each
+# hold ones on and above that block's own diagonal and zeros below it, and
+# every entry outside the two blocks is 0. No random numbers are drawn.
 coef_C_start <- function(coef_prior, C, lambda) {
   if (!identical(coef_prior$type, "grouped") || !any(coef_prior$is_emb)) return(C)
+  free <- coef_prior$lattrait_free
+  if (!is.null(free)) {
+    if (nrow(C) != nrow(free) || ncol(C) != ncol(free))
+      stop("the starting C does not match the latent traits of the two blocks")
+    C <- matrix(0, nrow(free), ncol(free))
+    blocks <- list(list(rows = seq_len(coef_prior$q_meas), cols = which(!coef_prior$is_emb)),
+                   list(rows = coef_prior$q_meas + seq_len(coef_prior$q_emb),
+                        cols = which(coef_prior$is_emb)))
+    for (b in blocks) {
+      Cb <- matrix(1, length(b$rows), length(b$cols))
+      Cb[lower.tri(Cb)] <- 0
+      C[b$rows, b$cols] <- Cb
+    }
+  }
   emb <- which(coef_prior$is_emb)
   C[, emb] <- C[, emb, drop = FALSE] *
     rep(coef_prior$c_base[emb] * lambda[emb], each = nrow(C))
@@ -208,10 +288,14 @@ sample_coef_scales <- function(R, G, C, coef_prior, sigma_b, sigma_emb, lambda,
       sigma_emb <- sample_scale_half_cauchy(ss_emb, S * length(emb), sigma_emb,
                                             coef_prior$sigma_emb_scale)
     }
+    # The entries of C that an embedding column's scale multiplies: every row
+    # of C with one shared set of latent traits, and only the embedding's own
+    # latent traits with separate ones, since the rest are fixed at zero.
+    n_c <- if (is.null(coef_prior$lattrait_free)) nrow(C) else coef_prior$q_emb
     for (k in emb) {
       ss_k <- sum(R[, k]^2) / sigma_emb^2 + sum(G[, k]^2) +
         sum(C[, k]^2) / coef_prior$c_base[k]^2
-      lambda[k] <- sample_scale_half_cauchy(ss_k, S + nrow(G) + nrow(C),
+      lambda[k] <- sample_scale_half_cauchy(ss_k, S + nrow(G) + n_c,
                                             lambda[k], coef_prior$axis_scale)
     }
   }
@@ -577,9 +661,11 @@ axis_move_record <- function(parts, columns) {
 #'
 #' A species' coefficient on a covariate is a centre plus a leftover. The
 #' centre is the community average, plus the effects of species traits, plus
-#' the effects of latent traits through blends. A latent trait is an unmeasured
-#' species trait that the model estimates, and a blend is a weighted
-#' combination of the embedding columns that the latent traits respond to. The
+#' the effects of latent traits. A latent trait is an unmeasured species trait
+#' that the model estimates. The embedding's latent traits act through blends:
+#' a blend is a weighted combination of the embedding columns that those
+#' latent traits respond to. The measured covariates' latent traits act on the
+#' measured covariates alone. The
 #' leftover is what the centre does not explain. Its standard deviation is the
 #' measured-group scale for a measured covariate, and the embedding leftover
 #' scale times that column's axis scale for an embedding column. Each embedding
@@ -595,8 +681,11 @@ axis_move_record <- function(parts, columns) {
 #' * `axis_scale`: scale of each embedding column's axis scale. Default
 #'   `0.7 / K`, where K is the number of embedding columns.
 #'
-#' The number of blends is `listParams$n_lattrait`, the number of latent
-#' traits.
+#' The measured covariates and the embedding each have latent traits of their
+#' own, and a species' latent traits for one are not used by the other. Each
+#' block gets the whole part of the square root of the smaller of the number
+#' of species and the number of that block's columns. The embedding's latent
+#' traits are its blends.
 #'
 #' @section What the fit holds:
 #' In `results_output$jsdm_output`, `lambda_output` holds the axis scales and
@@ -609,7 +698,12 @@ axis_move_record <- function(parts, columns) {
 #' `G_output` gains a leading row, the community-average response.
 #' `infos$coef_prior` records the prior and its settings, and
 #' `infos$covariate_group` labels each occupancy design column `"measured"` or
-#' `"embedding"`. In a `binary` fit with embedding columns, `infos$axis_move`
+#' `"embedding"`. In a fit with embedding columns `A_output` holds the
+#' measured covariates' latent traits first and then the embedding's, and
+#' `infos$lattrait_group` labels each of them `"measured"` or `"embedding"`.
+#' `C_output` has one row per latent trait, and holds exact zeros where a
+#' column does not respond to a latent trait: the measured latent traits on
+#' the embedding columns, and the embedding's on the measured columns. In a `binary` fit with embedding columns, `infos$axis_move`
 #' records the sampler's extra steps for the scales (see Sampling and chain
 #' length): their step sizes and acceptance rates, and how many burn-in
 #' iterations the embedding leftover scale was held for.
@@ -854,8 +948,7 @@ axis_move_record <- function(parts, columns) {
 #' measured <- c("X_psi.EnvCov.1", "X_psi.EnvCov.2")
 #' embedding <- dat$embeddingVars          # "X_emb.1" to "X_emb.8"
 #' fit <- runOccJSDM(dat,
-#'   listParams = list(n_factors = 1L, n_lattrait = 2L,
-#'                     embeddingVars = embedding),
+#'   listParams = list(n_factors = 1L, embeddingVars = embedding),
 #'   occCovariates = c(measured, embedding), spatCovariates = NULL,
 #'   MCMCparams = list(nchain = 2, nburn = 500, niter = 500, nthin = 1))
 #' returnCovariateScales(fit)
