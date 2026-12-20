@@ -229,7 +229,7 @@ ggplot(prediction_cells, aes(x = truth, y = estimate)) +
 
 ![](occJSDM-lesson-4_files/figure-gfm/prediction-marginal-recovery-1.png)<!-- -->
 
-The points follow the diagonal in both panels, spreading most at intermediate true probabilities, and the two panels look almost the same. The blue crosses mark sites beyond the training range of at least one gradient, and they stray further from the diagonal. Their average absolute error is 10.9 percentage points, against 8.9 for sites within the training ranges. Here, predictions beyond the conditions the model was trained on were less accurate, even though the new sites came from the same distribution.
+The points follow the diagonal in both panels, spreading most at intermediate true probabilities, and the two panels look almost the same. The blue crosses mark sites beyond the training range of at least one gradient, and they stray further from the diagonal. Their average absolute error is 10.9 percentage points, against 8.8 for sites within the training ranges. Here, predictions beyond the conditions the model was trained on were less accurate, even though the new sites came from the same distribution.
 
 Calculate the average direction and size of the errors separately. A negative signed error means underestimation on average. Absolute errors count both overestimates and underestimates as positive distances, so they cannot cancel. The root mean squared error (RMSE) squares each error, averages the squares and takes the square root. A few large errors therefore raise it more than they raise the absolute error.
 
@@ -247,10 +247,10 @@ prediction_cells |>
 
 | model | Signed error (percentage points) | Absolute error (percentage points) | RMSE (percentage points) |
 |:---|---:|---:|---:|
-| One hidden environmental covariate | 0.33 | 8.97 | 12.11 |
-| Two hidden environmental covariates | 0.20 | 8.93 | 12.06 |
+| One hidden environmental covariate | 0.33 | 8.95 | 12.11 |
+| Two hidden environmental covariates | 0.24 | 8.88 | 11.97 |
 
-Both models overestimate these probabilities slightly on average, by **0.33 percentage points** with one hidden environmental covariate and **0.20** with two, while their **average absolute error is about 8.9 percentage points**. Those are results from this simulation, not hypothetical examples. The difference between the two error measures means that errors in opposite directions partially cancel. An absolute error of ten points would be a prediction of 40% or 60% when truth is 50%. The RMSE, about 12.1 percentage points, is about 3.1 points larger than the absolute error, because some species-site predictions miss by much more than the average.
+Both models overestimate these probabilities slightly on average, by **0.33 percentage points** with one hidden environmental covariate and **0.24** with two, while their **average absolute error is about 8.9 percentage points**. Those are results from this simulation, not hypothetical examples. The difference between the two error measures means that errors in opposite directions partially cancel. An absolute error of ten points would be a prediction of 40% or 60% when truth is 50%. The RMSE, about 12.0 percentage points, is about 3.1 points larger than the absolute error, because some species-site predictions miss by much more than the average.
 
 These new-site errors have a different target from Lesson 2’s errors in fitted-site probabilities. Here we average over unknown local conditions; there we check the probability for each surveyed site’s actual conditions. Comparing their magnitudes as if they measured the same task would be misleading.
 
@@ -293,10 +293,10 @@ observed_scores |>
 
 | model                               |   Brier | Negative log score |
 |:------------------------------------|--------:|-------------------:|
-| One hidden environmental covariate  | 0.18717 |            0.55470 |
-| Two hidden environmental covariates | 0.18696 |            0.55413 |
+| One hidden environmental covariate  | 0.18715 |            0.55477 |
+| Two hidden environmental covariates | 0.18672 |            0.55341 |
 
-The fit with one hidden environmental covariate has a Brier score of 0.1872 and a negative log score of 0.5547; the fit with two has 0.1870 and 0.5541. Both Brier scores are about 0.019 above the score of the true probabilities.
+The fit with one hidden environmental covariate has a Brier score of 0.1872 and a negative log score of 0.5548; the fit with two has 0.1867 and 0.5534. Both Brier scores are about 0.019 above the score of the true probabilities.
 
 Both models predict the **same new sites**, so compare their scores in pairs. Species at a site share hidden conditions; treating 3,000 species-site outcomes as independent would exaggerate the amount of independent evidence. We first average across the ten species within each site, then calculate differences across the 300 sites. `pivot_wider()` turns the two rows for each site, one per model, into a single row with a column for each model’s score. The difference can then be taken within each site.
 
@@ -317,9 +317,9 @@ paired_sites |>
 
 | Mean Brier difference | Standard error across sites |
 |----------------------:|----------------------------:|
-|              0.000213 |                    5.31e-05 |
+|             0.0004301 |                    5.75e-05 |
 
-The difference, the fit with one hidden environmental covariate minus the fit with two, is about **0.00021 Brier units**, slightly favouring the fit with two in this particular experiment. That is tiny, about the size of the numerical uncertainty in the MCMC estimates alone, and repeating the training survey would add further variation. It cannot rank the models. The table’s standard error measures only how the difference varies among these new sites; the [appendix](#appendix-evidence-and-reproduction) records the numerical check and why that standard error understates the uncertainty.
+The difference, the fit with one hidden environmental covariate minus the fit with two, is about **0.00043 Brier units**, slightly favouring the fit with two in this particular experiment. That is tiny, about the size of the numerical uncertainty in the MCMC estimates alone, and repeating the training survey would add further variation. It cannot rank the models. The table’s standard error measures only how the difference varies among these new sites; the [appendix](#appendix-evidence-and-reproduction) records the numerical check and why that standard error understates the uncertainty.
 
 The broad result is that these two fits have nearly identical predictive performance here. We do not select a winning number of hidden environmental covariates from this tiny difference. Predicting each species’ marginal occurrence also does not test whether the model has recovered joint community structure or the correct number of hidden ecological drivers. A model can give useful single-species probabilities while describing species associations poorly.
 
@@ -375,10 +375,10 @@ prediction_examples$diagnostics |>
 
 | model | Parameter rows | Missing or flagged rows | Largest prediction Rhat | Smallest prediction ESS | Largest prediction MCSE (percentage points) |
 |:---|---:|---:|---:|---:|---:|
-| One hidden environmental covariate | 101 | 2 | 1.004 | 1410.178 | 0.238 |
-| Two hidden environmental covariates | 101 | 0 | 1.003 | 1088.748 | 0.263 |
+| One hidden environmental covariate | 101 | 0 | 1.007 | 871.947 | 0.306 |
+| Two hidden environmental covariates | 101 | 0 | 1.004 | 1393.747 | 0.257 |
 
-There are no flagged rows under these checks. For a species’ average predicted probability, the largest Rhat across both fits is 1.004 and the smallest ESS 1,089, both inside the screens. Nevertheless, the largest Monte Carlo standard error (MCSE) of a species’ average predicted probability is about 0.26 percentage points. This measures numerical uncertainty remaining in that posterior mean, not ecological prediction error. Passing the diagnostic thresholds does not make tiny differences between model scores exact.
+There are no flagged rows under these checks. For a species’ average predicted probability, the largest Rhat across both fits is 1.007 and the smallest ESS 872, both inside the screens. Nevertheless, the largest Monte Carlo standard error (MCSE) of a species’ average predicted probability is about 0.31 percentage points. This measures numerical uncertainty remaining in that posterior mean, not ecological prediction error. Passing the diagnostic thresholds does not make tiny differences between model scores exact.
 
 WAIC, the widely applicable information criterion, is meant to estimate how well a model would predict new observations, with smaller values better. The saved teaching bundle contains the older, legacy score. Retrieve it explicitly with `type = "legacy"`; the default `extractWAIC()` now computes an observed-data site score instead:
 
@@ -399,8 +399,8 @@ tibble(
 
 | model                               | Legacy stored score |
 |:------------------------------------|--------------------:|
-| Two hidden environmental covariates |            24498.09 |
-| One hidden environmental covariate  |            24504.65 |
+| Two hidden environmental covariates |            24498.05 |
+| One hidden environmental covariate  |            24503.86 |
 
 **Do not use this table to choose the better model for unsurveyed sites.** In plain terms, the legacy score rewards fitting the training survey’s own hidden states, not predicting new sites.
 
@@ -420,7 +420,7 @@ The comparison reports the first score minus the second: here, the fit with one 
 
 ### What the rebuilt survey tells us about WAIC
 
-PR \#14 merged on 7 October 2026. We rebuilt this three-sample survey with the same seeds, priors and MCMC schedules. All six fits’ posterior results were identical to those in the previous archive. The following scores use the corrected likelihood, checked on 4,000 of each fit’s 24,000 retained draws, evenly spaced across all four chains.
+This three-sample survey and its fits were last rebuilt on 5 December 2026, with the same seeds and MCMC schedules as before. The following scores use the corrected likelihood, checked on 4,000 of each fit’s 24,000 retained draws, evenly spaced across all four chains.
 
 ``` r
 waic_validation <- readRDS("teaching-data/site-waic-lesson.rds")
@@ -436,8 +436,8 @@ waic_validation$summaries |>
 
 | Model | Observed-data site WAIC | Sites with reliability warnings |
 |:---|---:|---:|
-| One hidden environmental covariate | 23121.33 | 100 |
-| Two hidden environmental covariates | 23119.88 | 99 |
+| One hidden environmental covariate | 23121.12 | 98 |
+| Two hidden environmental covariates | 23120.52 | 100 |
 
 ``` r
 waic_validation$comparisons |>
@@ -452,12 +452,12 @@ waic_validation$comparisons |>
 
 | Draws per model | WAIC difference: one minus two | Paired SE across sites | Approximate Monte Carlo SE |
 |---:|---:|---:|---:|
-| 1000 | 1.68 | 1.16 | 1.50 |
-| 4000 | 1.45 | 0.67 | 0.75 |
+| 1000 | -0.37 | 1.21 | 1.44 |
+| 4000 | 0.61 | 0.65 | 0.75 |
 
-Here the reported difference is **the fit with one hidden environmental covariate minus the fit with two**, so a positive value favours the fit with two. The nominal advantage changes from about 0.47 points with 1,000 draws to 1.31 with 4,000. In the larger check, its across-site SE is about 0.76 and its approximate Monte Carlo SE is 0.73. The latter assumes independent fitting runs and measures numerical uncertainty in posterior averaging. Neither quantity accounts for error in WAIC’s approximation to held-out predictive performance.
+Here the reported difference is **the fit with one hidden environmental covariate minus the fit with two**, so a positive value favours the fit with two. The nominal difference is about -0.37 points with 1,000 draws and 0.61 with 4,000, so even its sign depends on how many draws are used. In the larger check, its across-site SE is about 0.65 and its approximate Monte Carlo SE is 0.75. The latter assumes independent fitting runs and measures numerical uncertainty in posterior averaging. Neither quantity accounts for error in WAIC’s approximation to held-out predictive performance.
 
-**Both models flag 99 of the 100 sites.** A flag means that the posterior variance of a site’s log likelihood exceeds 0.4, a diagnostic that WAIC can be unreliable. It is not evidence that a particular site is ecologically abnormal. Stricter quadrature changes either total score by less than 0.000001, and the final WAIC arithmetic agrees with `loo::waic()`. Thus a numerically accurate calculation can still be an unreliable model-selection criterion.
+**The fit with one hidden environmental covariate flags 98 of the 100 sites, and the fit with two flags 100.** A flag means that the posterior variance of a site’s log likelihood exceeds 0.4, a diagnostic that WAIC can be unreliable. It is not evidence that a particular site is ecologically abnormal. Stricter quadrature changes either total score by less than 0.000001, and the final WAIC arithmetic agrees with `loo::waic()`. Thus a numerically accurate calculation can still be an unreliable model-selection criterion.
 
 **Choosing the number of hidden environmental covariates remains unfinished.** These checks do not justify choosing two, even though two generated the simulation. More posterior draws can reduce Monte Carlo uncertainty; they do not remove the approximation warning. The next scientific check is prediction of complete observed surveys at sites left out of fitting. The independent-site occupancy scores above remain useful, but test a different outcome. September’s earlier two-sample WAIC results remain historical evidence and are not used in this table.
 
@@ -476,4 +476,4 @@ Rscript dev/simstudy/vignette-lesson/prediction-export.R /path/to/full-fits /pat
 Rscript dev/simstudy/vignette-lesson/prediction-verify.R /path/to/full-fits /path/to/new-site-check
 ```
 
-This paragraph records the numerical check behind the statement that the score difference cannot rank the two models. The site-based standard error of the paired Brier difference, about 0.000053, describes variation among new sites **conditional on these fitted predictions**. It excludes Monte Carlo error in the MCMC estimates, variation from repeating the original training survey, and changes to the simulated community. An interval built from this standard error alone can therefore exclude zero, as it does here, without establishing a dependable model advantage. Running the verifier above with `--score-mcse` added also estimates the Monte Carlo standard error of the Brier difference from all retained posterior draws. The estimate is about 0.00026, recorded in the build log kept with the archived full fits, at step “33-prediction-verify-score-mcse”. The observed difference of 0.00021 is therefore only about 0.8 Monte Carlo standard errors from zero. That is numerical uncertainty from MCMC, a different source from the site-based standard error, and a difference this close to it supports withholding a model ranking. The MCSE calculation uses a first-order approximation.
+This paragraph records the numerical check behind the statement that the score difference cannot rank the two models. The site-based standard error of the paired Brier difference, about 0.000058, describes variation among new sites **conditional on these fitted predictions**. It excludes Monte Carlo error in the MCMC estimates, variation from repeating the original training survey, and changes to the simulated community. An interval built from this standard error alone can therefore exclude zero, as it does here, without establishing a dependable model advantage. Running the verifier above with `--score-mcse` added also estimates the Monte Carlo standard error of the Brier difference from all retained posterior draws. The estimate is about 0.00023, recorded in the build log kept with the archived full fits, at step “39-prediction-verify-score-mcse”. The observed difference of 0.00043 is therefore only about 1.9 Monte Carlo standard errors from zero. That is numerical uncertainty from MCMC, a different source from the site-based standard error, and a difference this close to it supports withholding a model ranking. The MCSE calculation uses a first-order approximation.

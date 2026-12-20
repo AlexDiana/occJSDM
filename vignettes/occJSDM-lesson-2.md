@@ -139,12 +139,12 @@ occupancy_results |>
     #> # A tibble: 6 × 8
     #>   arm     Site  species truth     z estimate lower upper
     #>   <chr>   <chr> <chr>   <dbl> <int>    <dbl> <dbl> <dbl>
-    #> 1 perfect 1     OTU_1   0.802     1    0.859 0.645 0.979
-    #> 2 perfect 2     OTU_1   0.992     1    0.922 0.794 0.986
-    #> 3 perfect 3     OTU_1   0.850     1    0.832 0.617 0.954
-    #> 4 perfect 4     OTU_1   0.720     1    0.830 0.536 0.980
-    #> 5 perfect 5     OTU_1   0.816     0    0.620 0.219 0.881
-    #> 6 perfect 6     OTU_1   0.995     1    0.958 0.852 0.996
+    #> 1 perfect 1     OTU_1   0.802     1    0.858 0.638 0.979
+    #> 2 perfect 2     OTU_1   0.992     1    0.922 0.797 0.986
+    #> 3 perfect 3     OTU_1   0.850     1    0.833 0.620 0.955
+    #> 4 perfect 4     OTU_1   0.720     1    0.828 0.524 0.980
+    #> 5 perfect 5     OTU_1   0.816     0    0.625 0.224 0.882
+    #> 6 perfect 6     OTU_1   0.995     1    0.958 0.856 0.996
 
 The following labels and two small formatting functions will keep our figures and tables consistent. They only control presentation; all calculations retain the unrounded values.
 
@@ -361,7 +361,7 @@ Before reading any estimate, check that the chains agree, as the Quickstart does
 
 Two checks do this. Rhat compares the chains: values close to one mean they agree. Effective sample size (ESS) estimates how much independent information the correlated draws of a parameter contain. These are checks on numerical sampling, not checks that the model’s biological conclusions are correct. For your own fit, `returnConvergenceDiagnostics()` gives both for every parameter, as in the Quickstart. Here we read the same checks from the saved file.
 
-We screen at an Rhat of 1.01 and an ESS of 400. `returnConvergenceDiagnostics()` reports the classical statistics from the `coda` package. Treat these screens as a guide, not an exact test.
+We screen at an Rhat of 1.01 and an ESS of 400. `returnConvergenceDiagnostics()` reports the rank-normalised Rhat of Vehtari and others (2021), which is the one the `posterior` package computes, and the effective sample size of the `coda` package. Treat these screens as a guide, not an exact test.
 
 The perfect-observation and default-prior fits each use four chains, 3,000 burn-in iterations and 6,000 retained draws per chain. Below, we will introduce a third fit, with more permissive contamination priors, in “What changes if we are less confident about low contamination?” below. This third fit initially used the same schedule, but its field-contamination rate for OTU_6 was slow to agree across chains, so we extended the fit to 6,000 burn-in and 12,000 retained draws per chain. The first remedy for chains that are slow to agree is a longer run, then a second check, not reading the estimate anyway. A longer run does not always clear every parameter, as the paragraphs after the table show. The table summarises all three fits from our saved runs.
 
@@ -399,13 +399,13 @@ parameter_diagnostics |>
 
 | Fit | Largest parameter Rhat | Smallest parameter ESS | Largest occupancy-probability Rhat | Parameters above Rhat 1.01 |
 |:---|---:|---:|---:|---:|
-| Perfect observation | 1.002 | 2091.900 | 1.002 | 0 |
-| PCR observations: default priors | 1.006 | 906.616 | 1.008 | 0 |
-| PCR observations: more permissive FP priors | 1.016 | 343.432 | 1.004 | 2 |
+| Perfect observation | 1.002 | 2096.250 | 1.002 | 0 |
+| PCR observations: default priors | 1.005 | 890.467 | 1.005 | 0 |
+| PCR observations: more permissive FP priors | 1.015 | 433.349 | 1.014 | 3 |
 
 The parameter diagnostic checks cover the occupancy intercepts (`beta0_psi`) and slopes (`beta_psi`), the collection coefficients (`beta_theta`) and the detection and false-positive rates (`p`, `q` and `theta0`). The hidden environmental covariates can swap places or flip sign between chains without changing the fit, so they are checked only through the occupancy probabilities. Passing means the chains agree, not that the estimates are right: the recovery errors and field-stage false positives shown below come from fits that pass.
 
-The perfect-observation and default-prior fits pass both screens. However, even after its run was extended, the alternative-prior fit has 2 parameters outside one screen or the other, with a largest Rhat of 1.016 and a smallest ESS of 343. The table lists them; `label1` and `label2` give the covariate, species or primer.
+The perfect-observation and default-prior fits pass both screens. However, even after its run was extended, the alternative-prior fit has 3 parameters outside one screen or the other, with a largest Rhat of 1.015 and a smallest ESS of 433. The table lists them; `label1` and `label2` give the covariate, species or primer.
 
 ``` r
 lesson$diagnostics$alternative |>
@@ -416,8 +416,9 @@ lesson$diagnostics$alternative |>
 
 | param      | label1      | label2 |  rhat |     ess |
 |:-----------|:------------|:-------|------:|--------:|
-| beta_theta | (Intercept) | OTU_6  | 1.016 | 343.432 |
-| theta0     | OTU_6       | 1      | 1.014 | 385.009 |
+| beta0_psi  | OTU_6       | 1      | 1.014 | 769.303 |
+| beta_theta | (Intercept) | OTU_6  | 1.012 | 490.852 |
+| theta0     | OTU_6       | 1      | 1.015 | 433.349 |
 
 Treat small differences under those alternative priors cautiously; we do not claim that every parameter has fully converged.
 
@@ -560,24 +561,24 @@ error_summary |>
 
 | Fit | True probability group | Species-site pairs | Mean truth | Mean estimate | Signed error (points) | Absolute error (points) |
 |:---|:---|---:|:---|:---|:---|:---|
-| Perfect observation | All | 1000 | 51.2% | 50.6% | -0.6 | 11.0 |
-| Perfect observation | Below 20% | 257 | 6.5% | 12.7% | 6.2 | 7.3 |
+| Perfect observation | All | 1000 | 51.2% | 50.6% | -0.7 | 11.0 |
+| Perfect observation | Below 20% | 257 | 6.5% | 12.7% | 6.1 | 7.3 |
 | Perfect observation | 20% to 80% | 469 | 52.4% | 52.8% | 0.4 | 13.6 |
-| Perfect observation | Above 80% | 274 | 91.2% | 82.4% | -8.8 | 9.8 |
-| PCR observations: default priors | All | 1000 | 51.2% | 51.6% | 0.3 | 15.5 |
+| Perfect observation | Above 80% | 274 | 91.2% | 82.3% | -8.8 | 9.9 |
+| PCR observations: default priors | All | 1000 | 51.2% | 51.6% | 0.4 | 15.4 |
 | PCR observations: default priors | Below 20% | 257 | 6.5% | 18.2% | 11.7 | 13.0 |
-| PCR observations: default priors | 20% to 80% | 469 | 52.4% | 55.5% | 3.0 | 17.0 |
-| PCR observations: default priors | Above 80% | 274 | 91.2% | 76.2% | -15.0 | 15.3 |
+| PCR observations: default priors | 20% to 80% | 469 | 52.4% | 55.4% | 3.0 | 16.9 |
+| PCR observations: default priors | Above 80% | 274 | 91.2% | 76.4% | -14.8 | 15.1 |
 
-Both fits have error. Averaged over all species-site pairs, an estimate is ``` r``format_points(summary_value("perfect", "All", "mae")) ``` percentage points from the truth with perfect observations and 15.5 with PCR observations.
+Both fits have error. Averaged over all species-site pairs, an estimate is ``` r``format_points(summary_value("perfect", "All", "mae")) ``` percentage points from the truth with perfect observations and 15.4 with PCR observations.
 
 Between 20% and 80% occupancy, the error is mostly **noise** (scatter equally on both sides of the truth): the mean signed error is only 0.4 points with perfect observations and 3.0 with PCR observations. Note that these mean values are small because the negative and positive errors are largely cancelling out. Also, as expected, the PCR-observation estimates are somewhat noisier, because PCR observations contain both false negatives and false positives.
 
 However, at low (\<20%) and high (\>80%) occupancy, the error is also **bias**: the **pull towards the middle** seen in the figure.
 
-- Below 20%, estimates are on average 6.2 points too high with perfect observations and 11.7 with PCR observations.
+- Below 20%, estimates are on average 6.1 points too high with perfect observations and 11.7 with PCR observations.
 
-- Above 80%, estimates are on average 8.8 points too low with perfect observations and 15.0 with PCR observations.
+- Above 80%, estimates are on average 8.8 points too low with perfect observations and 14.8 with PCR observations.
 
 In short, where a species’ occupancy probability is low, expect model estimates that are too high, and where occupancy probability is high, estimates that are too low. “Why low and high probabilities are pulled towards the middle”, below, explains why.
 
@@ -604,9 +605,9 @@ ggplot(one_species_results, aes(x = truth, y = estimate, colour = arm)) +
 <figcaption aria-hidden="true">One species, OTU_10, at every site. Points are posterior means and bars are 95% credible intervals. The black diagonal is perfect recovery; a bar that crosses it contains the true probability. Intervals describe uncertainty; they do not ensure that the true value is recovered.</figcaption>
 </figure>
 
-If the intervals were calibrated correctly, about 95% of them would contain the true probability (i.e. cross the 1:1 line). Across all 1,000 species-site pairs, they do so 89.5% of the time in the perfect-observation fit and 77.0% in the PCR fit.
+If the intervals were calibrated correctly, about 95% of them would contain the true probability (i.e. cross the 1:1 line). Across all 1,000 species-site pairs, they do so 89.2% of the time in the perfect-observation fit and 77.3% in the PCR fit.
 
-Thus the intervals are somewhat too narrow: in the PCR fit, 23.0% of them miss the truth, not 5%. Most misses are near misses, and they are most common at low and high occupancy, where the estimates are biased. Hence, read a 95% interval from occJSDM as an underestimate of uncertainty, and therefore be wary of conclusions that rest at the edge of an interval, especially when the estimate is low or high.
+Thus the intervals are somewhat too narrow: in the PCR fit, 22.7% of them miss the truth, not 5%. Most misses are near misses, and they are most common at low and high occupancy, where the estimates are biased. Hence, read a 95% interval from occJSDM as an underestimate of uncertainty, and therefore be wary of conclusions that rest at the edge of an interval, especially when the estimate is low or high.
 
 The README’s [known limitations](https://github.com/AlexDiana/occJSDM#known-limitations) record that interval coverage has not been established; read these intervals as the model’s uncertainty.
 
@@ -672,7 +673,7 @@ ggplot(detection_rates, aes(x = estimate, y = species)) +
 <figcaption aria-hidden="true">Black crosses are the true rates for positive read results. Red-orange estimates and 95% credible intervals come from the default two-stage fit. Horizontal scales differ so that small false-positive rates are readable. Laboratory rates differ by primer; field-stage contamination has one rate per species.</figcaption>
 </figure>
 
-The laboratory rates are recovered well: 37 of the 40 intervals for `p` and `q` contain the true value. The intervals are comparatively narrow, none wider than 79% of its estimate, because every sample’s twelve PCRs (six per primer) give the model many repeated laboratory results to learn from. The field-stage false-positive rate is harder: 9 of its 10 intervals contain the true value, but they are wide, from 88% to 334% of the estimate and reaching up to 20.8%. They are wide because field-stage contamination happens only at unoccupied sites, and a contaminated sample looks like any other sample with DNA.
+The laboratory rates are recovered well: 37 of the 40 intervals for `p` and `q` contain the true value. The intervals are comparatively narrow, none wider than 79% of its estimate, because every sample’s twelve PCRs (six per primer) give the model many repeated laboratory results to learn from. The field-stage false-positive rate is harder: 9 of its 10 intervals contain the true value, but they are wide, from 87% to 330% of the estimate and reaching up to 20.0%. They are wide because field-stage contamination happens only at unoccupied sites, and a contaminated sample looks like any other sample with DNA.
 
 The black crosses for `p` and `q` are lower than the simulator’s settings in Lesson 0, because some simulated laboratory events produce zero reads and so never appear as positives. [Lesson 0](occJSDM-lesson-0.md#specify-the-observation-model-decide-how-collection-and-pcr-can-fail) explains how the simulator turns events into read counts.
 
@@ -834,10 +835,10 @@ case_results |>
 
 | Case | True site state | Estimated chance site was occupied | True focal sample state | Estimated chance DNA was in focal sample |
 |:---|:---|:---|:---|:---|
-| Weak true detection | Present | 54.4% | DNA present | 17.4% |
-| Laboratory false positive | Present | 98.3% | DNA absent | 1.8% |
-| Strong true detection | Present | 98.3% | DNA present | 100.0% |
-| Field-stage false positive | Absent | 0.6% | DNA present | 100.0% |
+| Weak true detection | Present | 55.4% | DNA present | 17.9% |
+| Laboratory false positive | Present | 98.5% | DNA absent | 1.8% |
+| Strong true detection | Present | 98.4% | DNA present | 100.0% |
+| Field-stage false positive | Absent | 0.7% | DNA present | 100.0% |
 
 The paragraphs below take each case’s identifiers from `lesson$cases` and count its site’s positive PCRs from `case_observations`, so they describe whichever cases the selection rule picked.
 
@@ -865,17 +866,17 @@ list_samples <- function(samples) {
 }
 ```
 
-**Weak true detection:** OTU_1 really occupied site 6 and its DNA was in sample 18, but only 2 of the 12 PCRs from that sample were positive. Its DNA did not enter the site’s other samples, 16 and 17, which have no positive PCRs. The model gives a 54.4% probability that the site was occupied, but only a 17.4% probability that DNA was in this sample. It therefore leaves the genuine site occurrence uncertain while tending to miss the DNA in this particular sample. This is a useful example of the two questions receiving different answers, not a wholly successful classification.
+**Weak true detection:** OTU_1 really occupied site 6 and its DNA was in sample 18, but only 2 of the 12 PCRs from that sample were positive. Its DNA did not enter the site’s other samples, 16 and 17, which have no positive PCRs. The model gives a 55.4% probability that the site was occupied, but only a 17.9% probability that DNA was in this sample. It therefore leaves the genuine site occurrence uncertain while tending to miss the DNA in this particular sample. This is a useful example of the two questions receiving different answers, not a wholly successful classification.
 
-**Laboratory false positive:** sample 1 at site 1 did not contain OTU_1 DNA, yet 1 of its 12 PCRs was positive. The model gives only a 1.8% probability that DNA was in the sample. However, OTU_1 really was present at the site, and the model gives a 98.3% probability that the site was occupied. A false-positive PCR does not require the species to be absent from the entire site. Collection failure and a laboratory false positive can occur together.
+**Laboratory false positive:** sample 1 at site 1 did not contain OTU_1 DNA, yet 1 of its 12 PCRs was positive. The model gives only a 1.8% probability that DNA was in the sample. However, OTU_1 really was present at the site, and the model gives a 98.5% probability that the site was occupied. A false-positive PCR does not require the species to be absent from the entire site. Collection failure and a laboratory false positive can occur together.
 
-**Strong true detection:** OTU_1 really occupied site 22. Its DNA entered samples 65 and 66, and repeated PCRs detect it in each (5 and 8 positive PCRs). Sample 64 contains no DNA of the species and has no positive PCRs. The fitted probability of site presence is 98.3%, and the probability of DNA in the focal sample is 100.0%. Here the strong evidence leads to the correct interpretation.
+**Strong true detection:** OTU_1 really occupied site 22. Its DNA entered samples 65 and 66, and repeated PCRs detect it in each (5 and 8 positive PCRs). Sample 64 contains no DNA of the species and has no positive PCRs. The fitted probability of site presence is 98.4%, and the probability of DNA in the focal sample is 100.0%. Here the strong evidence leads to the correct interpretation.
 
-**Field-stage false positive:** OTU_10 was absent from site 1, but the simulation contaminated sample 2 with its DNA. That sample has 9 positive PCRs; samples 1 and 3 contain no DNA of the species, and have 2 laboratory false-positive PCRs between them. The model correctly concludes that sample 2 contains DNA (100.0%), and correctly gives only a 0.6% probability that the site was occupied. This case was selected by the stated rule, not because of the model’s answer. The table of all positive samples below shows that field-stage false positives are not always rejected this clearly.
+**Field-stage false positive:** OTU_10 was absent from site 1, but the simulation contaminated sample 2 with its DNA. That sample has 9 positive PCRs; samples 1 and 3 contain no DNA of the species, and have 2 laboratory false-positive PCRs between them. The model correctly concludes that sample 2 contains DNA (100.0%), and correctly gives only a 0.7% probability that the site was occupied. This case was selected by the stated rule, not because of the model’s answer. The table of all positive samples below shows that field-stage false positives are not always rejected this clearly.
 
 Thus, more PCRs can establish DNA presence in a tube, while the other field samples at a site are the evidence about occurrence there. Neither type of replication guarantees a correct answer. The model treats each contamination event as independent, so contamination shared across field samples or laboratory batches is not represented. A shared contamination event would look like extra evidence that the species is present.
 
-Do not confuse these conditional site-presence probabilities with the underlying occupancy probabilities. For OTU_10 at site 1, the true occupancy probability was 1.9%, and the fitted underlying probability is 1.9%. The conditional probability above, 0.6%, answers a different question: after seeing this site’s PCR results, how likely is it that this particular site was occupied?
+Do not confuse these conditional site-presence probabilities with the underlying occupancy probabilities. For OTU_10 at site 1, the true occupancy probability was 1.9%, and the fitted underlying probability is 1.9%. The conditional probability above, 0.7%, answers a different question: after seeing this site’s PCR results, how likely is it that this particular site was occupied?
 
 ### Collection conditions
 
@@ -930,18 +931,18 @@ sample_context |>
 
 | Case | Sample | True DNA state | Fitted DNA probability | Collection covariate | True collection probability | Fitted collection probability |
 |:---|---:|:---|:---|---:|:---|:---|
-| Weak true detection | 16 | Absent | 0.8% | 1.90 | 78.3% | 83.1% |
+| Weak true detection | 16 | Absent | 1.0% | 1.90 | 78.3% | 83.0% |
 | Weak true detection | 17 | Absent | 0.0% | -1.59 | 9.9% | 5.4% |
-| Weak true detection | 18 | Present | 17.4% | 0.46 | 46.1% | 44.2% |
-| Laboratory false positive | 1 | Absent | 1.8% | 0.05 | 36.1% | 31.4% |
-| Laboratory false positive | 2 | Present | 98.6% | 0.16 | 38.7% | 34.7% |
-| Laboratory false positive | 3 | Present | 97.9% | 1.65 | 73.7% | 78.4% |
+| Weak true detection | 18 | Present | 17.9% | 0.46 | 46.1% | 44.1% |
+| Laboratory false positive | 1 | Absent | 1.8% | 0.05 | 36.1% | 31.3% |
+| Laboratory false positive | 2 | Present | 98.5% | 0.16 | 38.7% | 34.6% |
+| Laboratory false positive | 3 | Present | 98.0% | 1.65 | 73.7% | 78.2% |
 | Strong true detection | 64 | Absent | 0.0% | -1.57 | 10.1% | 5.5% |
-| Strong true detection | 65 | Present | 100.0% | 1.51 | 71.0% | 75.4% |
-| Strong true detection | 66 | Present | 100.0% | 0.29 | 41.9% | 38.8% |
-| Field-stage false positive | 1 | Absent | 0.0% | 0.05 | not applicable | 73.6% |
-| Field-stage false positive | 2 | Present | 100.0% | 0.16 | not applicable | 75.1% |
-| Field-stage false positive | 3 | Absent | 0.0% | 1.65 | not applicable | 88.7% |
+| Strong true detection | 65 | Present | 100.0% | 1.51 | 71.0% | 75.2% |
+| Strong true detection | 66 | Present | 100.0% | 0.29 | 41.9% | 38.7% |
+| Field-stage false positive | 1 | Absent | 0.0% | 0.05 | not applicable | 73.5% |
+| Field-stage false positive | 2 | Present | 100.0% | 0.16 | not applicable | 75.0% |
+| Field-stage false positive | 3 | Absent | 0.0% | 1.65 | not applicable | 88.6% |
 
 The true collection probability applies only if the species occupies the site. OTU_10 was absent from site 1, so for every sample in the field-stage case it is not applicable: DNA entered sample 2 through contamination instead.
 
@@ -949,7 +950,7 @@ The last two columns answer the collection question. They differ from the “Fit
 
 In the code, `intercept + slope * covariate` is the true collection score for a particular species and sample. `plogis()` converts that score to a probability between zero and one. The same logistic conversion links every covariate score in the model to a probability, occupancy included. The fitted collection probabilities in the final column come from the posterior summaries; they are not calculated using the true coefficients.
 
-For the weak true case, samples 16 and 17 have no positive PCRs, and the model gives each at most 0.8% probability of containing DNA; the simulation confirms that none did. Sample 18 has only 2 positives and fitted DNA-presence probability 17.4%. The site probability, 54.4%, is well below the fitted underlying occupancy probability at this site, 86.3%: three samples with only 2 positive PCRs between them count against presence. This interpretation uses the other samples and the ecological model as well as the focal sample’s PCRs; the simulation reveals that discounting sample 18 was a mistake.
+For the weak true case, samples 16 and 17 have no positive PCRs, and the model gives each at most 1.0% probability of containing DNA; the simulation confirms that none did. Sample 18 has only 2 positives and fitted DNA-presence probability 17.9%. The site probability, 55.4%, is well below the fitted underlying occupancy probability at this site, 86.3%: three samples with only 2 positive PCRs between them count against presence. This interpretation uses the other samples and the ecological model as well as the focal sample’s PCRs; the simulation reveals that discounting sample 18 was a mistake.
 
 ### Every positive sample in the survey
 
@@ -1000,9 +1001,9 @@ positive_sample_summary |>
 
 | Category | Samples | Actually contained DNA | Mean fitted DNA probability | Actually occupied sites | Mean fitted site probability |
 |:---|---:|:---|:---|:---|:---|
-| Field-stage false positive | 90 | 100.0% | 97.2% | 0.0% | 47.3% |
-| Laboratory false positive | 781 | 0.0% | 1.4% | 34.1% | 34.6% |
-| True detection | 794 | 100.0% | 98.3% | 100.0% | 93.7% |
+| Field-stage false positive | 90 | 100.0% | 97.2% | 0.0% | 47.1% |
+| Laboratory false positive | 781 | 0.0% | 1.4% | 34.1% | 34.7% |
+| True detection | 794 | 100.0% | 98.3% | 100.0% | 93.8% |
 
 This table counts species-sample pairs, so the same species-site can occur up to three times. It describes these simulated positive samples, not a universal false-positive rate for occJSDM. The simulation’s source labels also do not exhaust every contamination mechanism possible in a real survey.
 
@@ -1064,10 +1065,10 @@ field_stage_summary |>
 
 | Other samples at the site | Samples | Mean fitted DNA probability | Mean fitted occupancy probability | Mean fitted site probability |
 |:---|---:|:---|:---|:---|
-| Other samples have only laboratory false positives | 42 | 98.0% | 35.3% | 38.5% |
-| Every other sample negative | 38 | 95.6% | 37.7% | 44.3% |
-| Another sample also contaminated | 6 | 100.0% | 50.1% | 95.9% |
-| One other sample contaminated, one with a laboratory false positive | 4 | 100.0% | 50.4% | 94.4% |
+| Other samples have only laboratory false positives | 42 | 98.0% | 35.3% | 38.4% |
+| Every other sample negative | 38 | 95.7% | 37.6% | 44.1% |
+| Another sample also contaminated | 6 | 100.0% | 50.5% | 96.0% |
+| One other sample contaminated, one with a laboratory false positive | 4 | 100.0% | 50.2% | 94.5% |
 
 ``` r
 # The negative samples beside a lone contaminated sample.
@@ -1085,15 +1086,15 @@ best_habitat <- slice_max(lone_contaminated, occupancy_estimate, n = 1)
 
 Laboratory false positives are caught by PCR replication within the sample. Across the 781 samples whose positives all came from the laboratory, the mean fitted probability that DNA was in the sample is only 1.4%. Field-stage false positives are different, and the difference is a limit of field replication, not a flaw in how the model treats contamination. Such a sample genuinely contains the species’ DNA, so at the sample level it is indistinguishable from a true positive. The model rightly gives it a high probability of DNA presence (97.2% on average over the 90 such samples).
 
-At the site level, the survey data’s only evidence against site presence is the site’s other field samples. The habitat-based occupancy probability also weighs in, as the paragraphs below show. With three samples per site, the field-stage false-positive samples get a mean site probability of 47.3%. The table above splits them by what the site’s other samples show. There are 38 with every other sample negative (mean 44.3%), 42 where the other samples carry only laboratory false positives (38.5%), 6 with another sample also contaminated (95.9%) and 4 with one of each (94.4%).
+At the site level, the survey data’s only evidence against site presence is the site’s other field samples. The habitat-based occupancy probability also weighs in, as the paragraphs below show. With three samples per site, the field-stage false-positive samples get a mean site probability of 47.1%. The table above splits them by what the site’s other samples show. There are 38 with every other sample negative (mean 44.1%), 42 where the other samples carry only laboratory false positives (38.4%), 6 with another sample also contaminated (96.0%) and 4 with one of each (94.5%).
 
-Extra laboratory false positives beside a contaminated sample do not raise the site probability. The model recognises those samples as containing no DNA (mean fitted DNA probability 0.7%), so they count much as negatives do. That group’s habitat is also slightly poorer (mean fitted occupancy probability 35.3% against 37.7% for the 38 with every other sample negative).
+Extra laboratory false positives beside a contaminated sample do not raise the site probability. The model recognises those samples as containing no DNA (mean fitted DNA probability 0.7%), so they count much as negatives do. That group’s habitat is also slightly poorer (mean fitted occupancy probability 35.3% against 37.6% for the 38 with every other sample negative).
 
-A lone contaminated sample beside negative samples leaves its site at a substantial probability on average: the 38 such samples average 44.3%, but they range from 0.7% to 89.4%. The model sees the contaminated sample’s DNA (mean fitted DNA probability 95.6%). That DNA could have come from a species occupying the site or from field contamination, which the default prior expects to be uncommon (prior mean 4.8%). The negatives beside it count against occupancy, but only partly, because even at an occupied site DNA enters each sample only with the collection probability. For the 76 negative samples beside these contaminated ones, the fitted collection probability averages 59.2%.
+A lone contaminated sample beside negative samples leaves its site at a substantial probability on average: the 38 such samples average 44.1%, but they range from 0.9% to 89.0%. The model sees the contaminated sample’s DNA (mean fitted DNA probability 95.7%). That DNA could have come from a species occupying the site or from field contamination, which the default prior expects to be uncommon (prior mean 4.8%). The negatives beside it count against occupancy, but only partly, because even at an occupied site DNA enters each sample only with the collection probability. For the 76 negative samples beside these contaminated ones, the fitted collection probability averages 59.2%.
 
-The model weighs the DNA and the negatives using three inputs. The first is the fitted occupancy probability, which says how suitable the site’s habitat is from its measured and estimated hidden environmental covariates. The others are the collection probability and the contamination prior. Here the DNA and the negatives roughly cancel, so the site probability falls back near the fitted occupancy probability. The fitted occupancy probability averages 37.7% for these species and sites, and each site probability is on average 12.3 percentage points from its own.
+The model weighs the DNA and the negatives using three inputs. The first is the fitted occupancy probability, which says how suitable the site’s habitat is from its measured and estimated hidden environmental covariates. The others are the collection probability and the contamination prior. Here the DNA and the negatives roughly cancel, so the site probability falls back near the fitted occupancy probability. The fitted occupancy probability averages 37.6% for these species and sites, and each site probability is on average 12.2 percentage points from its own.
 
-So a contaminated sample in poor habitat is rejected, and one in good habitat is not. For the species and site with the lowest fitted occupancy probability (0.3%) the lone contaminated sample leaves a site probability of 0.7%, and for the one with the highest (81.7%) it leaves 89.4%. The lesson’s own field-stage case is a contaminated sample in poor habitat, though it is not one of these 38. Its other samples carry laboratory false positives (see the case above), so it is in the group of 42. Its fitted occupancy probability is 1.9% and its site probability 0.6%.
+So a contaminated sample in poor habitat is rejected, and one in good habitat is not. For the species and site with the lowest fitted occupancy probability (0.3%) the lone contaminated sample leaves a site probability of 0.9%, and for the one with the highest (81.7%) it leaves 89.0%. The lesson’s own field-stage case is a contaminated sample in poor habitat, though it is not one of these 38. Its other samples carry laboratory false positives (see the case above), so it is in the group of 42. Its fitted occupancy probability is 1.9% and its site probability 0.7%.
 
 The simulated contamination rates, 2% to 8% per sample in the field and 2.5% to 6.5% per PCR in the laboratory (Lesson 0’s settings), sit inside what the default priors assume. This is therefore the default-prior fit on a survey run with good practice. The practical advice follows. More field samples per site, not more PCRs, are what guard site occupancy against contamination at collection, while PCR replication guards against laboratory false positives.
 
@@ -1165,7 +1166,7 @@ ggplot(case_comparison, aes(x = estimate, y = case, colour = arm, shape = arm)) 
 <figcaption aria-hidden="true">Each estimate is a posterior probability about an actual 0/1 state. Black crosses reveal those states. The red-orange circle and grey triangle use exactly the same PCR observations but different contamination priors. These probabilities are not estimates of the true occupancy probability.</figcaption>
 </figure>
 
-Under the alternative priors, the field-stage false-positive case receives 0.6% probability of site presence, close to its 0.6% under the default priors. Although this case is rejected under both priors, loosening the contamination priors does not resolve field-stage false positives across the survey. Their mean site probability is 41.5% under the alternative priors, against 47.3% under the default priors, because the ambiguity is in the data, not the prior. Across all 1,000 species-site pairs, mean absolute occupancy error changes from 15.5 to 16.3 percentage points. The alternative priors therefore worsen overall recovery in this dataset. We did not tune them to get any particular answer. On your own survey, refitting under a more permissive contamination prior is a way to see whether your key conclusions depend on the contamination assumption.
+Under the alternative priors, the field-stage false-positive case receives 0.5% probability of site presence, close to its 0.7% under the default priors. Although this case is rejected under both priors, loosening the contamination priors does not resolve field-stage false positives across the survey. Their mean site probability is 41.4% under the alternative priors, against 47.1% under the default priors, because the ambiguity is in the data, not the prior. Across all 1,000 species-site pairs, mean absolute occupancy error changes from 15.4 to 16.3 percentage points. The alternative priors therefore worsen overall recovery in this dataset. We did not tune them to get any particular answer. On your own survey, refitting under a more permissive contamination prior is a way to see whether your key conclusions depend on the contamination assumption.
 
 When laboratory contamination is in fact far above what the default priors assume, a separate simulation study found one species’ chains settling on two different explanations of the same observations. [Lesson 3](occJSDM-lesson-3.md#when-chains-settle-on-two-different-explanations) shows how to check a fit for this.
 
@@ -1216,7 +1217,7 @@ unbalanced_fit <- occJSDM::runOccJSDM(
 )
 ```
 
-The fit runs. Its mean absolute occupancy error over all 1,000 species-site pairs is 15.4 points, against 15.5 for the complete survey; the appendix compares the two fits with truth in full. Unequal replication at the other levels is accepted too: samples can have different numbers of primers, and primers different numbers of PCRs, because the model takes these numbers from the rows of `info` rather than assuming a fixed design. One of the package’s tests fits exactly such a survey. The practical message: drop the rows of a lost sample, keep the IDs of the samples that remain, and change nothing else.
+The fit runs. Its mean absolute occupancy error over all 1,000 species-site pairs is 15.5 points, against 15.4 for the complete survey; the appendix compares the two fits with truth in full. Unequal replication at the other levels is accepted too: samples can have different numbers of primers, and primers different numbers of PCRs, because the model takes these numbers from the rows of `info` rather than assuming a fixed design. One of the package’s tests fits exactly such a survey. The practical message: drop the rows of a lost sample, keep the IDs of the samples that remain, and change nothing else.
 
 ## What this lesson showed
 
@@ -1328,14 +1329,14 @@ replication_errors |>
 
 | Fit | Sites | Species-site pairs | Mean truth | Mean estimate | Signed error (points) | Absolute error (points) |
 |:---|:---|---:|:---|:---|:---|:---|
-| Original: 300 samples | All 100 sites | 1000 | 51.2% | 51.6% | 0.3 | 15.5 |
-| Reduced: 297 samples | All 100 sites | 1000 | 51.2% | 51.6% | 0.3 | 15.4 |
-| Original: 300 samples | Three sites with one sample removed | 30 | 52.5% | 51.7% | -0.8 | 13.6 |
-| Reduced: 297 samples | Three sites with one sample removed | 30 | 52.5% | 51.7% | -0.8 | 13.4 |
+| Original: 300 samples | All 100 sites | 1000 | 51.2% | 51.6% | 0.4 | 15.4 |
+| Reduced: 297 samples | All 100 sites | 1000 | 51.2% | 51.5% | 0.3 | 15.5 |
+| Original: 300 samples | Three sites with one sample removed | 30 | 52.5% | 51.8% | -0.8 | 13.5 |
+| Reduced: 297 samples | Three sites with one sample removed | 30 | 52.5% | 51.6% | -0.9 | 13.4 |
 
-The full-community mean absolute error is 15.5 percentage points in the original fit and 15.4 in the reduced one. **This single deletion and fit do not estimate the general effect of losing samples.** The two fits also use different MCMC seeds. Comparing their answers demonstrates a working input with unequal replication; a study of sample loss would repeat survey generation, deletion and fitting. It would also measure how much the answers vary from one run of the sampler to the next.
+The full-community mean absolute error is 15.4 percentage points in the original fit and 15.5 in the reduced one. **This single deletion and fit do not estimate the general effect of losing samples.** The two fits also use different MCMC seeds. Comparing their answers demonstrates a working input with unequal replication; a study of sample loss would repeat survey generation, deletion and fitting. It would also measure how much the answers vary from one run of the sampler to the next.
 
-Check the convergence diagnostics before drawing further conclusions. The first table below lists every parameter from `returnConvergenceDiagnostics()` that has a missing Rhat or ESS, an Rhat above 1.01 or an ESS below 400. It has 0 rows for this fit, and the largest parameter Rhat is 1.009. Had a parameter been flagged, we would report it rather than choose another seed or silently extend the fit.
+Check the convergence diagnostics before drawing further conclusions. The first table below lists every parameter from `returnConvergenceDiagnostics()` that has a missing Rhat or ESS, an Rhat above 1.01 or an ESS below 400. It has 0 rows for this fit, and the largest parameter Rhat is 1.007. Had a parameter been flagged, we would report it rather than choose another seed or silently extend the fit.
 
 ``` r
 unbalanced_lesson$diagnostics |>
@@ -1360,9 +1361,9 @@ unbalanced_lesson$cells |>
 
 | probabilities | max_Rhat |  min_ESS | flagged |
 |--------------:|---------:|---------:|--------:|
-|          1000 |    1.007 | 1279.074 |       0 |
+|          1000 |    1.005 | 1190.593 |       0 |
 
-The first table comes from the package’s `returnConvergenceDiagnostics()`, which is the check to use on your own fit. The second is this lesson’s extra check, on the occupancy probabilities reconstructed for every draw: 1,000 of the 1,000 pass these thresholds, with maximum Rhat 1.007 and minimum ESS 1279. These measures ask how well chains explored their distributions. They do not establish accuracy against ecological truth, which is why the paired truth figures and error table remain necessary.
+The first table comes from the package’s `returnConvergenceDiagnostics()`, which is the check to use on your own fit. The second is this lesson’s extra check, on the occupancy probabilities reconstructed for every draw: 1,000 of the 1,000 pass these thresholds, with maximum Rhat 1.005 and minimum ESS 1191. These measures ask how well chains explored their distributions. They do not establish accuracy against ecological truth, which is why the paired truth figures and error table remain necessary.
 
 ### Why the survey has three field samples per site
 
@@ -1395,4 +1396,4 @@ This truth join is valid for the unchanged teaching dataset. If you simulate new
 
 The figures are rendered from a compact saved bundle, not refitted while knitting the vignette. The bundle retains the complete simulation, generating inputs, case-selection rules, posterior summaries, source hashes, seeds, diagnostics and the hashes of the full fits. The original package examples `sampledata` and `sampleresults` are separate and are not used here.
 
-The fits were run at occJSDM revision **5290373**. The simulation seed is **20260919**. The recorded R version is **R version 4.6.1 (2026-06-24)**. The complete package versions for each fit are retained in `lesson$manifests[["default"]]$session`, and likewise for the other fits. Instructions for regenerating the full fits and this compact bundle are in [the lesson build README](https://github.com/AlexDiana/occJSDM/blob/main/dev/simstudy/vignette-lesson/README.md). The compact bundle is [teaching-data/nonspatial-lesson.rds](teaching-data/nonspatial-lesson.rds). All figure code is displayed above.
+The fits were run at occJSDM revision **2207da1**. The simulation seed is **20260919**. The recorded R version is **R version 4.6.1 (2026-06-24)**. The complete package versions for each fit are retained in `lesson$manifests[["default"]]$session`, and likewise for the other fits. Instructions for regenerating the full fits and this compact bundle are in [the lesson build README](https://github.com/AlexDiana/occJSDM/blob/main/dev/simstudy/vignette-lesson/README.md). The compact bundle is [teaching-data/nonspatial-lesson.rds](teaching-data/nonspatial-lesson.rds). All figure code is displayed above.

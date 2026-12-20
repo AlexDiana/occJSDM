@@ -150,12 +150,12 @@ head(diagnostics[, c("param", "label1", "label2", "rhat", "ess")])
     #> # A tibble: 6 × 5
     #>   param     label1                  label2  rhat   ess
     #>   <chr>     <chr>                   <chr>  <dbl> <dbl>
-    #> 1 beta0_psi Mammalia_Carnivora_1    1      1.00  1122.
-    #> 2 beta0_psi Mammalia_Carnivora_2    1      1.000 1174.
-    #> 3 beta0_psi Mammalia_Carnivora_3    1      1.01  1013.
-    #> 4 beta0_psi Mammalia_Artiodactyla_1 1      1.00   788.
-    #> 5 beta0_psi Mammalia_Artiodactyla_2 1      1.000  881.
-    #> 6 beta0_psi Mammalia_Artiodactyla_3 1      1.00   791.
+    #> 1 beta0_psi Mammalia_Carnivora_1    1       1.00 1122.
+    #> 2 beta0_psi Mammalia_Carnivora_2    1       1.00 1174.
+    #> 3 beta0_psi Mammalia_Carnivora_3    1       1.00 1013.
+    #> 4 beta0_psi Mammalia_Artiodactyla_1 1       1.00  788.
+    #> 5 beta0_psi Mammalia_Artiodactyla_2 1       1.00  881.
+    #> 6 beta0_psi Mammalia_Artiodactyla_3 1       1.00  791.
 
 ``` r
 dim(diagnostics)
@@ -168,7 +168,7 @@ summary(diagnostics$rhat)
 ```
 
     #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-    #>  0.9998  1.0001  1.0006  1.0015  1.0019  1.0152
+    #>  0.9996  1.0002  1.0007  1.0014  1.0017  1.0086
 
 ``` r
 summary(diagnostics$ess)
@@ -200,21 +200,15 @@ flagged <- diagnostics[diagnostics$rhat > 1.01 | diagnostics$ess < 400,
 flagged
 ```
 
-    #> # A tibble: 10 × 5
-    #>    param      label1                  label2                   rhat   ess
-    #>    <chr>      <chr>                   <chr>                   <dbl> <dbl>
-    #>  1 beta0_psi  Mammalia_Eulipotyphla_2 1                        1.01  509.
-    #>  2 beta_psi   elevation               Mammalia_Rodentia_1      1.01  651.
-    #>  3 beta_psi   elevation               Mammalia_Eulipotyphla_2  1.01  721.
-    #>  4 beta_psi   elevation               Amphibia_Anura_3         1.01  854.
-    #>  5 beta_psi   hmi                     Mammalia_Artiodactyla_1  1.01  733.
-    #>  6 beta_psi   protectedprotected      Mammalia_Carnivora_3     1.02  604.
-    #>  7 beta_psi   protectedprotected      Mammalia_Rodentia_1      1.00  291.
-    #>  8 beta_psi   protectedprotected      Mammalia_Eulipotyphla_2  1.01  240.
-    #>  9 beta_psi   protectedprotected      Amphibia_Anura_3         1.00  399.
-    #> 10 beta_theta (Intercept)             Mammalia_Rodentia_2      1.01  388.
+    #> # A tibble: 4 × 5
+    #>   param      label1             label2                   rhat   ess
+    #>   <chr>      <chr>              <chr>                   <dbl> <dbl>
+    #> 1 beta_psi   protectedprotected Mammalia_Rodentia_1      1.00  291.
+    #> 2 beta_psi   protectedprotected Mammalia_Eulipotyphla_2  1.01  240.
+    #> 3 beta_psi   protectedprotected Amphibia_Anura_3         1.01  399.
+    #> 4 beta_theta (Intercept)        Mammalia_Rodentia_2      1.00  388.
 
-10 of the 221 parameters are flagged here: 6 for a high `rhat` and 4 for a low `ess`. Take the field false-positive rate (`theta0`) of Mammalia_Carnivora_3, whose `rhat` is 1.015. `plotTraceplot()` shows its two chains beside those of Mammalia_Carnivora_2, whose `theta0` has the lowest `rhat` (1.000):
+4 of the 221 parameters are flagged here: 0 for a high `rhat` and 4 for a low `ess`. Take the one with the lowest `ess`: the effect of protection (`beta_psi` for `protectedprotected`) on Mammalia_Eulipotyphla_2, whose `ess` is 240. `plotTraceplot()` shows its two chains beside those of Actinopterygii_Cypriniformes_3, whose effect of protection has the highest `ess` (1,048):
 
 ``` r
 plotTraceplot(featured_draws,
@@ -224,16 +218,18 @@ plotTraceplot(featured_draws,
 
 ![](occJSDM-00-quickstart_files/figure-gfm/traceplot-1.png)<!-- -->
 
-For Mammalia_Carnivora_2 the two chains overlap throughout. For Mammalia_Carnivora_3, chain 1 makes more frequent and higher excursions than the other, so its mean is 1.79 against 1.673. In short, the chains disagree about how high the rate can go, and that disagreement is what `rhat` measures.
+For Actinopterygii_Cypriniformes_3 the two chains jump freely from one draw to the next, so the trace looks like a band of noise. For Mammalia_Eulipotyphla_2 both chains wander: a draw lands close to the one before it, so the trace stays high or low for many draws at a time, and in places one chain’s colour stands clear of the other’s. Draws like that repeat much of what their neighbours already said, and that is what `ess` measures. The 4,000 draws kept for this parameter are worth about 240 independent ones, against about 1,048 for Actinopterygii_Cypriniformes_3.
+
+The two chains still cover the same range, which is why `rhat` is close to 1 (1.007). A high `rhat` would look different: one chain would sit higher than the other, or spread more widely.
 
 What to do about a flagged parameter:
 
-- **Ask whether it matters for your question.** For instance, a flagged field false-positive rate (`theta0`) matters less if you are interested in covariate effects (`beta_psi` and `beta_theta`), but it matters more if you want to know where a species really occurs.
+- **Ask whether it matters for your question.** For instance, this flag matters if your question is how species respond to protection, but much less if you are interested in the detection and false-positive rates (`p`, `q` and `theta0`).
 - **Run longer chains and check again.** For this dataset and fit, we have found that a run of 10,000 burn-in and 10,000 kept iterations, without thinning, cleared every flag. More iterations do not always help, though.
-- **If a parameter will not settle, the data may not pin it down.** Here the flags belong to Mammalia_Carnivora_3, Mammalia_Artiodactyla_1, Mammalia_Rodentia_1, Mammalia_Rodentia_2, Mammalia_Eulipotyphla_2, and Amphibia_Anura_3. Mammalia_Carnivora_3 is estimated to occupy about 52 of the 100 sites. Its field false-positive rate can only be learned from the sites it does not occupy, and here there are few of them.
+- **If a parameter will not settle, the data may not pin it down.** Here the flags belong to Mammalia_Rodentia_1, Mammalia_Rodentia_2, Mammalia_Eulipotyphla_2, and Amphibia_Anura_3, and 3 of the 4 are effects of protection. A species’ response to protection can only be learned by comparing how often it occupies protected sites with how often it occupies unprotected ones. The survey has 46 protected and 54 unprotected sites, and Mammalia_Eulipotyphla_2 is estimated to occupy about 58 of the 100, so the comparison rests on two small groups of sites.
 - **Report it.** Say which parameters missed the rule and by how much.
 
-When it finishes, `runOccJSDM()` also checks each block of parameters, including some that the `diagnostics` table does not cover, and warns about any block whose largest `rhat` exceeds 1.1 or whose smallest `ess` is below 50. You see these warnings only if you fit live; this fit produced none.
+When it finishes, `runOccJSDM()` also checks each block of parameters, including some that the `diagnostics` table does not cover, and warns about any block whose largest `rhat` exceeds 1.05 or whose smallest `ess` is below 50. You see these warnings only if you fit live; this fit produced none.
 
 For this quickstart, we now move on to the results.
 
@@ -919,19 +915,13 @@ The convergence table from the start of this page is itself worth reporting, at 
 flagged
 ```
 
-    #> # A tibble: 10 × 5
-    #>    param      label1                  label2                   rhat   ess
-    #>    <chr>      <chr>                   <chr>                   <dbl> <dbl>
-    #>  1 beta0_psi  Mammalia_Eulipotyphla_2 1                        1.01  509.
-    #>  2 beta_psi   elevation               Mammalia_Rodentia_1      1.01  651.
-    #>  3 beta_psi   elevation               Mammalia_Eulipotyphla_2  1.01  721.
-    #>  4 beta_psi   elevation               Amphibia_Anura_3         1.01  854.
-    #>  5 beta_psi   hmi                     Mammalia_Artiodactyla_1  1.01  733.
-    #>  6 beta_psi   protectedprotected      Mammalia_Carnivora_3     1.02  604.
-    #>  7 beta_psi   protectedprotected      Mammalia_Rodentia_1      1.00  291.
-    #>  8 beta_psi   protectedprotected      Mammalia_Eulipotyphla_2  1.01  240.
-    #>  9 beta_psi   protectedprotected      Amphibia_Anura_3         1.00  399.
-    #> 10 beta_theta (Intercept)             Mammalia_Rodentia_2      1.01  388.
+    #> # A tibble: 4 × 5
+    #>   param      label1             label2                   rhat   ess
+    #>   <chr>      <chr>              <chr>                   <dbl> <dbl>
+    #> 1 beta_psi   protectedprotected Mammalia_Rodentia_1      1.00  291.
+    #> 2 beta_psi   protectedprotected Mammalia_Eulipotyphla_2  1.01  240.
+    #> 3 beta_psi   protectedprotected Amphibia_Anura_3         1.01  399.
+    #> 4 beta_theta (Intercept)        Mammalia_Rodentia_2      1.00  388.
 
 ## Where to go next
 

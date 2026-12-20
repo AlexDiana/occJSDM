@@ -64,6 +64,8 @@ field <- flags[flags$param == "theta0", ]
 stopifnot(x$traces$field_contamination$label1 == field$label1[which.min(field$ess)])
 # 2 flags in the fixed-prior fits (a56f554), and 2 again since 4 November 2026,
 # when this arm keeps b0_prior = "fixed" while the others use the community
-# mean (with the community mean it had 27; see REFIT-NOTES.md).
-stopifnot(sum(flags$rhat > 1.01 | flags$ess < 400) == 2L)
+# mean (with the community mean it had 27; see REFIT-NOTES.md). 3 since the
+# rebuild of 5 December 2026 on current main with the rank-normalised R-hat:
+# OTU_6's baseline occupancy, collection intercept and theta0, all for R-hat.
+stopifnot(sum(flags$rhat > 1.01 | flags$ess < 400) == 3L)
 cat("Diagnostic selection, fit hashes, source hashes and plotting identities verified.\n")
