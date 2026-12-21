@@ -8,7 +8,7 @@ returnCommunityResponse(fitModel, confidence = 0.95)
 }
 \arguments{
 \item{fitModel}{Output from the function runOccJSDM, made with the grouped
-prior}
+prior or with `b_mean = "community"` in the default prior}
 
 \item{confidence}{Confidence level of the quantiles}
 }
@@ -22,10 +22,12 @@ with the same columns and no rows.
 Posterior summaries of the community-average response to each covariate.
 }
 \details{
-Under the grouped coefficient prior the first row of the trait slopes is
-the response each covariate has in the average species. This returns its
-posterior mean and quantiles for every occupancy design column.
+Under the grouped coefficient prior, and under the default prior with
+`b_mean = "community"`, the first row of the trait slopes is the response
+each covariate has in the average species. This returns its posterior mean
+and quantiles for every occupancy design column.
 }
 \seealso{
-\link[=grouped-prior]{grouped-prior} for the prior that these fits use.
+\link[=grouped-prior]{grouped-prior} for the prior that these fits use,
+and the `listPriors` help of \link[=runOccJSDM]{runOccJSDM} for `b_mean`.
 }
