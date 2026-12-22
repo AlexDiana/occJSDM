@@ -115,6 +115,15 @@ to \code{list(nchain = 2, nburn = 5000, niter = 5000, nthin = 1, ncores = 1)}.
 A list that gives only some of these settings takes the rest from that
 default: \code{list(nchain = 1)} runs one chain of 5,000 burn-in and 5,000
 kept iterations.
+In the shared-predictor count model (\code{countModel} with
+\code{occupancy = TRUE}), \code{count_interweave} (default \code{TRUE})
+switches the interweaving step for \code{tau}, and \code{count_shift}
+(\code{"none"}, \code{"compensated"} or \code{"both"}; default
+\code{"compensated"} under the community intercept prior and \code{"none"}
+otherwise) chooses the intercept shift moves, and \code{count_centre}
+(default \code{TRUE}) switches the per-species centring move of the
+intercept against \code{tau_0}. Any of these entries in any other fit is
+an error. See \code{\link{countModel}}.
 With \code{listPriors$b0_prior = "community"} in an occupancy or two-stage
 fit, three further settings control the shift step described under
 \code{listPriors}: \code{b0_shift} (logical, default \code{TRUE};
@@ -150,7 +159,29 @@ under review, so treat a non-default setting as a diagnostic rather than a
 recommended configuration. \code{size_prior_sd} (default \code{0.5}) is the
 standard deviation of the half-normal prior on \code{1 / sqrt(size)}, where
 \code{size} is each species' negative binomial size; it needs
-\code{countModel} and must be a finite positive number.
+\code{countModel} and must be a finite positive number. \code{size_prior}
+(\code{"fixed"}, \code{"community"} or \code{"auto"}; needs
+\code{countModel}) chooses between that prior and a community one, in
+which each log size is Normal with a mean and variance estimated from all
+the species. The default is \code{"fixed"} in the plain count JSDM and
+\code{"auto"} in the shared-predictor model, unless \code{size_prior_sd}
+is given: \code{"auto"} takes \code{"fixed"} when the median number of
+samples per site is 1 and \code{"community"} otherwise, and says which.
+See \code{\link{countModel}}.
+\code{count_tau0_sd} (default \code{2}) and \code{count_tau_sd} (default
+\code{1}) are the standard deviations of the Normal prior on each species'
+\code{tau_0} and of the half-normal prior on its \code{tau} in the
+shared-predictor count model; they need \code{countModel} with
+\code{occupancy = TRUE}. \code{count_tau0_prior = "community"}, the default
+unless \code{count_tau0_sd} is given, replaces the
+fixed Normal(0, \code{count_tau0_sd}^2) prior on \code{tau_0} by a
+Normal(m, s^2) shared by all species, with m (Normal(0, 5^2) hyperprior) and
+s^2 (inverse-gamma with shape 2 and scale 1) drawn each iteration, so that
+species with few counts borrow their count scale from the others without a
+scale fixed in the units of the effort offset; the draws are saved as
+\code{count_tau0_mean_output} and \code{count_tau0_sd_output}. It cannot be
+combined with \code{count_tau0_sd}; \code{count_tau0_prior = "fixed"} or a
+value of \code{count_tau0_sd} gives the fixed prior. See \code{\link{countModel}}.
 
 For continuous responses, \code{tau_prior} selects the noise prior:
 \code{"inverse_gamma"} (current default) places an inverse-gamma prior on
@@ -193,7 +224,18 @@ prior under the community mean described below. The default is \code{1}.
 Centred on 0, it puts about 95\% of the prior on
 baseline occupancies between 12\% and 88\%, so very rare or very common
 species can be pulled towards the middle; \code{sigma_b0 = 2} widens that
-range to about 2\% to 98\%. The value must be a finite positive number. It
+range to about 2\% to 98\%. The value must be a finite positive number, or
+\code{"estimate"}, which needs \code{b0_prior = "community"} and learns
+the spread from the data: \code{sigma_b0}^2 gets an inverse-gamma prior
+with shape \code{sigma_b0_a} and rate \code{sigma_b0_b} (both default
+\code{2}), is drawn from its conjugate conditional each iteration starting
+at 1, and its draws are saved in
+\code{results_output$jsdm_output$sigma_b0_output}. In the shared-predictor
+count model (\code{countModel = list(occupancy = TRUE)}) the default is
+\code{2}: there a value of 1 overestimated the occupancy of the rarest
+species, and \code{"estimate"} learned a spread narrower than the truth
+and removed only part of that bias (\code{dev/count-model/stage3-report.md}).
+It
 applies to spatial and non-spatial fits and does not affect the collection
 (detection) intercept. The applied prior is saved in
 \code{infos$intercept_prior}. For continuous data \code{B0} is on the
@@ -256,7 +298,8 @@ that is off unless \code{embeddingVars} or \code{b_prior} is set. It is
 documented in the \link[=grouped-prior]{grouped-prior} help page.}
 
 \item{countModel}{(Optional) list that fits counts of individuals with a
-negative binomial model, for example \code{list(occupancy = FALSE)}. The
+negative binomial model, for example \code{list(occupancy = FALSE)} or
+\code{list(occupancy = TRUE)}. The
 default \code{NULL} fits the other models. See \code{\link{countModel}} for
 every entry and for what changes in the data and the output.}
 }
@@ -272,7 +315,8 @@ A list with:
   either posterior means or full samples of \code{z_output} (latent
   occupancy), \code{w_output} (latent collection), \code{psi_output}
   (occupancy probabilities), and \code{theta_output} (collection
-  probabilities).}
+  probabilities). A count fit adds its own output; see
+  \code{\link{countModel}}.}
   \item{infos}{Metadata about the fitted model (e.g. \code{S}, \code{n},
   \code{M}, \code{K}, \code{speciesNames}, \code{primerNames},
   \code{siteNames}, \code{ncov_psi}, \code{ncov_theta}, the \code{OTU}

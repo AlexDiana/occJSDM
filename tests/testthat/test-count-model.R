@@ -17,7 +17,6 @@ test_that("countModel fails with a message that says what to change", {
   expect_error(f("negbin"), "must be NULL or a list")
   expect_error(f(list(family = "negbin")), "occupancy must be TRUE or FALSE")
   expect_error(f(list(occupancy = NA)), "occupancy must be TRUE or FALSE")
-  expect_error(f(list(occupancy = TRUE)), "not available yet")
   expect_error(f(list(occupancy = FALSE, family = "poisson")), "family must be \"negbin\"")
   expect_error(f(list(occupancy = FALSE, effort = "days")), "unknown entries: effort")
   expect_error(f(list(occupancy = FALSE, offset = "hours")), "must name one column of data\\$info")
@@ -64,12 +63,6 @@ test_that("a count simulation needs one positive size per species", {
   expect_error(simulateOccJSDMData(settings, list(), jsdm, "counts"),
                "rnb must give one positive size per species")
 })
-
-count_setup <- function(data, ...) {
-  old <- options(occJSDM.return_count_setup = TRUE)
-  on.exit(options(old))
-  suppressMessages(runOccJSDM(data, ...))
-}
 
 test_that("count rows are tied to their own site whatever their order", {
   info <- data.frame(Site = c("b", "a", "b", "c", "a"), elev = c(20, 10, 20, 30, 10),

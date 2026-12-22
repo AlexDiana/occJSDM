@@ -497,11 +497,36 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         # Only b0_prior = "community" estimates mu_b0.
         community_b0 <- identical(list_priors$intercept_prior$type, "community")
         mu_b0_output_chain <- if (community_b0) rep(NA, niter) else NULL
+        estimate_sigma_b0 <- isTRUE(list_priors$intercept_prior$estimate_sd)
+        sigma_b0_output_chain <- if (estimate_sigma_b0) rep(NA, niter) else NULL
         # Count fits only: each species' size, and the number of zeros in one
         # replicate dataset drawn at each kept iteration.
         if (model == "counts") {
           size_output_chain <- matrix(NA, S, niter)
           zeros_output_chain <- matrix(NA, S, niter)
+          if (identical(list_data$count[["size_prior"]], "community")) {
+            size_mean_output_chain <- rep(NA, niter)
+            size_sd_output_chain <- rep(NA, niter)
+          }
+          tau0_community <- identical(list_data$count[["tau0_prior"]], "community")
+          if (tau0_community) {
+            tau0_mean_output_chain <- rep(NA, niter)
+            tau0_sd_output_chain <- rep(NA, niter)
+          }
+        }
+        # The shared-predictor count model (countModel$occupancy = TRUE):
+        # tau_0 and tau, and the occupancy state and probability stored as an
+        # occupancy fit stores them, with the expected count where present
+        # per unit of effort beside psi.
+        count_occ <- identical(jsdmModel, "counts_occupancy")
+        if (count_occ) {
+          count_tau0_output_chain <- matrix(NA, S, niter)
+          count_tau_output_chain <- matrix(NA, S, niter)
+          if (!summarisedLatentPresences) {
+            z_output_chain <- array(NA, dim = c(n, S, niter))
+            psi_output_chain <- array(NA, dim = c(n, S, niter))
+            count_present_output_chain <- array(NA, dim = c(n, S, niter))
+          }
         }
         # Only a fit with embedding columns estimates their scales.
         embedding_b <- identical(coef_prior$type, "grouped") && any(coef_prior$is_emb)
@@ -514,7 +539,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
 
     # Per-chain sums of the retained latent states and per-chain WAIC
     # accumulators. The parent combines them in chain order.
-    z_sum <- psi_sum <- theta_sum <- w_sum <- NULL
+    z_sum <- psi_sum <- theta_sum <- w_sum <- count_present_sum <- NULL
     if (model %in% c("occupancy", "two_stage")) {
       if (summarisedLatentPresences) {
         z_sum <- matrix(0, n, S)
@@ -523,9 +548,20 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       theta_sum <- matrix(0, N, S)
     }
     if (model == "two_stage") w_sum <- matrix(0, N, S)
+    if (count_occ && summarisedLatentPresences) {
+      z_sum <- matrix(0, n, S)
+      psi_sum <- matrix(0, n, S)
+      count_present_sum <- matrix(0, n, S)
+    }
     # A count fit has one WAIC term per observed cell (sample row and species),
-    # at the same places in every iteration; a missing count has none.
+    # at the same places in every iteration; a missing count has none. A
+    # shared-predictor fit has one per site and species with at least one
+    # count that is not missing, with the occupancy state summed out.
     count_observed <- if (model == "counts") which(!is.na(as.vector(list_data$count$y))) else NULL
+    if (count_occ) {
+      count_observed <- which(as.vector(count_site_sum(1 * !is.na(list_data$count$y),
+                                                       list_data$count$site_index, n) > 0))
+    }
     list_waic_jsdm <- create_waic_quantities(if (model == "counts") length(count_observed) else n * S)
     list_waic_w <- if (model %in% c("occupancy", "two_stage")) create_waic_quantities(N * S) else NULL
     list_waic_y <- if (model == "two_stage") create_waic_quantities(N3 * S) else NULL
@@ -675,6 +711,44 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         size_step <- rep(count_size_initial_step, S)
         size_t <- 0L
         size_accepted_kept <- integer(S)
+        # The community prior on the log sizes: its mean and variance start
+        # at the mean of their hyperpriors and 1.
+        size_community <- identical(count_data[["size_prior"]], "community")
+        if (size_community) {
+          size_m <- count_size_community_hyper$m_mean
+          size_s2 <- 1
+        }
+      }
+      # The shared-predictor count model: tau_0 and tau start at 0 and 1.
+      if (count_occ) {
+        list_jSDMparams$count_tau0 <- rep(0, S)
+        list_jSDMparams$count_tau <- rep(1, S)
+        # The mean of the tau_0 prior: 0, or under count_tau0_prior =
+        # "community" its current draw (updated after each coefficient update).
+        count_tau0_mean <- if (is.null(count_data$tau0_mean)) 0 else count_data$tau0_mean
+        count_zeros <- if (is.null(count_data$zeros)) "mixed" else count_data$zeros
+        # The interweaving step for tau (R/count_moves.R): one step per
+        # species, adapted during burn-in; acceptances counted after burn-in.
+        interweave_on <- isTRUE(count_data$moves$interweave)
+        interweave_step <- rep(count_interweave_initial_step, S)
+        interweave_t <- 0L
+        interweave_accepted_kept <- integer(S)
+        centre_on <- isTRUE(count_data$moves$centre)
+        centre_step <- rep(count_interweave_initial_step, S)
+        centre_t <- 0L
+        centre_accepted_kept <- integer(S)
+        # The intercept shift moves (R/count_moves.R): "compensated" runs
+        # the compensated move, "both" that and then the recomputing move.
+        # Each makes b0_shift's default number of proposals per iteration
+        # with a proposal sd that starts at b0_shift_initial_sd(S) and adapts
+        # during burn-in.
+        count_shift_mode <- count_data$moves$shift
+        count_shift_proposals <- 5L
+        shift_moves <- switch(count_shift_mode, none = character(0),
+                              compensated = "compensated", both = c("compensated", "recompute"))
+        count_shift_state <- lapply(stats::setNames(shift_moves, shift_moves), function(move)
+          list(sd = b0_shift_initial_sd(S), t = 0L,
+               accepted = c(burnin = 0L, kept = 0L), proposed = c(burnin = 0L, kept = 0L)))
       }
 
       # The collapsed shift of mu_b0 and the B0 (R/b0_shift.R), on only with
@@ -688,7 +762,6 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         shift_t <- 0L
         shift_accepted <- c(burnin = 0L, kept = 0L)
         shift_proposed <- c(burnin = 0L, kept = 0L)
-        shift_hyper <- list_priors$intercept_prior
       }
 
     }
@@ -712,7 +785,7 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       if (shift_on) {
         pair <- b0_shift_pair_loglik(w, theta, theta0, idx_z_w, n)
         st <- b0_shift_step(list_jSDMparams$B0, list_jSDMparams$mu_b0, eta,
-                            pair$l1, pair$l0, shift_hyper,
+                            pair$l1, pair$l0, list_priors$intercept_prior,
                             sd = shift_sd, proposals = b0_shift$proposals,
                             adapt = shift_adapt && iter <= nburn, t = shift_t)
         list_jSDMparams$B0 <- st$B0
@@ -726,6 +799,147 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         phase <- if (iter <= nburn) "burnin" else "kept"
         shift_accepted[[phase]] <- shift_accepted[[phase]] + st$accepted
         shift_proposed[[phase]] <- shift_proposed[[phase]] + b0_shift$proposals
+      }
+
+      # The shared-predictor count model: the log-likelihood of each site's
+      # counts given presence and given absence, at the current state; then
+      # the occupancy state from its full conditional.
+      if (count_occ) {
+        count_ll <- count_occupancy_loglik(
+          count_data$y,
+          count_log_mean(count_abundance_predictor(eta, list_jSDMparams$count_tau0,
+                                                   list_jSDMparams$count_tau),
+                         count_data$site_index, count_data$log_effort),
+          list_jSDMparams$size, count_data$site_index, n, zeros = count_zeros)
+        # The interweaving step, with the occupancy state summed out. It
+        # rescales each species' own coefficients and predictor against its
+        # tau; the trait regression and the community mean are held and
+        # enter through the prior means, laid out as spatial_range_logweights()
+        # lays out the prior of the same rows.
+        if (interweave_on) {
+          p_cov <- ncol(X_psi)
+          p_sp <- nrow(list_jSDMparams$Bs)
+          zero_Bt <- matrix(0, S, p_cov)
+          zero_Bst <- matrix(0, S, p_sp)
+          M_B <- t(computeBtcoef(list_jSDMparams$G, Tr_b, list_jSDMparams$A,
+                                 list_jSDMparams$C, zero_Bt))
+          M_Bs <- t(computeBtcoef(list_jSDMparams$Gs, Tr, list_jSDMparams$As,
+                                  list_jSDMparams$Cs, zero_Bst))
+          own_sds <- coef_prior_sds(coef_prior, list_jSDMparams$sigma_b, list_jSDMparams$sigma_emb,
+                                    list_jSDMparams$lambda, ncol(Tr_b), p_cov)
+          own <- rbind(as.vector(list_jSDMparams$B0), list_jSDMparams$B, list_jSDMparams$L, list_jSDMparams$Bs)
+          own_mean <- rbind(rep(list_jSDMparams$mu_b0, S), matrix(M_B, p_cov, S),
+                            matrix(0, d, S), matrix(M_Bs, p_sp, S))
+          own_sd <- c(list_priors$intercept_prior$sd, rep_len(own_sds$b, p_cov), rep(1, d),
+                      rep(list_jSDMparams$sigma_bs, p_sp))
+          st_iw <- count_interweave_step(own, list_jSDMparams$count_tau, eta,
+                                         count_ll$l1, count_ll$l0, own_mean, own_sd,
+                                         count_data$tau_sd, interweave_step,
+                                         adapt = iter <= nburn, t = interweave_t)
+          own <- st_iw$own
+          list_jSDMparams$B0[] <- own[1, ]
+          list_jSDMparams$B <- own[1 + seq_len(p_cov), , drop = FALSE]
+          list_jSDMparams$L <- own[1 + p_cov + seq_len(d), , drop = FALSE]
+          list_jSDMparams$Bs <- own[1 + p_cov + d + seq_len(p_sp), , drop = FALSE]
+          list_jSDMparams$Bt <- t(list_jSDMparams$B) -
+            computeBtcoef(list_jSDMparams$G, Tr_b, list_jSDMparams$A, list_jSDMparams$C, zero_Bt)
+          list_jSDMparams$Bst <- t(list_jSDMparams$Bs) -
+            computeBtcoef(list_jSDMparams$Gs, Tr, list_jSDMparams$As, list_jSDMparams$Cs, zero_Bst)
+          list_jSDMparams$count_tau <- st_iw$tau
+          eta <- st_iw$eta
+          psi <- logistic(eta)
+          list_jSDMparams$eta <- eta
+          list_jSDMparams$psi <- psi
+          interweave_step <- st_iw$step
+          interweave_t <- st_iw$t
+          if (iter > nburn) interweave_accepted_kept <- interweave_accepted_kept + st_iw$accepted
+        }
+        # The centring move, per species, with the occupancy state summed
+        # out: the intercept and the predictor move by d and tau_0 by
+        # -tau * d, so l1 does not change.
+        if (centre_on) {
+          st_ce <- count_centre_step(as.vector(list_jSDMparams$B0), list_jSDMparams$count_tau0,
+                                     list_jSDMparams$count_tau, eta, count_ll$l1, count_ll$l0,
+                                     list_jSDMparams$mu_b0, list_priors$intercept_prior$sd,
+                                     count_data$tau0_sd, centre_step,
+                                     adapt = iter <= nburn, t = centre_t,
+                                     tau0_mean = count_tau0_mean)
+          list_jSDMparams$B0[] <- st_ce$b0
+          list_jSDMparams$count_tau0 <- st_ce$tau0
+          eta <- st_ce$eta
+          psi <- logistic(eta)
+          list_jSDMparams$eta <- eta
+          list_jSDMparams$psi <- psi
+          centre_step <- st_ce$step
+          centre_t <- st_ce$t
+          if (iter > nburn) centre_accepted_kept <- centre_accepted_kept + st_ce$accepted
+        }
+        # The intercept shift moves, with the occupancy state summed out:
+        # the compensated move leaves tau_0 + tau * eta and so l1 alone; the
+        # recomputing move changes l1, which the occupancy draw then uses.
+        shift_phase <- if (iter <= nburn) "burnin" else "kept"
+        if ("compensated" %in% shift_moves) {
+          cs <- count_shift_state$compensated
+          st_cs <- count_shift_compensated(list_jSDMparams$B0, list_jSDMparams$mu_b0,
+                                           list_jSDMparams$count_tau0, list_jSDMparams$count_tau,
+                                           eta, count_ll$l1, count_ll$l0, list_priors$intercept_prior,
+                                           count_data$tau0_sd, sd = cs$sd,
+                                           proposals = count_shift_proposals,
+                                           adapt = iter <= nburn, t = cs$t,
+                                           tau0_mean = count_tau0_mean)
+          list_jSDMparams$B0 <- st_cs$B0
+          list_jSDMparams$mu_b0 <- st_cs$mu_b0
+          list_jSDMparams$count_tau0 <- st_cs$tau0
+          eta <- st_cs$eta
+          cs$sd <- st_cs$sd
+          cs$t <- st_cs$t
+          cs$accepted[[shift_phase]] <- cs$accepted[[shift_phase]] + st_cs$accepted
+          cs$proposed[[shift_phase]] <- cs$proposed[[shift_phase]] + count_shift_proposals
+          count_shift_state$compensated <- cs
+        }
+        if ("recompute" %in% shift_moves) {
+          cr <- count_shift_state$recompute
+          shift_loglik <- function(e) count_occupancy_loglik(
+            count_data$y,
+            count_log_mean(count_abundance_predictor(e, list_jSDMparams$count_tau0,
+                                                     list_jSDMparams$count_tau),
+                           count_data$site_index, count_data$log_effort),
+            list_jSDMparams$size, count_data$site_index, n, zeros = count_zeros)
+          st_cr <- count_shift_recompute(list_jSDMparams$B0, list_jSDMparams$mu_b0, eta,
+                                         shift_loglik, list_priors$intercept_prior, sd = cr$sd,
+                                         proposals = count_shift_proposals,
+                                         adapt = iter <= nburn, t = cr$t)
+          list_jSDMparams$B0 <- st_cr$B0
+          list_jSDMparams$mu_b0 <- st_cr$mu_b0
+          eta <- st_cr$eta
+          count_ll$l1 <- st_cr$l1
+          cr$sd <- st_cr$sd
+          cr$t <- st_cr$t
+          cr$accepted[[shift_phase]] <- cr$accepted[[shift_phase]] + st_cr$accepted
+          cr$proposed[[shift_phase]] <- cr$proposed[[shift_phase]] + count_shift_proposals
+          count_shift_state$recompute <- cr
+        }
+        if (length(shift_moves)) {
+          psi <- logistic(eta)
+          list_jSDMparams$eta <- eta
+          list_jSDMparams$psi <- psi
+        }
+        # Zeros as absences: the state is fixed by the data (present exactly
+        # where a count is positive), and m, the number of all-zero copies of
+        # each present site, is drawn at the current state for the working
+        # response (R/count_occupancy.R).
+        if (count_zeros == "absence") {
+          count_ll <- count_occupancy_loglik(
+            count_data$y,
+            count_log_mean(count_abundance_predictor(eta, list_jSDMparams$count_tau0,
+                                                     list_jSDMparams$count_tau),
+                           count_data$site_index, count_data$log_effort),
+            list_jSDMparams$size, count_data$site_index, n, zeros = count_zeros)
+        }
+        z <- count_occupancy_z(eta, count_ll$l1, count_ll$l0)
+        if (count_zeros == "absence") {
+          list_data$count_m <- count_truncation_draw(count_ll$log_p0) * z
+        }
       }
 
       # sample z
@@ -752,6 +966,17 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
         )
         psi <- list_jSDMparams$psi
         eta <- list_jSDMparams$eta
+        # sigma_b0 = "estimate": every later step reads the prior sd from here.
+        if (estimate_sigma_b0) list_priors$intercept_prior$sd <- list_jSDMparams$sigma_b0
+        # count_tau0_prior = "community": the mean and sd of the tau_0 prior,
+        # from the tau_0 just drawn; the moves below and the next tau draw
+        # read them from count_data and list_data$count.
+        if (count_occ && tau0_community) {
+          st_t0 <- count_tau0_community_draw(list_jSDMparams$count_tau0, count_data$tau0_sd^2)
+          count_data$tau0_mean <- list_data$count$tau0_mean <- st_t0$m
+          count_data$tau0_sd <- list_data$count$tau0_sd <- sqrt(st_t0$s2)
+        }
+        if (count_occ && tau0_community) count_tau0_mean <- count_data$tau0_mean
         if (axis_on) {
           axis_phase <- if (iter <= nburn) "burnin" else "kept"
           axis_accepted[[axis_phase]] <- axis_accepted[[axis_phase]] +
@@ -767,11 +992,27 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       # out. update_jSDMcoef() draws fresh weights from the new size at its
       # next call, so no step uses the old weights after this one.
       if (model == "counts") {
-        log_mean <- count_log_mean(eta, count_data$site_index, count_data$log_effort)
+        if (count_occ) {
+          # the size of the shared-predictor model, over the occupied cells
+          log_mean <- count_log_mean(count_abundance_predictor(eta, list_jSDMparams$count_tau0,
+                                                               list_jSDMparams$count_tau),
+                                     count_data$site_index, count_data$log_effort)
+          count_include <- z[count_data$site_index, , drop = FALSE] == 1
+          size_site_index <- if (count_zeros == "absence") count_data$site_index else NULL
+        } else {
+          log_mean <- count_log_mean(eta, count_data$site_index, count_data$log_effort)
+        }
         st_size <- count_size_step(list_jSDMparams$size, count_data$y, log_mean, count_include,
                                    count_data$size_prior_sd, size_step,
-                                   adapt = iter <= nburn, t = size_t)
+                                   adapt = iter <= nburn, t = size_t,
+                                   site_index = if (count_occ) size_site_index else NULL,
+                                   prior = if (size_community) list(mean = size_m, sd = sqrt(size_s2)))
         list_jSDMparams$size <- st_size$r
+        if (size_community) {
+          st_m <- count_size_community_draw(list_jSDMparams$size, size_s2)
+          size_m <- st_m$m
+          size_s2 <- st_m$s2
+        }
         size_step <- st_size$step
         size_t <- st_size$t
         if (iter > nburn) size_accepted_kept <- size_accepted_kept + st_size$accepted
@@ -839,6 +1080,20 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
             theta_sum <- theta_sum + theta
           }
 
+          if (count_occ) {
+            count_present <- exp(count_abundance_predictor(eta, list_jSDMparams$count_tau0,
+                                                           list_jSDMparams$count_tau))
+            if (summarisedLatentPresences) {
+              z_sum <- z_sum + z
+              psi_sum <- psi_sum + psi
+              count_present_sum <- count_present_sum + count_present
+            } else {
+              z_output_chain[,,currentIter] <- z
+              psi_output_chain[,,currentIter] <- psi
+              count_present_output_chain[,,currentIter] <- count_present
+            }
+          }
+
           if(model == "two_stage"){
             p_output_chain[,,currentIter] <- p
             q_output_chain[,,currentIter] <- q
@@ -864,13 +1119,49 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
             idx_ls_output_chain[currentIter] <- list_jSDMparams$idx_ls
             if(model == "continuous") tau_output_chain[,currentIter] <- list_jSDMparams$tau
             if(community_b0) mu_b0_output_chain[currentIter] <- list_jSDMparams$mu_b0
-            if (model == "counts") {
+            if(estimate_sigma_b0) sigma_b0_output_chain[currentIter] <- list_priors$intercept_prior$sd
+            if (model == "counts" && !count_occ) {
               size_output_chain[, currentIter] <- list_jSDMparams$size
+              if (size_community) {
+                size_mean_output_chain[currentIter] <- size_m
+                size_sd_output_chain[currentIter] <- sqrt(size_s2)
+              }
               # Drawn for every cell, with probability 0 at a missing count.
               zero_prob <- exp(nbLogPmf_cpp(0 * count_data$y, log_mean, list_jSDMparams$size))
               zero_prob[is.na(count_data$y)] <- 0
               zero_prob[] <- stats::rbinom(length(zero_prob), 1L, zero_prob)
               zeros_output_chain[, currentIter] <- colSums(zero_prob)
+            }
+            if (count_occ) {
+              size_output_chain[, currentIter] <- list_jSDMparams$size
+              if (size_community) {
+                size_mean_output_chain[currentIter] <- size_m
+                size_sd_output_chain[currentIter] <- sqrt(size_s2)
+              }
+              count_tau0_output_chain[, currentIter] <- list_jSDMparams$count_tau0
+              if (tau0_community) {
+                tau0_mean_output_chain[currentIter] <- count_data$tau0_mean
+                tau0_sd_output_chain[currentIter] <- count_data$tau0_sd
+              }
+              count_tau_output_chain[, currentIter] <- list_jSDMparams$count_tau
+              # One replicate dataset: a fresh occupancy state from psi, then a
+              # cell is a zero when its site is unoccupied or its fresh
+              # negative-binomial count is 0. A missing count is never a zero.
+              z_rep <- matrix(as.numeric(stats::runif(n * S) < psi), n, S)
+              zero_prob <- exp(nbLogPmf_cpp(0 * count_data$y, log_mean, list_jSDMparams$size))
+              zero_prob[is.na(count_data$y)] <- 0
+              nb_zero <- stats::rbinom(length(zero_prob), 1L, zero_prob)
+              if (count_zeros == "absence") {
+                # Under zeros = "absence" the counts of a present site are
+                # drawn conditioned on at least one being positive.
+                is_zero <- (z_rep[count_data$site_index, , drop = FALSE] == 0 & !is.na(count_data$y)) |
+                  count_zero_replicate_absence(zero_prob, !is.na(count_data$y),
+                                               count_data$site_index, z_rep == 1)
+              } else {
+                is_zero <- (nb_zero == 1 | z_rep[count_data$site_index, , drop = FALSE] == 0) &
+                  !is.na(count_data$y)
+              }
+              zeros_output_chain[, currentIter] <- colSums(is_zero)
             }
             if(embedding_b){
               sigmaemb_output_chain[currentIter] <- list_jSDMparams$sigma_emb
@@ -884,7 +1175,12 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
           # update WIAC
           {
 
-            if (model == "counts") {
+            if (count_occ) {
+              ll_now <- count_occupancy_loglik(count_data$y, log_mean, list_jSDMparams$size,
+                                               count_data$site_index, n, zeros = count_zeros)
+              loglik_jsdm <- as.vector(count_occupancy_marginal(eta, ll_now$l1,
+                                                                ll_now$l0))[count_observed]
+            } else if (model == "counts") {
               loglik_jsdm <- as.vector(nbLogPmf_cpp(count_data$y, log_mean,
                                                     list_jSDMparams$size))[count_observed]
             } else {
@@ -918,7 +1214,9 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
 
   if (!model %in% c("occupancy", "two_stage")) {
     beta_theta_output_chain <- NULL; theta0_output_chain <- NULL
-    z_output_chain <- NULL; psi_output_chain <- NULL
+    if (!count_occ || summarisedLatentPresences) {
+      z_output_chain <- NULL; psi_output_chain <- NULL
+    }
   }
   if (model != "two_stage") { p_output_chain <- NULL; q_output_chain <- NULL }
   if (model %in% c("occupancy", "two_stage") && summarisedLatentPresences) {
@@ -955,15 +1253,32 @@ run_one_chain <- function(setup, seed_r, seed_cpp, chain) {
       Cs = Cs_output_chain, U = U_output_chain, L = L_output_chain,
       sigmab = sigmab_output_chain, sigmabs = sigmabs_output_chain, sigmah = sigmah_output_chain,
       idx_ls = idx_ls_output_chain, varPart = varPart_output_chain, tau = tau_output_chain,
-      mu_b0 = mu_b0_output_chain,
+      mu_b0 = mu_b0_output_chain, sigma_b0 = sigma_b0_output_chain,
       sigmaemb = sigmaemb_output_chain, lambda = lambda_output_chain),
-    latent_sums = list(z = z_sum, psi = psi_sum, theta = theta_sum, w = w_sum),
+    latent_sums = list(z = z_sum, psi = psi_sum, theta = theta_sum, w = w_sum,
+                       count_present = count_present_sum),
     waic = list(jsdm = c(list_waic_jsdm, list(n = n_waic)),
                 w = if (is.null(list_waic_w)) NULL else c(list_waic_w, list(n = n_waic)),
                 y = if (is.null(list_waic_y)) NULL else c(list_waic_y, list(n = n_waic))))
   if (model == "counts") {
     out$count <- list(size = size_output_chain, zeros = zeros_output_chain, step = size_step,
                       accepted_kept = size_accepted_kept)
+    if (size_community) {
+      out$count$size_mean <- size_mean_output_chain
+      out$count$size_sd <- size_sd_output_chain
+    }
+    if (count_occ) {
+      out$count$tau0 <- count_tau0_output_chain
+      if (tau0_community) {
+        out$count$tau0_mean <- tau0_mean_output_chain
+        out$count$tau0_sd <- tau0_sd_output_chain
+      }
+      out$count$interweave <- list(step = interweave_step, accepted_kept = interweave_accepted_kept)
+      if (centre_on) out$count$centre <- list(step = centre_step, accepted_kept = centre_accepted_kept)
+      out$count$shift <- count_shift_state
+      out$count$tau <- count_tau_output_chain
+      if (!summarisedLatentPresences) out$count$present <- count_present_output_chain
+    }
   }
   out
 }

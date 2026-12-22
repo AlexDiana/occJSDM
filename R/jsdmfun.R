@@ -1336,6 +1336,12 @@ sample_mu_b0 <- function(B0, sigma_b0, mu_b0_sd, mu_b0_mean = 0) {
   rnorm(1, (mu_b0_mean/mu_b0_sd^2 + sum(B0)/sigma_b0^2)/precision, sqrt(1/precision))
 }
 
+# sigma_b0 = "estimate": the intercepts' prior sd, from the conjugate
+# conditional of sigma_b0^2 ~ InvGamma(a, b) given B0[s] ~ Normal(mu_b0, sigma_b0^2).
+sample_sigma_b0 <- function(B0, mu_b0, a, b) {
+  sqrt(1 / rgamma(1, shape = a + length(B0) / 2, rate = b + sum((B0 - mu_b0)^2) / 2))
+}
+
 # Exact categorical update, including the endpoints without proposal weights.
 sample_ls <- function(logweights) {
   sample.int(length(logweights),1L,prob=exp(logweights-max(logweights)))
@@ -1422,7 +1428,7 @@ update_jSDMcoef <- function(list_data,
 
   # A count fit reuses the Gaussian updates of the binary model, given its
   # own k and Omega.
-  gaussian_model <- if (model == "counts") "binary" else model
+  gaussian_model <- if (model %in% c("counts", "counts_occupancy")) "binary" else model
   # Prior standard deviations of B, G and C, one per covariate. Under the fixed
   # prior they are sigma_b for B and 1 for G and C, as before the option.
   sds <- coef_prior_sds(coef_prior, sigma_b, sigma_emb, lambda, ncol(Tr_b), p)
@@ -1465,6 +1471,19 @@ update_jSDMcoef <- function(list_data,
     working <- count_working_response(list_data$count$y, psiCoef, list_params$size,
                                       list_data$count$site_index,
                                       list_data$count$log_effort)
+    k <- working$k
+    Omega <- working$Omega
+  } else if(model == "counts_occupancy"){
+    # The shared-predictor count model (R/count_occupancy.R): the occupancy
+    # term of every cell plus the count term of the occupied cells, at the
+    # current tau_0 and tau, which stay fixed until the block below is done.
+    # m (zeros = "absence" only) is the number of all-zero copies of each
+    # present site, drawn by the chain just before this call.
+    working <- count_occupancy_working_response(list_data$count$y, list_data$z, psiCoef,
+                                                list_params$count_tau0, list_params$count_tau,
+                                                list_params$size, list_data$count$site_index,
+                                                list_data$count$log_effort,
+                                                m = list_data$count_m)
     k <- working$k
     Omega <- working$Omega
   }
@@ -1511,6 +1530,12 @@ update_jSDMcoef <- function(list_data,
   if (community_b0) {
     mu_b0 <- sample_mu_b0(B0, sigma_b0, list_priors$intercept_prior$mu_b0_sd,
                           list_priors$intercept_prior$mu_b0_mean)
+  }
+  # sigma_b0 = "estimate": the intercepts' prior sd, from the new mu_b0. The
+  # chain copies it into list_priors$intercept_prior$sd for the next steps.
+  if (isTRUE(list_priors$intercept_prior$estimate_sd)) {
+    sigma_b0 <- sample_sigma_b0(B0, mu_b0, list_priors$intercept_prior$sd_a,
+                                list_priors$intercept_prior$sd_b)
   }
 
   # update variance of residuals of environmental covariates
@@ -1670,8 +1695,16 @@ update_jSDMcoef <- function(list_data,
     XB <- list_psiCoef$XB
     SE <- list_psiCoef$SE
     UL <- list_psiCoef$UL
+    # The shared-predictor count model: tau_0 and tau from the same weights,
+    # at the predictor just drawn.
+    if (model == "counts_occupancy") {
+      tau_draw <- count_tau_draw(eta, working$S0, working$S1,
+                                 list_data$count$tau0_sd, list_data$count$tau_sd,
+                                 if (is.null(list_data$count$tau0_mean)) 0 else list_data$count$tau0_mean)
+    }
     if(computeVarPart) {
-      variancePartitioning <- computeVariancePartitioning_stdevs(XB, SE, UL, model)
+      variancePartitioning <- computeVariancePartitioning_stdevs(
+        XB, SE, UL, model, tau = if (model == "counts_occupancy") tau_draw$tau else NULL)
     } else {
       variancePartitioning <- NULL
     }
@@ -1683,6 +1716,8 @@ update_jSDMcoef <- function(list_data,
       psi <- logistic(eta)
     } else if (model == "counts"){
       psi <- NULL
+    } else if (model == "counts_occupancy"){
+      psi <- logistic(eta)
     }
   }
 
@@ -1710,12 +1745,17 @@ update_jSDMcoef <- function(list_data,
    "idx_ls" = idx_ls,
    "tau" = tau,
    "mu_b0" = mu_b0,
+   "sigma_b0" = sigma_b0,
    "eta" = eta,
    "psi" = psi,
    "variancePartitioning" = variancePartitioning,
    "size" = list_params$size
   )
   if (!is.null(axis_move)) list_params$axis_move <- axis_move
+  if (model == "counts_occupancy") {
+    list_params$count_tau0 <- tau_draw$tau0
+    list_params$count_tau <- tau_draw$tau
+  }
 
   list_params
 
@@ -1945,9 +1985,17 @@ fast_sd <- function(X){
   result
 }
 
-SD <- function(eta, model) {
+SD <- function(eta, model, tau = NULL) {
 
-  if(model == "continuous"){
+  if(model == "counts_occupancy"){
+    # The shared-predictor count model: the expected count with absences
+    # included, plogis(eta) * exp(tau * eta) per unit of effort, tau one value
+    # per species (tau_0 cancels from the shares). Doug chose this quantity on
+    # 5 December 2026 (question 12); the alternative, the expected count where
+    # present, is exp(sweep(eta, 2, tau, "*")).
+    if (is.null(tau)) stop("SD() needs tau for the shared-predictor count model")
+    fast_sd(logistic(eta) * exp(sweep(eta, 2, tau, "*")))
+  } else if(model == "continuous"){
     # apply(eta, 2, sd)
     fast_sd(eta)
   } else if (model == "binary"){
@@ -1962,15 +2010,15 @@ SD <- function(eta, model) {
 
 }
 
-computeVariancePartitioning_stdevs <- function(XB, SE, UL, model){
+computeVariancePartitioning_stdevs <- function(XB, SE, UL, model, tau = NULL){
 
-  VE   <- SD(XB, model)
-  VS   <- SD(SE, model)
-  VF   <- SD(UL, model)
-  VES  <- SD(XB + SE, model)
-  VEF  <- SD(XB + UL, model)
-  VSF  <- SD(SE + UL, model)
-  VESF <- SD(XB + SE + UL, model)
+  VE   <- SD(XB, model, tau)
+  VS   <- SD(SE, model, tau)
+  VF   <- SD(UL, model, tau)
+  VES  <- SD(XB + SE, model, tau)
+  VEF  <- SD(XB + UL, model, tau)
+  VSF  <- SD(SE + UL, model, tau)
+  VESF <- SD(XB + SE + UL, model, tau)
 
   VE <- pmax(VE, 0)
   VES_VS <- pmax(VES - VS, 0)

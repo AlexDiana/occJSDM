@@ -61,8 +61,8 @@ samplePGvariables_parallel <- function(Xbeta) {
     .Call(`_occJSDM_samplePGvariables_parallel`, Xbeta)
 }
 
-computeNewOutputs <- function(X, B0_output, B_output, Ks_all, Bs_output, L_output, sigmah_output, idx_ls_output, conflevels, useEnvCov, useSpatial, useBiotic, model, verbose) {
-    .Call(`_occJSDM_computeNewOutputs`, X, B0_output, B_output, Ks_all, Bs_output, L_output, sigmah_output, idx_ls_output, conflevels, useEnvCov, useSpatial, useBiotic, model, verbose)
+computeNewOutputs <- function(X, B0_output, B_output, Ks_all, Bs_output, L_output, sigmah_output, idx_ls_output, conflevels, useEnvCov, useSpatial, useBiotic, model, verbose, count = NULL) {
+    .Call(`_occJSDM_computeNewOutputs`, X, B0_output, B_output, Ks_all, Bs_output, L_output, sigmah_output, idx_ls_output, conflevels, useEnvCov, useSpatial, useBiotic, model, verbose, count)
 }
 
 sampleBuniv <- function(X, B, b, y, sigma) {
@@ -115,5 +115,9 @@ site_loglik_cpp <- function(eta, log_g0, log_g1, loadings, nodes, log_weights) {
 
 site_loglik_count_cpp <- function(eta, y, row_site, log_effort, size, loadings, nodes, log_weights) {
     .Call(`_occJSDM_site_loglik_count_cpp`, eta, y, row_site, log_effort, size, loadings, nodes, log_weights)
+}
+
+site_loglik_count_occupancy_cpp <- function(eta, y, row_site, log_effort, size, tau0, tau, loadings, nodes, log_weights, absence = FALSE) {
+    .Call(`_occJSDM_site_loglik_count_occupancy_cpp`, eta, y, row_site, log_effort, size, tau0, tau, loadings, nodes, log_weights, absence)
 }
 
