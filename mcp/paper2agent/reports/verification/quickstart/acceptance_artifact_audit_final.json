@@ -1,67 +1,67 @@
 {
   "success": true,
   "tolerance": 0,
-  "cutoff": 1798064205.1402,
+  "cutoff": 1798065501.217,
   "R_project": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime",
   "fits": {
-    "fit_6cd4a91801d24f25be2218affec6406f": {
+    "fit_2a0d6af32077426bbaba8381bf462459": {
       "case": "binary_single",
-      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-7ff7e5de278a465286e68158ab839908/fit.rds",
+      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-417346a1ad0a4097bbc4ada9a8fbb097/fit.rds",
       "full_native_match": true
     },
-    "fit_09cf5f531f954eb2b5e5033ddbbe62d5": {
+    "fit_3d18763cbaec4380bd8c668de500b767": {
       "case": "two_stage_changed",
-      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-a9bb2b5709e24cbda5d68e8aed84b0c1/fit.rds",
+      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-952b3946e61b4122ad71bf106e36c873/fit.rds",
       "full_native_match": true
     },
-    "fit_6556f87b8b9d419a87748725ec1776f9": {
-      "case": "binary_single",
-      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-c11a13acd5cd4a4bafb4b59697c168e1/fit.rds",
-      "full_native_match": true
-    },
-    "fit_af5163d6926f40ee97a7227ac4cbfa2f": {
-      "case": "two_stage_single",
-      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-df0b4777ddb44bf9aa48440ebdef1dd5/fit.rds",
-      "full_native_match": true
-    },
-    "fit_b36bf6dd1968479ab2b8d611be379587": {
+    "fit_039c0d62f9984e7ba638cfe77524426e": {
       "case": "occupancy_changed",
-      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-ea72d7a1d21a4e7f99a5f26e09cb45f8/fit.rds",
+      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-b8c9718ade9c42359de5318ca4006b56/fit.rds",
+      "full_native_match": true
+    },
+    "fit_3744381bdac24e3fac3dde25ff7d230d": {
+      "case": "two_stage_single",
+      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-decc90de810a40b187ca7f471332a22b/fit.rds",
+      "full_native_match": true
+    },
+    "fit_61b0967a938344ac96ab6312ed18b8f0": {
+      "case": "binary_single",
+      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-e91bd51abe64413ab0563da396c90b61/fit.rds",
       "full_native_match": true
     }
   },
   "tables": {
-    "diagnostics-00a94571a2e9432c8ecc1c04b395c7e6": {
+    "diagnostics-71b1970b8a2944b6a89fb04ae4b12a54": {
+      "case": "binary_single",
+      "operation": "diagnostics",
+      "full_native_match": true
+    },
+    "diagnostics-93c7f642d9e740979fdc7b100e3f02b1": {
+      "case": "binary_single",
+      "operation": "diagnostics",
+      "full_native_match": true
+    },
+    "diagnostics-f95a9bc789e5457e920d08ee3038e223": {
       "case": "constant_species",
       "operation": "diagnostics",
       "full_native_match": true
     },
-    "diagnostics-a5cc8b2862bb4dfab6388bb51d4467e8": {
-      "case": "binary_single",
-      "operation": "diagnostics",
-      "full_native_match": true
-    },
-    "diagnostics-ae3e7ec368f44b0192b2ba5219880f65": {
-      "case": "binary_single",
-      "operation": "diagnostics",
-      "full_native_match": true
-    },
-    "summarise_fit-b8252a089fe3493489f73ab71da88f9d": {
+    "summarise_fit-4ee1fc5264d344d890bc8b0b9afcee7b": {
       "case": "binary_single",
       "operation": "summarise_fit",
       "full_native_match": true
     },
-    "summarise_fit-d3e483cc4c1f4605891901aa82764218": {
+    "summarise_fit-fb666f9cc0e046e48f8d6921eaeb514f": {
       "case": "binary_single",
       "operation": "summarise_fit",
       "full_native_match": true
     }
   },
   "publication_hash_checks": [
-    "fit_6556f87b8b9d419a87748725ec1776f9",
-    "fit_6cd4a91801d24f25be2218affec6406f",
-    "fit_b36bf6dd1968479ab2b8d611be379587",
-    "fit_af5163d6926f40ee97a7227ac4cbfa2f",
-    "fit_09cf5f531f954eb2b5e5033ddbbe62d5"
+    "fit_3744381bdac24e3fac3dde25ff7d230d",
+    "fit_3d18763cbaec4380bd8c668de500b767",
+    "fit_61b0967a938344ac96ab6312ed18b8f0",
+    "fit_039c0d62f9984e7ba638cfe77524426e",
+    "fit_2a0d6af32077426bbaba8381bf462459"
   ]
 }

@@ -20,7 +20,9 @@
     "tests/testthat/test-regression-bugs.R": "290054ecc801535bb480830f47321a806b97222535b575b4b1c66c9da094e62b",
     "tests/testthat/test-rng-safety.R": "ad20a80bab4915cf3f0d8d6d23d07d1b0d52652134dd755ff1ef8cbd1c8eac28",
     "data/sampledata.rda": "d0eac67030208302996001b17d7f1a65bec17b1c267f128dcdc3607bb9ee34e9",
-    "data/sampleresults.rda": "7a962b0413213fa9bc29144392a1cd19b91a40be69f5eb4c4b11911786b1002c"
+    "data/sampleresults.rda": "7a962b0413213fa9bc29144392a1cd19b91a40be69f5eb4c4b11911786b1002c",
+    "R/coef-prior.R": "9eb5b239792dd9b366ddd2c3974374007e2bd94bb3eb0c3616b7661f8039c57f",
+    "R/grouped-convergence.R": "495699f9e89b11e49c7aed60b2a347b89f321c1a12366ef10d43d2853043076b"
   },
   "ownership": {
     "tutorial_id": "quickstart",
@@ -66,6 +68,15 @@
           "sha256": "857cefd4bee9f067cfcc96b58a145e6019cc718f15e57bf3da20b941266ffe0d",
           "visibility": "internal",
           "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
+        },
+        {
+          "path": "R/coef-prior.R",
+          "symbol": "check_embedding_varies",
+          "line_start": 101,
+          "line_end": 116,
+          "sha256": "9eb5b239792dd9b366ddd2c3974374007e2bd94bb3eb0c3616b7661f8039c57f",
+          "visibility": "internal",
+          "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
         }
       ],
       "source_section": "The example data; inferDataModel/process_covariates/create_covariates_matrix",
@@ -73,7 +84,8 @@
         "Read native RDS and check exact info/OTU/traits components, matching dimensions and supplied row identifiers. Never reorder/repair input observations.",
         "Use native inferDataModel and native covariate preparation; validation invariance checks prevent first-row selection masking within-unit conflicts.",
         "Reject unsupported continuous/no-stage counts; preserve two_stage observation NA. Report absent traits as supported.",
-        "Path confinement and explicit species/trait identity requirements are classroom contract adaptations, not new scientific computations."
+        "Path confinement and explicit species/trait identity requirements are classroom contract adaptations, not new scientific computations.",
+        "Optional embeddingVars: require numeric columns also listed in occCovariates and more than one species, and use native check_embedding_varies."
       ],
       "verification_ids": [
         "bundled_quickstart",
@@ -97,7 +109,7 @@
       "decision": "expose",
       "reason": "Requested nonspatial analysis using the existing public fitting API.",
       "task": "Fit a supported nonspatial model and save a native result.",
-      "primary_input": "data_path, explicit seed, FitOptions with native covariate names, threshold, n_factors and MCMC settings",
+      "primary_input": "data_path, explicit seed, FitOptions with native covariate names, threshold, n_factors, optional embeddingVars and MCMC settings",
       "outputs": "fit_id, inferred model, settings/warnings and hashed fit.rds plus manifest",
       "implementation": [
         {
@@ -115,7 +127,8 @@
         "Always spatCovariates=character(), summarisedLatentPresences=TRUE, upstream default listPriors; do not alter priors or sampler.",
         "Explicit integer threshold>=1, nchain>=2, nburn>=0, niter>=1, nthin>=1, n_factors>=0; reject unknown or spatial options. These are pilot restrictions.",
         "Use R set.seed(seed) before runOccJSDM; record input/source/runtime hashes, arguments and thread settings. Native niter is kept draws; total chain iterations nburn+niter*nthin.",
-        "Capture native messages/warnings, atomic successful artifact publication and read-back validation; bounded runtime must not shorten MCMC."
+        "Capture native messages/warnings, atomic successful artifact publication and read-back validation; bounded runtime must not shorten MCMC.",
+        "Optional listParams.embeddingVars is passed to runOccJSDM unchanged, which fits those columns under its experimental grouped prior with default settings. Optional MCMCparams.ncores (default 1) changes only the time taken. The manifest's requested settings hold only the entries the caller set."
       ],
       "verification_ids": [
         "supported_models",
@@ -168,13 +181,23 @@
           "sha256": "c8009de672084b6d6159c0d1a5d3bac8780e3096a6e588d3da12219e04076239",
           "visibility": "internal",
           "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
+        },
+        {
+          "path": "R/grouped-convergence.R",
+          "symbol": "returnGroupedConvergence",
+          "line_start": 496,
+          "line_end": 504,
+          "sha256": "495699f9e89b11e49c7aed60b2a347b89f321c1a12366ef10d43d2853043076b",
+          "visibility": "exported",
+          "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
         }
       ],
       "source_section": "Check that the chains agree",
       "adaptations": [
         "Call returnConvergenceDiagnostics directly; no replacement Rhat/ESS computation.",
         "Screen Rhat>1.01 and ESS<400 per approved teaching contract; preserve upstream warnings separately. Missing/nonfinite statistics serialize as JSON null and never count as convergence success.",
-        "Covers beta0_psi,beta_psi,beta_theta,p,q,theta0 where present, not every latent variable/assumption."
+        "Covers beta0_psi,beta_psi,beta_theta,p,q,theta0 where present, not every latent variable/assumption.",
+        "Embedding fits: rows of single embedding coefficients are left out of the screening counts and preview but kept in the CSV; returnGroupedConvergence is reported beside them."
       ],
       "verification_ids": [
         "bundled_quickstart",
@@ -216,13 +239,32 @@
           "sha256": "c8009de672084b6d6159c0d1a5d3bac8780e3096a6e588d3da12219e04076239",
           "visibility": "exported",
           "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
+        },
+        {
+          "path": "R/output.R",
+          "symbol": "returnEmbeddingShare",
+          "line_start": 466,
+          "line_end": 496,
+          "sha256": "22892dc45ddb5c2b3484eba4755b929da6f53671542b8397bb43eaa6ce248995",
+          "visibility": "exported",
+          "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
+        },
+        {
+          "path": "R/grouped-convergence.R",
+          "symbol": "returnGroupedConvergence",
+          "line_start": 496,
+          "line_end": 504,
+          "sha256": "495699f9e89b11e49c7aed60b2a347b89f321c1a12366ef10d43d2853043076b",
+          "visibility": "exported",
+          "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
         }
       ],
       "source_section": "Look at the results; plotOccupancyRates delegates to returnOccupancyRates",
       "adaptations": [
         "Call returnOccupancyRates directly; summarize columns using native R mean/quantile(.025,.5,.975), an explicit approved output adaptation.",
         "Actual return is pooled draws x species (apply(...,1,c)), opposite the roxygen return description; verify orientation from direct execution, retain column species identifiers.",
-        "Baseline means logistic occupancy intercept, not site-level occupancy or observed detections. Integrate same native diagnostics table, beta limitations and explicit transport-only status for short fixtures."
+        "Baseline means logistic occupancy intercept, not site-level occupancy or observed detections. Integrate same native diagnostics table, beta limitations and explicit transport-only status for short fixtures.",
+        "Embedding fits: returnEmbeddingShare and returnGroupedConvergence are called directly and reported beside the baseline summary."
       ],
       "verification_ids": [
         "bundled_quickstart",

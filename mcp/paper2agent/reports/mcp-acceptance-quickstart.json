@@ -309,7 +309,7 @@
     "name": "diagnostics-single-first",
     "tool": "diagnostics",
     "arguments": {
-      "fit_id": "fit_51e5c6ed381a401f8ec03a9d04b786d7",
+      "fit_id": "fit_5dc3be6c099143a08da83335e10a7354",
       "max_rows": 2
     },
     "required_inputs": [
@@ -340,7 +340,7 @@
     "name": "summary-single-first",
     "tool": "summarise_fit",
     "arguments": {
-      "fit_id": "fit_51e5c6ed381a401f8ec03a9d04b786d7",
+      "fit_id": "fit_5dc3be6c099143a08da83335e10a7354",
       "max_rows": 20
     },
     "required_inputs": [
@@ -376,7 +376,7 @@
     "name": "diagnostics-single-repeat",
     "tool": "diagnostics",
     "arguments": {
-      "fit_id": "fit_51e5c6ed381a401f8ec03a9d04b786d7",
+      "fit_id": "fit_5dc3be6c099143a08da83335e10a7354",
       "max_rows": 2
     },
     "required_inputs": [
@@ -407,7 +407,7 @@
     "name": "summary-single-repeat",
     "tool": "summarise_fit",
     "arguments": {
-      "fit_id": "fit_51e5c6ed381a401f8ec03a9d04b786d7",
+      "fit_id": "fit_5dc3be6c099143a08da83335e10a7354",
       "max_rows": 20
     },
     "required_inputs": [
@@ -443,7 +443,7 @@
     "name": "diagnostics-constant-chain",
     "tool": "diagnostics",
     "arguments": {
-      "fit_id": "fit_c96edc2b53574db8bf1cf53bf9448236",
+      "fit_id": "fit_d642bccbba2445b380d2321a90caa9be",
       "max_rows": 20
     },
     "required_inputs": [
@@ -498,7 +498,7 @@
     "name": "diagnostics-max21",
     "tool": "diagnostics",
     "arguments": {
-      "fit_id": "fit_51e5c6ed381a401f8ec03a9d04b786d7",
+      "fit_id": "fit_5dc3be6c099143a08da83335e10a7354",
       "max_rows": 21
     },
     "required_inputs": [
@@ -510,7 +510,7 @@
     "name": "summary-max21",
     "tool": "summarise_fit",
     "arguments": {
-      "fit_id": "fit_51e5c6ed381a401f8ec03a9d04b786d7",
+      "fit_id": "fit_5dc3be6c099143a08da83335e10a7354",
       "max_rows": 21
     },
     "required_inputs": [

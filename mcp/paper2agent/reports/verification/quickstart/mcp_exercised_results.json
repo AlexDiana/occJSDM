@@ -35,13 +35,13 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-0d5fd247987b48c49f2ca5aeb51bed11/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-44014f8e1ce44547acd5e0e0ac3ca197/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-0d5fd247987b48c49f2ca5aeb51bed11/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-44014f8e1ce44547acd5e0e0ac3ca197/stderr.log",
           "sha256": "5d8e7100ef22cc821cf175528dd2d63ce189075cbb0a23ad5a92abe8a0d1f9c6"
         }
       ]
@@ -109,29 +109,29 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-2ef1c5ffec544b2ab020c1624fcfe90d/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-e23298a0370c4d5dacb98a46776c0de0/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-2ef1c5ffec544b2ab020c1624fcfe90d/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-e23298a0370c4d5dacb98a46776c0de0/stderr.log",
           "sha256": "28959c06c715342327d26ffc7a2622e90d09a8846229c16887bd19e3b807cb42"
         },
         {
           "kind": "fit",
           "description": "Native occJSDM fit, reload with readRDS",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-2ef1c5ffec544b2ab020c1624fcfe90d/fit.rds",
-          "sha256": "154eeedfe5bf5583ec2e3dc17f9473679a08c393b0f4c9882ceeabe650abec25"
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-e23298a0370c4d5dacb98a46776c0de0/fit.rds",
+          "sha256": "dc75d67c2009526911cdd5faee1cb3b2c4adceae49568a1f2ae4b0ab41a1feb3"
         },
         {
           "kind": "manifest",
           "description": "Fit provenance and effective settings",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-2ef1c5ffec544b2ab020c1624fcfe90d/manifest.json",
-          "sha256": "4969711fc2719c11154b68ba174ba65a20e2c62726dc06c1a473ae6ad2404465"
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-e23298a0370c4d5dacb98a46776c0de0/manifest.json",
+          "sha256": "7591f53d6e59c51a6154893b45e3fa8c9034d5c1bab12f90d09f42f4df51e91e"
         }
       ],
-      "fit_id": "fit_51e5c6ed381a401f8ec03a9d04b786d7",
+      "fit_id": "fit_5dc3be6c099143a08da83335e10a7354",
       "settings": {
         "occCovariates": [
           "habitat_changed"
@@ -212,23 +212,23 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-b14be4eec0574e3dbe42b357bb3248c4/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-d5670452498d47a6b61518e64893ee3f/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-b14be4eec0574e3dbe42b357bb3248c4/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-d5670452498d47a6b61518e64893ee3f/stderr.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "diagnostics",
           "description": "Complete native convergence diagnostic table",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-b14be4eec0574e3dbe42b357bb3248c4/diagnostics.csv",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-d5670452498d47a6b61518e64893ee3f/diagnostics.csv",
           "sha256": "579dba3a902cd2b055dd9f06773a7d256dc44d6bb49651d19a60c2989e8e6a6e"
         }
       ],
-      "fit_id": "fit_51e5c6ed381a401f8ec03a9d04b786d7",
+      "fit_id": "fit_5dc3be6c099143a08da83335e10a7354",
       "model": "binary",
       "settings": {
         "occCovariates": [
@@ -300,29 +300,29 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-f885e1fb52a94d12990afaeadec1ea36/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-e5592ab257a847a9b14ab86c849b0798/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-f885e1fb52a94d12990afaeadec1ea36/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-e5592ab257a847a9b14ab86c849b0798/stderr.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "summary",
           "description": "Full per-species baseline occupancy summary",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-f885e1fb52a94d12990afaeadec1ea36/summary.csv",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-e5592ab257a847a9b14ab86c849b0798/summary.csv",
           "sha256": "61051b88d0da560e73886d52b772ee6885c08d1d045a0e0e83ca4785cc4aa781"
         },
         {
           "kind": "diagnostics",
           "description": "Full native diagnostic qualifications",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-f885e1fb52a94d12990afaeadec1ea36/diagnostics.csv",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-e5592ab257a847a9b14ab86c849b0798/diagnostics.csv",
           "sha256": "579dba3a902cd2b055dd9f06773a7d256dc44d6bb49651d19a60c2989e8e6a6e"
         }
       ],
-      "fit_id": "fit_51e5c6ed381a401f8ec03a9d04b786d7",
+      "fit_id": "fit_5dc3be6c099143a08da83335e10a7354",
       "model": "binary",
       "settings": {
         "occCovariates": [
@@ -389,13 +389,13 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-75a9e4d409694c87bec680476bcc4cdf/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-1eef5f2ccff74516950f64b5ee07e049/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-75a9e4d409694c87bec680476bcc4cdf/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-1eef5f2ccff74516950f64b5ee07e049/stderr.log",
           "sha256": "1c50851ac0f6a9e9ac2f69f56646fe510263b47fbb1c6ea145e48822aa1755d9"
         }
       ]
@@ -477,29 +477,29 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-436a0dc15f334fa7b8c18057c8484166/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-82d9e10cda6e4b6c9cebfdc675e79c1b/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-436a0dc15f334fa7b8c18057c8484166/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-82d9e10cda6e4b6c9cebfdc675e79c1b/stderr.log",
           "sha256": "0c0c32c39e23b81c2f87321088623fd9940f82bedea8d3f5d325230db8c8012d"
         },
         {
           "kind": "fit",
           "description": "Native occJSDM fit, reload with readRDS",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-436a0dc15f334fa7b8c18057c8484166/fit.rds",
-          "sha256": "c9dc4633520cb411c79aef956aafeef793aba22b81c283ff78abd01c50f16249"
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-82d9e10cda6e4b6c9cebfdc675e79c1b/fit.rds",
+          "sha256": "18420bb222416674ddd2fe416ad2924c58bb8320deaab50659fc8398921b8d34"
         },
         {
           "kind": "manifest",
           "description": "Fit provenance and effective settings",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-436a0dc15f334fa7b8c18057c8484166/manifest.json",
-          "sha256": "4b3d56fbf9819a6a0070131aad8909b346fbb6c64f12a0db3b18900c111899fd"
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-82d9e10cda6e4b6c9cebfdc675e79c1b/manifest.json",
+          "sha256": "b50a83bcec290b19bd2fe50cd02c3f3dfcdfd6af4883c01793ca219f57703915"
         }
       ],
-      "fit_id": "fit_62287267113149a1a324bdee24072f39",
+      "fit_id": "fit_7677dd8116114099b0b5f76443db726c",
       "settings": {
         "occCovariates": [
           "habitat_changed",
@@ -586,23 +586,23 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-b47175e3f40940df9af0f3ffafd253fa/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-ef93ef17047b44b9a72989a556d1abba/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-b47175e3f40940df9af0f3ffafd253fa/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-ef93ef17047b44b9a72989a556d1abba/stderr.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "diagnostics",
           "description": "Complete native convergence diagnostic table",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-b47175e3f40940df9af0f3ffafd253fa/diagnostics.csv",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-ef93ef17047b44b9a72989a556d1abba/diagnostics.csv",
           "sha256": "2369e6fe59f281dcd811d2cac05e41c870bde22d0e71f0fb666a7f49fb3aa7ce"
         }
       ],
-      "fit_id": "fit_62287267113149a1a324bdee24072f39",
+      "fit_id": "fit_7677dd8116114099b0b5f76443db726c",
       "model": "occupancy",
       "settings": {
         "occCovariates": [
@@ -680,29 +680,29 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-5494668a5a2745849737febec32d8569/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-3ac4c7a6895c47f2aa571d87f5680299/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-5494668a5a2745849737febec32d8569/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-3ac4c7a6895c47f2aa571d87f5680299/stderr.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "summary",
           "description": "Full per-species baseline occupancy summary",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-5494668a5a2745849737febec32d8569/summary.csv",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-3ac4c7a6895c47f2aa571d87f5680299/summary.csv",
           "sha256": "c5341530c091894b75d0841bb7beab7c6c3fe73e40e185c46ac3add8555a4423"
         },
         {
           "kind": "diagnostics",
           "description": "Full native diagnostic qualifications",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-5494668a5a2745849737febec32d8569/diagnostics.csv",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-3ac4c7a6895c47f2aa571d87f5680299/diagnostics.csv",
           "sha256": "2369e6fe59f281dcd811d2cac05e41c870bde22d0e71f0fb666a7f49fb3aa7ce"
         }
       ],
-      "fit_id": "fit_62287267113149a1a324bdee24072f39",
+      "fit_id": "fit_7677dd8116114099b0b5f76443db726c",
       "model": "occupancy",
       "settings": {
         "occCovariates": [
@@ -771,13 +771,13 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-e77aa622529e45698ce870484da66d90/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-9351cbebd09e4564a8d4394e3959f848/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-e77aa622529e45698ce870484da66d90/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-9351cbebd09e4564a8d4394e3959f848/stderr.log",
           "sha256": "722b87fe4e6b9d86a8df90b07ac0f7f87d40360f2341571a3d417fedccd161c0"
         }
       ]
@@ -857,29 +857,29 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-08378e7f916949cbb4b5936ad94b17ba/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-edc4cac39ba846d4a831a567f557a781/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-08378e7f916949cbb4b5936ad94b17ba/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-edc4cac39ba846d4a831a567f557a781/stderr.log",
           "sha256": "45cee17ea41c28b9ace245ec2fb10ddf39c3784cb0de71289ad0510e31498e61"
         },
         {
           "kind": "fit",
           "description": "Native occJSDM fit, reload with readRDS",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-08378e7f916949cbb4b5936ad94b17ba/fit.rds",
-          "sha256": "cc0e3e95d090e1c4c5e479519169158192fdb759dfff381ba2c752f957244bbb"
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-edc4cac39ba846d4a831a567f557a781/fit.rds",
+          "sha256": "3c12eef4f1a6f4142e2c01c7dcdb549797236fa0421ec6653817c28014905a88"
         },
         {
           "kind": "manifest",
           "description": "Fit provenance and effective settings",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-08378e7f916949cbb4b5936ad94b17ba/manifest.json",
-          "sha256": "63c61fa502e63744a3ad1e2b1f74b26b0540af213c689306669f9e25b5ebe668"
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-edc4cac39ba846d4a831a567f557a781/manifest.json",
+          "sha256": "35b08b98b125fb832509dbc26c2003d2783bca3350dad22d1fc8900c9d213cb6"
         }
       ],
-      "fit_id": "fit_c56b78a55a934fd2b93b21507da10784",
+      "fit_id": "fit_23f475fcdae64206a67ad9d531494589",
       "settings": {
         "occCovariates": [
           "habitat_changed"
@@ -966,23 +966,23 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-5395ca273d2747c1a82d06f3aa9932b6/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-d3b1fed0953a44f7ac32e66285036325/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-5395ca273d2747c1a82d06f3aa9932b6/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-d3b1fed0953a44f7ac32e66285036325/stderr.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "diagnostics",
           "description": "Complete native convergence diagnostic table",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-5395ca273d2747c1a82d06f3aa9932b6/diagnostics.csv",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-d3b1fed0953a44f7ac32e66285036325/diagnostics.csv",
           "sha256": "e4c756714ff044988b624fe07d7d7c9ac3f1e9cf7ca14a24bc2a807dd7a1a544"
         }
       ],
-      "fit_id": "fit_c56b78a55a934fd2b93b21507da10784",
+      "fit_id": "fit_23f475fcdae64206a67ad9d531494589",
       "model": "two_stage",
       "settings": {
         "occCovariates": [
@@ -1060,29 +1060,29 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-c152cecddaf84d70970bdf003bad423a/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-04d99e80d4d1480d8e30f040002f3f14/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-c152cecddaf84d70970bdf003bad423a/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-04d99e80d4d1480d8e30f040002f3f14/stderr.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "summary",
           "description": "Full per-species baseline occupancy summary",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-c152cecddaf84d70970bdf003bad423a/summary.csv",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-04d99e80d4d1480d8e30f040002f3f14/summary.csv",
           "sha256": "da867d9979ed0ae3695676f1b6ad02a35733637043d91dbab632dcac4822b89f"
         },
         {
           "kind": "diagnostics",
           "description": "Full native diagnostic qualifications",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-c152cecddaf84d70970bdf003bad423a/diagnostics.csv",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-04d99e80d4d1480d8e30f040002f3f14/diagnostics.csv",
           "sha256": "e4c756714ff044988b624fe07d7d7c9ac3f1e9cf7ca14a24bc2a807dd7a1a544"
         }
       ],
-      "fit_id": "fit_c56b78a55a934fd2b93b21507da10784",
+      "fit_id": "fit_23f475fcdae64206a67ad9d531494589",
       "model": "two_stage",
       "settings": {
         "occCovariates": [
@@ -1151,13 +1151,13 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-9fa9f204fc314c209abe39d7b43163e0/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-7b780da7f5764e50b073259c3c3e05d7/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-9fa9f204fc314c209abe39d7b43163e0/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/validate_data-7b780da7f5764e50b073259c3c3e05d7/stderr.log",
           "sha256": "722b87fe4e6b9d86a8df90b07ac0f7f87d40360f2341571a3d417fedccd161c0"
         }
       ]
@@ -1242,29 +1242,29 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-667816a642e14ff7aba3f12967c01faf/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-d991e490bdf04397a04b47f9433613b9/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-667816a642e14ff7aba3f12967c01faf/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-d991e490bdf04397a04b47f9433613b9/stderr.log",
           "sha256": "2943f7137e8be75e54004b21715e8313381fa3cf504d8b2ede901631de9ea380"
         },
         {
           "kind": "fit",
           "description": "Native occJSDM fit, reload with readRDS",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-667816a642e14ff7aba3f12967c01faf/fit.rds",
-          "sha256": "200343a618dcbe53c6fd49bbdde03c34a97c318391c5bb2ac4cfb2c1a0af683e"
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-d991e490bdf04397a04b47f9433613b9/fit.rds",
+          "sha256": "acbd3a36bddad4bc1c415c0c1f91f4b8118a97f193e55cf192ab5f8dfd586dbd"
         },
         {
           "kind": "manifest",
           "description": "Fit provenance and effective settings",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-667816a642e14ff7aba3f12967c01faf/manifest.json",
-          "sha256": "286e9c1b49c49f153be2b701243b51d1f8b362c9dea0d393d0dd94191e5bcfbd"
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-d991e490bdf04397a04b47f9433613b9/manifest.json",
+          "sha256": "e259e4a2f719cb38eeb7641bb5b4df679b8a024f96e561ee1645505093b27b14"
         }
       ],
-      "fit_id": "fit_23da56594ab243709ac5da744391b4ad",
+      "fit_id": "fit_2f00a4d3fc704d07afa41a1ff10a21b3",
       "settings": {
         "occCovariates": [
           "habitat_changed",
@@ -1353,23 +1353,23 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-0cc90511be1a40478df29a641d1d67b7/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-0d879513c78b44f6bc190670c3eab80a/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-0cc90511be1a40478df29a641d1d67b7/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-0d879513c78b44f6bc190670c3eab80a/stderr.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "diagnostics",
           "description": "Complete native convergence diagnostic table",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-0cc90511be1a40478df29a641d1d67b7/diagnostics.csv",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-0d879513c78b44f6bc190670c3eab80a/diagnostics.csv",
           "sha256": "0d8ac6b2a5beb4255f7b6bb46f865166994ec89725424f3c1aaab5dafc38b105"
         }
       ],
-      "fit_id": "fit_23da56594ab243709ac5da744391b4ad",
+      "fit_id": "fit_2f00a4d3fc704d07afa41a1ff10a21b3",
       "model": "two_stage",
       "settings": {
         "occCovariates": [
@@ -1449,29 +1449,29 @@
         {
           "kind": "log",
           "description": "Captured native R console output",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-cce5527c4d884d7db76b4a38ade7f569/stdout.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-176b89e4b23b4e358029e0be94660fb2/stdout.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "log",
           "description": "Captured native R startup diagnostics",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-cce5527c4d884d7db76b4a38ade7f569/stderr.log",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-176b89e4b23b4e358029e0be94660fb2/stderr.log",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "kind": "summary",
           "description": "Full per-species baseline occupancy summary",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-cce5527c4d884d7db76b4a38ade7f569/summary.csv",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-176b89e4b23b4e358029e0be94660fb2/summary.csv",
           "sha256": "f6e392a387490c02fa3ee541a0b99d69b52e93fe58c91fcfc9a94c1034dc8500"
         },
         {
           "kind": "diagnostics",
           "description": "Full native diagnostic qualifications",
-          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-cce5527c4d884d7db76b4a38ade7f569/diagnostics.csv",
+          "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-176b89e4b23b4e358029e0be94660fb2/diagnostics.csv",
           "sha256": "0d8ac6b2a5beb4255f7b6bb46f865166994ec89725424f3c1aaab5dafc38b105"
         }
       ],
-      "fit_id": "fit_23da56594ab243709ac5da744391b4ad",
+      "fit_id": "fit_2f00a4d3fc704d07afa41a1ff10a21b3",
       "model": "two_stage",
       "settings": {
         "occCovariates": [

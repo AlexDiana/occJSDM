@@ -36,7 +36,7 @@
     "native_reference_driver": "38 cases, 25 fits, 13 expected native errors, 128 of 128 checks passed. supplemental_diagnostics.R: the one-draw error and the unavailable Rhat of a constant chain are unchanged.",
     "pytest": "137 of 137 passed: 96 implementation tests in four parallel processes, then the 41 independent verifier tests in one process, because the latter audit fits the former publish.",
     "acceptance": "19 of 19 cases through Client(module); 5 published fits and 5 tables audited exactly against direct native R",
-    "unsupported_options": "fit_model rejected embeddingVars, splineVars and countModel in listParams, countModel in options and as an argument, and listPriors, each before any output folder was created.",
+    "unsupported_options": "Before embedding support was added: fit_model rejected embeddingVars, splineVars and countModel in listParams, countModel in options and as an argument, and listPriors, each before any output folder was created. fit_model now accepts embeddingVars in listParams and ncores in MCMCparams; see embedding_support.",
     "workshop_dhole": {
       "input": "occJSDM-workshop data-derived/dhole_input.rds (read only; md5 9cb62541d74afcf757fa1b0589db7887)",
       "settings": {
@@ -124,15 +124,107 @@
     },
     "cloud_transfer_zip": {
       "archive": "dist/occJSDM-cloud-pilot-v0.4.1.zip",
-      "archive_sha256": "b2a410cbced88bbfae2b3ca8a8df21babc2dece9bd53705115371f28ec3cf4f1",
-      "archive_bytes": 70857514,
+      "archive_sha256": "f345705d5c5890c1e21ea52bf72a02856c60e29e19cd3b9ee9efe1182ab4b402",
+      "archive_bytes": 70860575,
       "difference_from_v0.3.2_zip": "Same 21 files. The source tarball is replaced; CLOUD-SETUP.md, USAGE.md, class/assistant-instructions.md, r-runtime/README.md, renv.lock, source-provenance.json, src/tools/quickstart.py and src/r_scripts/quickstart.R change. The other 12 files are byte-identical.",
-      "relocation_check": "Extracted into an empty folder outside the repository and restored with r-runtime/restore-runtime.R (440 seconds, all lock checks passed); the dhole steps through the extracted server and runtime gave the same validation, the same 5 of 16 flagged parameters and the same baseline occupancy, and results_output identical to the direct fit, with a 22.1-second fit. The zip was rebuilt after the restore for one sentence on timing in USAGE.md, so its hash differs from the restored one; the other 20 files are byte-identical, and all 21 files in bundle-inventory.json match the folder the dhole steps ran in."
+      "relocation_check": "The first v0.4.1 zip was extracted into an empty folder outside the repository and restored with r-runtime/restore-runtime.R (440 seconds, all lock checks passed). The zip was rebuilt after embedding support was added: only USAGE.md, class/assistant-instructions.md, src/tools/quickstart.py and src/r_scripts/quickstart.R differ from the restored one, and the lock, source tarball and restore script are byte-identical, so the restore was not repeated. The rebuilt zip was extracted into another empty folder, all 21 files matched bundle-inventory.json, and its server was run against the restored runtime: 4 embedding tests passed (binary and two-stage fits equal to direct package calls, ncores 1 and 2 agree), and the dhole fit is identical to the direct fit (11.6 seconds, with the embedding tests running beside it)."
     }
   },
   "not_verified": [
     "Restoration on Posit Cloud Linux with this lock (Doug)",
     "Assistant registration and a model-driven conversation with the new runtime (Doug)",
     "The release download URL in mcp/INSTALL.md: the zip is not yet attached to the v0.4.1-beta release"
-  ]
+  ],
+  "embedding_support": {
+    "change": "fit_model accepts listParams.embeddingVars (experimental grouped prior, default settings) and MCMCparams.ncores; validate_data accepts embeddingVars; diagnostics and summarise_fit add the package's grouped convergence checks, and summarise_fit the embedding share, for such fits.",
+    "defect_fixed": "As first written, the manifest's requested_settings held embeddingVars [] and ncores 1 when the caller had set neither, so the existing exact manifest tests failed. The server now records only the entries the caller set. No existing test or tolerance was changed.",
+    "pytest": "146 of 146 passed: 105 implementation tests in four parallel processes, 9 of them new in test_embedding.py, then the 41 independent verifier tests in one process.",
+    "acceptance": "19 of 19 cases; 5 fits and 5 tables audited exactly against direct native R.",
+    "workshop_dhole": "Seed 2026 through the new server equals the direct v0.4.1 fits at ncores 1 and 2 (results_output, X_psi, X_theta and infos without infos$execution, tolerance 0); 5 of 16 flagged as before; 20.5 seconds.",
+    "realistic_fit": {
+      "data": "simulateOccJSDMData, seed 1, binary: 256 sites, 48 species, 2 measured covariates, 64 embedding columns",
+      "settings": {
+        "n_factors": 2,
+        "nchain": 4,
+        "nburn": 5000,
+        "niter": 5000,
+        "nthin": 1,
+        "ncores": 4,
+        "seed": 41,
+        "P2A_TIMEOUT_SECONDS": 7200
+      },
+      "conditions": "Laptop on battery in Low Power Mode, nothing else running, VECLIB_MAXIMUM_THREADS=1",
+      "seconds": {
+        "validate_data": 2.3,
+        "fit_model": 271.2,
+        "diagnostics": 69.2,
+        "summarise_fit": 71.5
+      },
+      "response_bytes": {
+        "validate_data": 3044,
+        "fit_model": 7126,
+        "diagnostics": 11394,
+        "summarise_fit": 13998
+      },
+      "fit_rds_bytes": 754419828,
+      "peak_memory_MB": {
+        "fit_model_main_process": 2247,
+        "fit_model_all_processes": 3452,
+        "diagnostics": 1759,
+        "summarise_fit": 3775,
+        "method": "macOS footprint, sampled every few seconds, so true peaks can be higher. The total over all processes comes from a second fit with 100 burn-in and 5,000 kept iterations, because the first run did not count the chain workers."
+      },
+      "grouped_verdict": "review",
+      "n_gradients": 2,
+      "grouped_checks": {
+        "state": {
+          "value": 0,
+          "limit": 0,
+          "flagged": false
+        },
+        "rhat_measured": {
+          "value": 1.1,
+          "limit": 1.1,
+          "flagged": true
+        },
+        "rhat_scales": {
+          "value": 1.386,
+          "limit": 1.1,
+          "flagged": true
+        },
+        "rhat_axis": {
+          "value": 4.456,
+          "limit": null,
+          "flagged": false
+        },
+        "gradients": {
+          "value": 0.99,
+          "limit": 0.9,
+          "flagged": false
+        },
+        "disagreement": {
+          "value": 0.14,
+          "limit": 0.3,
+          "flagged": false
+        },
+        "disagreement_beyond": {
+          "value": 0.649,
+          "limit": null,
+          "flagged": false
+        }
+      },
+      "screening": {
+        "total_rows": 145,
+        "rhat_flagged": 60,
+        "ess_flagged": 5,
+        "flagged_rows": 62,
+        "embedding_rows_left_out": 3072
+      },
+      "note": "One simulated data set and one seed: this measures time and size, and is not a test of the prior. Both fits were deleted afterwards."
+    },
+    "not_verified": [
+      "An embedding fit on Posit Cloud, including whether the project has enough memory (Doug)",
+      "An embedding request made by a model through Posit Assistant (Doug)"
+    ]
+  }
 }

@@ -318,7 +318,7 @@ occJSDM has inferred two stage (eDNA style) data
 Check your data if this is not what you were expecting!
 Running MCMC
 Chain 1 finished in 0.1 s
-Chain 2 finished in 0.0 s
+Chain 2 finished in 0.1 s
 
 Parameter Set: beta_theta (Flattened N = 8)
 --------------------------------------------------
@@ -666,7 +666,7 @@ occJSDM has inferred two stage (eDNA style) data
 Check your data if this is not what you were expecting!
 Running MCMC
 Chain 1 finished in 0.1 s
-Chain 2 finished in 0.1 s
+Chain 2 finished in 0.0 s
 
 Parameter Set: beta_theta (Flattened N = 8)
 --------------------------------------------------

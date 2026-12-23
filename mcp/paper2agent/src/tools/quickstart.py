@@ -94,7 +94,8 @@ async def fit_model(
     snapshot = out/'input.rds'
     shutil.copyfile(path,snapshot)
     input_hash = digest(snapshot)
-    requested = options.model_dump()
+    # Only what the caller set: optional entries left out (embeddingVars, ncores) are not recorded as requests.
+    requested = options.model_dump(exclude_unset=True)
     native = await run_r('fit_model',dict(data_path=str(snapshot),options=requested,seed=seed),out)
     pending = out/'fit.rds.pending'
     if not pending.is_file() or not native.get('readback_valid'):

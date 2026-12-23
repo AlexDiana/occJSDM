@@ -61,29 +61,29 @@
     {
       "kind": "log",
       "description": "Captured native R console output",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-57667c12f4ab4f00a9845e337b68c229/stdout.log",
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-3b2e7635017c4f91ad4619bfd97603e2/stdout.log",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "kind": "log",
       "description": "Captured native R startup diagnostics",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-57667c12f4ab4f00a9845e337b68c229/stderr.log",
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-3b2e7635017c4f91ad4619bfd97603e2/stderr.log",
       "sha256": "28959c06c715342327d26ffc7a2622e90d09a8846229c16887bd19e3b807cb42"
     },
     {
       "kind": "fit",
       "description": "Native occJSDM fit, reload with readRDS",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-57667c12f4ab4f00a9845e337b68c229/fit.rds",
-      "sha256": "a1947ba63d201172c105be95fb73e2d8600ad77effd2818b077fd92cbac5e1c4"
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-3b2e7635017c4f91ad4619bfd97603e2/fit.rds",
+      "sha256": "c8e73a2afc17f0df24746abe260e61de5fec59fddbead92c41be56b05d13f27e"
     },
     {
       "kind": "manifest",
       "description": "Fit provenance and effective settings",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-57667c12f4ab4f00a9845e337b68c229/manifest.json",
-      "sha256": "9cc3c4a38866893a3ba0edc5aa4bf804078284e40331b64d5eef8abb9513b65d"
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-3b2e7635017c4f91ad4619bfd97603e2/manifest.json",
+      "sha256": "16245ca6871e87bf682f5a83ff4703314774252c6e31f1a3088759fa5771a41a"
     }
   ],
-  "fit_id": "fit_0ca1e361fd8f47f8a54dea80ca0a25dc",
+  "fit_id": "fit_7efe2210f5a44be5a10b685bdd8d5239",
   "settings": {
     "occCovariates": [
       "habitat_changed"

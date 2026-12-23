@@ -57,23 +57,23 @@
     {
       "kind": "log",
       "description": "Captured native R console output",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-cddefd1cddf34ac684e7aa242b33ce0d/stdout.log",
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-b716130d781d4643bbeb032c7d0c3fbb/stdout.log",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "kind": "log",
       "description": "Captured native R startup diagnostics",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-cddefd1cddf34ac684e7aa242b33ce0d/stderr.log",
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-b716130d781d4643bbeb032c7d0c3fbb/stderr.log",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "kind": "diagnostics",
       "description": "Complete native convergence diagnostic table",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-cddefd1cddf34ac684e7aa242b33ce0d/diagnostics.csv",
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-b716130d781d4643bbeb032c7d0c3fbb/diagnostics.csv",
       "sha256": "579dba3a902cd2b055dd9f06773a7d256dc44d6bb49651d19a60c2989e8e6a6e"
     }
   ],
-  "fit_id": "fit_51e5c6ed381a401f8ec03a9d04b786d7",
+  "fit_id": "fit_5dc3be6c099143a08da83335e10a7354",
   "model": "binary",
   "settings": {
     "occCovariates": [

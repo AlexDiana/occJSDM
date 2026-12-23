@@ -20,6 +20,14 @@
           "type": "string"
         },
         "type": "array"
+      },
+      "embeddingVars": {
+        "default": [],
+        "description": "Satellite embedding columns, each also listed in occCovariates; omit without an embedding",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
       }
     },
     "required": [
@@ -65,6 +73,14 @@
                 "description": "Number of native latent factors",
                 "minimum": 0,
                 "type": "integer"
+              },
+              "embeddingVars": {
+                "default": [],
+                "description": "Experimental: names of satellite embedding columns, each also listed in occCovariates; fits them under the native grouped prior. Omit without an embedding",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
               }
             },
             "required": [
@@ -95,6 +111,13 @@
                 "description": "Iterations between retained draws",
                 "minimum": 1,
                 "type": "integer"
+              },
+              "ncores": {
+                "default": 1,
+                "description": "CPU cores for running chains at the same time; the fit is the same whatever this is",
+                "maximum": 64,
+                "minimum": 1,
+                "type": "integer"
               }
             },
             "required": [
@@ -115,7 +138,7 @@
           "MCMCparams"
         ],
         "type": "object",
-        "description": "Explicit covariates, threshold, latent factors and MCMC settings; unknown and spatial options rejected"
+        "description": "Explicit covariates, threshold, latent factors, optional embedding columns and MCMC settings; unknown and spatial options rejected"
       },
       "seed": {
         "description": "Seed passed to native R set.seed before fitting",
