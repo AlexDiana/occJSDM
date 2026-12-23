@@ -1,33 +1,33 @@
 {
   "fits": {
     "fit-binary_single": {
-      "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/reports/verification/quickstart/binary_single_data.rds",
-      "oracle_fit": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/reports/verification/quickstart/binary_single_oracle_fit.rds"
+      "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/reports/verification/quickstart/binary_single_data.rds",
+      "oracle_fit": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/reports/verification/quickstart/binary_single_oracle_fit.rds"
     },
     "fit-occupancy_changed": {
-      "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/reports/verification/quickstart/occupancy_changed_data.rds",
-      "oracle_fit": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/reports/verification/quickstart/occupancy_changed_oracle_fit.rds"
+      "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/reports/verification/quickstart/occupancy_changed_data.rds",
+      "oracle_fit": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/reports/verification/quickstart/occupancy_changed_oracle_fit.rds"
     },
     "fit-two_stage_single": {
-      "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/reports/verification/quickstart/two_stage_single_data.rds",
-      "oracle_fit": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/reports/verification/quickstart/two_stage_single_oracle_fit.rds"
+      "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/reports/verification/quickstart/two_stage_single_data.rds",
+      "oracle_fit": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/reports/verification/quickstart/two_stage_single_oracle_fit.rds"
     },
     "fit-two_stage_changed": {
-      "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/reports/verification/quickstart/two_stage_changed_data.rds",
-      "oracle_fit": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/reports/verification/quickstart/two_stage_changed_oracle_fit.rds"
+      "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/reports/verification/quickstart/two_stage_changed_data.rds",
+      "oracle_fit": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/reports/verification/quickstart/two_stage_changed_oracle_fit.rds"
     },
     "fit-binary_single-repeat": {
-      "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/reports/verification/quickstart/binary_single_data.rds",
-      "oracle_fit": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/reports/verification/quickstart/binary_single_oracle_fit.rds"
+      "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/reports/verification/quickstart/binary_single_data.rds",
+      "oracle_fit": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/reports/verification/quickstart/binary_single_oracle_fit.rds"
     }
   },
   "known_fit_ids": {
-    "binary_single": "fit_68dd371f8cd24e67b35ef11a34d7c417",
-    "occupancy_changed": "fit_5b2fbbd3000f42e09fcb74afe928a983",
-    "two_stage_single": "fit_bbad0dfae3db4c31926b6bf4b1ad9889",
-    "two_stage_changed": "fit_d22b87049b5647eb9bf787476c1c7fb9"
+    "binary_single": "fit_51e5c6ed381a401f8ec03a9d04b786d7",
+    "occupancy_changed": "fit_62287267113149a1a324bdee24072f39",
+    "two_stage_single": "fit_c56b78a55a934fd2b93b21507da10784",
+    "two_stage_changed": "fit_23da56594ab243709ac5da744391b4ad"
   },
-  "constant_fit_id": "fit_7c57f0212e3d457f88e44f0d49c8b832",
+  "constant_fit_id": "fit_c96edc2b53574db8bf1cf53bf9448236",
   "static_dependency": "Downstream cases explicitly consume independently tested registry IDs in this same project root; they do not depend on pytest or runtime case ordering.",
   "scientific_comparator": "tests/code/quickstart/audit_acceptance_artifacts.R PROJECT_ROOT CUTOFF_UNIX_SECONDS R_PROJECT"
 }

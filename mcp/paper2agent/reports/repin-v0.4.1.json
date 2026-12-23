@@ -1,0 +1,138 @@
+{
+  "date": "2026-12-23",
+  "from": {
+    "commit": "d200b768f7ebef230b657ee8af2773779059905f",
+    "release_tag": "v0.3.2-beta",
+    "package_version": "0.3.2"
+  },
+  "to": {
+    "commit": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
+    "release_tag": "v0.4.1-beta",
+    "package_version": "0.4.1",
+    "git_archive_sha256": "56403385ba052c7148a8587179e281e48e22853bc1a35f28dc441203473f4a38",
+    "cellar_sha256": "442b655a13d2917cf6e4cdc6fcf59a006ff6c7d069278104a69b3e7d423ed1e8"
+  },
+  "reason": "occJSDM 0.4.0 corrects the variance of the Polya-Gamma draws where the linear predictor is beyond 12 in absolute value, a defect in every earlier beta, and 0.4.1 makes fits without a spatial field about 2.5 times faster per iteration in a benchmark with 829 species. v0.4.0-beta itself was never pinned.",
+  "runtime": {
+    "host": "macOS 27.3.1 arm64",
+    "R": "4.6.1",
+    "renv": "1.2.3",
+    "python": "3.12.13",
+    "fastmcp": "4.0.3",
+    "blas": "Accelerate, VECLIB_MAXIMUM_THREADS=1 for all comparisons",
+    "restore": "r-runtime/restore-runtime.R into a new cloud-r-runtime from the CRAN repository and the retained occJSDM source cellar: 60 packages at lock versions in 440 seconds, 42 installed as CRAN macOS binaries and 18 built from source, occJSDM 0.4.1 among them, while the zip restore below ran at the same time. The development runtime r-runtime received copies of that bootstrap library and library. verify-runtime.R verified 60 packages.",
+    "local_toolchain_workarounds": "MACOSX_DEPLOYMENT_TARGET=15.0 and a throwaway R_MAKEVARS_USER file adding the Homebrew gettext include path, as for v0.3.2; MAKEFLAGS=-j2 to shorten compilation. Local only; not needed on Linux."
+  },
+  "source_check": "93 files recorded in source-provenance.json: every file under R, src and tests in the built tarball is byte-identical to the git archive, and neither side has a file the other lacks. DESCRIPTION is compared by field.",
+  "lock_changes": [
+    "occJSDM record only: 0.3.2 at the v0.3.2-beta commit -> 0.4.1 at the v0.4.1-beta commit; Suggests gains MASS, as in the package DESCRIPTION. Imports and every other dependency pin are unchanged, and MASS was already in the lock."
+  ],
+  "behaviour_changes_seen": [
+    "The same seed gives different draws from v0.3.2 for the dhole fit. The numbers below show no change in what the fit says.",
+    "The native error for count data with no replication now tells the reader to set countModel. validate_data passes that message on, although the tools do not offer countModel; USAGE.md and the teaching instructions say so.",
+    "No test, tolerance or expected case was changed for this pin beyond the pinned commit and tarball name."
+  ],
+  "verification": {
+    "native_reference_driver": "38 cases, 25 fits, 13 expected native errors, 128 of 128 checks passed. supplemental_diagnostics.R: the one-draw error and the unavailable Rhat of a constant chain are unchanged.",
+    "pytest": "137 of 137 passed: 96 implementation tests in four parallel processes, then the 41 independent verifier tests in one process, because the latter audit fits the former publish.",
+    "acceptance": "19 of 19 cases through Client(module); 5 published fits and 5 tables audited exactly against direct native R",
+    "unsupported_options": "fit_model rejected embeddingVars, splineVars and countModel in listParams, countModel in options and as an argument, and listPriors, each before any output folder was created.",
+    "workshop_dhole": {
+      "input": "occJSDM-workshop data-derived/dhole_input.rds (read only; md5 9cb62541d74afcf757fa1b0589db7887)",
+      "settings": {
+        "nchain": 2,
+        "nburn": 5000,
+        "niter": 5000,
+        "nthin": 1
+      },
+      "seed": 2026,
+      "validate": {
+        "eligible": true,
+        "model": "two_stage",
+        "issues": [],
+        "notes": [
+          "Traits absent: native no-traits route retained."
+        ],
+        "dimensions": [
+          1818,
+          1
+        ]
+      },
+      "fit_seconds": 20.8,
+      "validate_seconds": 2.3,
+      "diagnostics_seconds": 2.5,
+      "summary_seconds": 2.1,
+      "timing_note": "The laptop was on battery in Low Power Mode, load average about 3. Run four at a time in those conditions, direct fits took 25.6 s at v0.3.2 and 26.0 s at v0.4.1 for seed 2026: with one species there is no speed gain. The 2.5-fold gain in the release notes is for many species. A direct fit at ncores 2, run alone, took 10.0 s.",
+      "screening": {
+        "total_rows": 16,
+        "rhat_flagged": 5,
+        "ess_flagged": 2,
+        "flagged_rows": 5
+      },
+      "flagged": "beta0_psi (rhat 1.018, ess 609), beta_psi Regional_DivisionSouthwest (1.028, 553), beta_theta Filter_vol (1.011, 1330), p (1.036, 195) and q (1.029, 228). At v0.3.2 the same seed flagged beta_theta PrevDayRain (1.034, 1055), p (1.001, 215) and q (1.001, 203).",
+      "baseline_occupancy": {
+        "v0.4.1": {
+          "mean": 0.20058653783194405,
+          "median": 0.19281459904723555,
+          "q2.5": 0.07496586384348411,
+          "q97.5": 0.3754707618070094
+        },
+        "v0.3.2": {
+          "mean": 0.2062597139495281,
+          "median": 0.1978564113449866,
+          "q2.5": 0.0817544659150424,
+          "q97.5": 0.37643484849543085
+        }
+      },
+      "seed_comparison": {
+        "why": "Five flagged parameters against three could be a change in the package or the luck of one seed, so both versions were fitted directly with eight seeds, same data and settings.",
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "flagged_rows": {
+          "v0.3.2": [
+            3,
+            3,
+            2,
+            2,
+            2,
+            4,
+            3,
+            2
+          ],
+          "v0.4.1": [
+            5,
+            3,
+            2,
+            2,
+            3,
+            3,
+            2,
+            2
+          ]
+        },
+        "result": "v0.3.2 flags 2 to 4 parameters and v0.4.1 flags 2 to 5; in total 21 and 22 over the eight seeds. ESS is flagged for exactly two parameters in all 16 fits. Mean baseline occupancy is 0.200 to 0.211 at v0.3.2 and 0.200 to 0.208 at v0.4.1. No difference between the versions is visible beyond the difference between seeds."
+      },
+      "agreement": "The MCP fit equals direct runOccJSDM() with set.seed(2026) at ncores 1 and 2 (results_output, X_psi, X_theta and infos without infos$execution, tolerance 0)."
+    },
+    "cloud_transfer_zip": {
+      "archive": "dist/occJSDM-cloud-pilot-v0.4.1.zip",
+      "archive_sha256": "b2a410cbced88bbfae2b3ca8a8df21babc2dece9bd53705115371f28ec3cf4f1",
+      "archive_bytes": 70857514,
+      "difference_from_v0.3.2_zip": "Same 21 files. The source tarball is replaced; CLOUD-SETUP.md, USAGE.md, class/assistant-instructions.md, r-runtime/README.md, renv.lock, source-provenance.json, src/tools/quickstart.py and src/r_scripts/quickstart.R change. The other 12 files are byte-identical.",
+      "relocation_check": "Extracted into an empty folder outside the repository and restored with r-runtime/restore-runtime.R (440 seconds, all lock checks passed); the dhole steps through the extracted server and runtime gave the same validation, the same 5 of 16 flagged parameters and the same baseline occupancy, and results_output identical to the direct fit, with a 22.1-second fit. The zip was rebuilt after the restore for one sentence on timing in USAGE.md, so its hash differs from the restored one; the other 20 files are byte-identical, and all 21 files in bundle-inventory.json match the folder the dhole steps ran in."
+    }
+  },
+  "not_verified": [
+    "Restoration on Posit Cloud Linux with this lock (Doug)",
+    "Assistant registration and a model-driven conversation with the new runtime (Doug)",
+    "The release download URL in mcp/INSTALL.md: the zip is not yet attached to the v0.4.1-beta release"
+  ]
+}

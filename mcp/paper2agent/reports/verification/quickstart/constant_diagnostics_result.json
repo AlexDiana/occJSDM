@@ -40,12 +40,12 @@
       "idx2": 1,
       "label1": "OTU_2",
       "label2": "1",
-      "mean": -0.13638211595611432,
-      "sd": 0.578205389107885,
-      "q2.5": -1.1229480869766204,
-      "q97.5": 0.7923302281727894,
-      "rhat": 1.1470238130195782,
-      "ess": 17.784145107788643
+      "mean": -0.11750469813637689,
+      "sd": 0.47224850589356493,
+      "q2.5": -1.0579876275017484,
+      "q97.5": 0.8827219076769344,
+      "rhat": 1.1360144233801868,
+      "ess": 25.176712369242225
     },
     {
       "param": "beta0_psi",
@@ -53,12 +53,12 @@
       "idx2": 1,
       "label1": "OTU_3",
       "label2": "1",
-      "mean": -0.2925449009633531,
-      "sd": 0.3480644085082256,
-      "q2.5": -0.9625814520171555,
-      "q97.5": 0.3600688550037456,
-      "rhat": 1.1626861825411297,
-      "ess": 40
+      "mean": -0.353200762862438,
+      "sd": 0.3668300928588397,
+      "q2.5": -1.019286260601802,
+      "q97.5": 0.40728494264220094,
+      "rhat": 1.1213274829914937,
+      "ess": 29.79594570709714
     },
     {
       "param": "beta0_psi",
@@ -66,12 +66,12 @@
       "idx2": 1,
       "label1": "OTU_4",
       "label2": "1",
-      "mean": -0.3106703109003142,
-      "sd": 0.33344655152549696,
-      "q2.5": -0.8441915014275911,
-      "q97.5": 0.33846133035268827,
-      "rhat": 1.0064200804237062,
-      "ess": 40.00000000000001
+      "mean": -0.32430663404812227,
+      "sd": 0.41915394481044393,
+      "q2.5": -1.14544976420827,
+      "q97.5": 0.5113292582572669,
+      "rhat": 0.9904609931413069,
+      "ess": 28.304023198109697
     },
     {
       "param": "mu_b0",
@@ -79,64 +79,64 @@
       "idx2": 1,
       "label1": "1",
       "label2": "1",
-      "mean": 0.17607682374920017,
-      "sd": 0.612568693658946,
-      "q2.5": -0.6417758213824021,
-      "q97.5": 1.3619444681317157,
-      "rhat": 1.3310897080928574,
-      "ess": 36.868394044356975
-    },
-    {
-      "param": "beta_psi",
-      "idx1": 1,
-      "idx2": 1,
-      "label1": "X_psi.EnvCov.1",
-      "label2": "OTU_1",
-      "mean": 2.7134434267979293,
-      "sd": 0.4037500369802294,
-      "q2.5": 2.1148750664549287,
-      "q97.5": 3.561788158158958,
-      "rhat": 1.1580488756182539,
-      "ess": 10.487886775392584
-    },
-    {
-      "param": "beta_psi",
-      "idx1": 1,
-      "idx2": 2,
-      "label1": "X_psi.EnvCov.1",
-      "label2": "OTU_2",
-      "mean": 2.1044576295967192,
-      "sd": 0.4914737291575365,
-      "q2.5": 1.283244566268558,
-      "q97.5": 2.9449212358310586,
-      "rhat": 1.0269488106538602,
-      "ess": 9.513898186316126
-    },
-    {
-      "param": "beta_psi",
-      "idx1": 1,
-      "idx2": 3,
-      "label1": "X_psi.EnvCov.1",
-      "label2": "OTU_3",
-      "mean": 0.971447140877691,
-      "sd": 0.27851712681473123,
-      "q2.5": 0.40005893318395386,
-      "q97.5": 1.5232161813357687,
-      "rhat": 1.1819140837865687,
+      "mean": 0.1944418980310963,
+      "sd": 0.5094981541129128,
+      "q2.5": -0.605433880487155,
+      "q97.5": 1.2763873537544461,
+      "rhat": 1.1080834393749377,
       "ess": 40
     },
     {
       "param": "beta_psi",
       "idx1": 1,
+      "idx2": 1,
+      "label1": "X_psi.EnvCov.1",
+      "label2": "OTU_1",
+      "mean": 3.492230824780196,
+      "sd": 0.4473909424990324,
+      "q2.5": 2.686160958328971,
+      "q97.5": 4.2421995258126515,
+      "rhat": 1.9384750634452665,
+      "ess": 28.508067887879257
+    },
+    {
+      "param": "beta_psi",
+      "idx1": 1,
+      "idx2": 2,
+      "label1": "X_psi.EnvCov.1",
+      "label2": "OTU_2",
+      "mean": 2.049694017144059,
+      "sd": 0.5480325756087259,
+      "q2.5": 1.2682975148975832,
+      "q97.5": 3.2729285147558524,
+      "rhat": 1.013903015187651,
+      "ess": 10.925773462158894
+    },
+    {
+      "param": "beta_psi",
+      "idx1": 1,
+      "idx2": 3,
+      "label1": "X_psi.EnvCov.1",
+      "label2": "OTU_3",
+      "mean": 0.9379866991213145,
+      "sd": 0.2632565178944657,
+      "q2.5": 0.5169009523433588,
+      "q97.5": 1.4274303605322705,
+      "rhat": 1.03226453676797,
+      "ess": 16.808774162223912
+    },
+    {
+      "param": "beta_psi",
+      "idx1": 1,
       "idx2": 4,
       "label1": "X_psi.EnvCov.1",
       "label2": "OTU_4",
-      "mean": -1.3248050502018958,
-      "sd": 0.373117941835442,
-      "q2.5": -2.0037312657905,
-      "q97.5": -0.6476502198803165,
-      "rhat": 0.981142252834472,
-      "ess": 7.733700121362477
+      "mean": -1.3569763022601837,
+      "sd": 0.459640556127806,
+      "q2.5": -2.233091391318899,
+      "q97.5": -0.6929118161416987,
+      "rhat": 1.7753783096560678,
+      "ess": 25.44526239034205
     },
     {
       "param": "beta_psi",
@@ -144,12 +144,12 @@
       "idx2": 1,
       "label1": "X_psi.EnvCov.2",
       "label2": "OTU_1",
-      "mean": 1.1024209455567555,
-      "sd": 0.7162812658111137,
-      "q2.5": 0.1537809957967263,
-      "q97.5": 2.796265796102812,
-      "rhat": 2.1023604355932246,
-      "ess": 23.318630393190123
+      "mean": 1.4468297920718936,
+      "sd": 0.7627291311365331,
+      "q2.5": 0.13555965655839772,
+      "q97.5": 2.7796204412286527,
+      "rhat": 1.1177939720594718,
+      "ess": 6.154947398606408
     },
     {
       "param": "beta_psi",
@@ -157,12 +157,12 @@
       "idx2": 2,
       "label1": "X_psi.EnvCov.2",
       "label2": "OTU_2",
-      "mean": 1.9118066110325274,
-      "sd": 0.6492922831830188,
-      "q2.5": 1.1290521899874177,
-      "q97.5": 3.3387589606502757,
-      "rhat": 1.889575610483769,
-      "ess": 7.2030369043737
+      "mean": 1.9340279979147343,
+      "sd": 0.5926669432903935,
+      "q2.5": 1.1519944874282333,
+      "q97.5": 3.3503432989705058,
+      "rhat": 1.0982023345217142,
+      "ess": 7.554103636992608
     },
     {
       "param": "beta_psi",
@@ -170,12 +170,12 @@
       "idx2": 3,
       "label1": "X_psi.EnvCov.2",
       "label2": "OTU_3",
-      "mean": 0.0728191460178432,
-      "sd": 0.24571505130339064,
-      "q2.5": -0.30303628521742315,
-      "q97.5": 0.4992884417105062,
-      "rhat": 1.0226197781088842,
-      "ess": 19.362442084962595
+      "mean": -0.05427623823983451,
+      "sd": 0.3794275026351237,
+      "q2.5": -0.6041020021754328,
+      "q97.5": 0.5783044071009968,
+      "rhat": 0.977730763871957,
+      "ess": 15.67890163628844
     },
     {
       "param": "beta_psi",
@@ -183,12 +183,12 @@
       "idx2": 4,
       "label1": "X_psi.EnvCov.2",
       "label2": "OTU_4",
-      "mean": 2.166039898228981,
-      "sd": 0.37434998243307854,
-      "q2.5": 1.5711670581619512,
-      "q97.5": 2.978745688888192,
-      "rhat": 1.072121087582632,
-      "ess": 44.80552429166302
+      "mean": 2.3292931147784777,
+      "sd": 0.589421357575467,
+      "q2.5": 1.345982556023828,
+      "q97.5": 3.319122504317708,
+      "rhat": 2.30790942895843,
+      "ess": 16.15440387761779
     }
   ],
   "total_rows": 13,
@@ -196,28 +196,28 @@
   "warning_count": 0,
   "schema_version": 1,
   "message": "Screening covers selected coefficient blocks; unavailable diagnostics are inconclusive.",
-  "reference": "https://github.com/AlexDiana/occJSDM/blob/d200b768f7ebef230b657ee8af2773779059905f/vignettes/occJSDM-00-quickstart.Rmd",
+  "reference": "https://github.com/AlexDiana/occJSDM/blob/603b35e8420efc1b6bb2c16df45aeab3e76a5fdf/vignettes/occJSDM-00-quickstart.Rmd",
   "artifacts": [
     {
       "kind": "log",
       "description": "Captured native R console output",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/diagnostics-fd816f12639c485db27357f43ff6cde6/stdout.log",
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-f908b286bad44a5c89f8b157c2fd00a1/stdout.log",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "kind": "log",
       "description": "Captured native R startup diagnostics",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/diagnostics-fd816f12639c485db27357f43ff6cde6/stderr.log",
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-f908b286bad44a5c89f8b157c2fd00a1/stderr.log",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "kind": "diagnostics",
       "description": "Complete native convergence diagnostic table",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/diagnostics-fd816f12639c485db27357f43ff6cde6/diagnostics.csv",
-      "sha256": "7f28d12b5495f7d792d726cead7d49948638c51e2662aa4e8775ec56579c6cbc"
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-f908b286bad44a5c89f8b157c2fd00a1/diagnostics.csv",
+      "sha256": "e6f7751c25ad68d7bf291ec393dc18e686ff843ed630dc9d414c1dbb213dd0b9"
     }
   ],
-  "fit_id": "fit_7c57f0212e3d457f88e44f0d49c8b832",
+  "fit_id": "fit_c96edc2b53574db8bf1cf53bf9448236",
   "model": "binary",
   "settings": {},
   "fit_qualifications": [

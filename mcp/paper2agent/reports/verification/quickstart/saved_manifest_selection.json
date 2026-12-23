@@ -2,10 +2,10 @@
   "binary": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_81924219ab26497887542ee83aa42afd",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-81135854c4074260aeb62ab86ac2b22d/fit.rds",
-    "fit_sha256": "601d07cad68d1429fa8cea57c85087a754af91bad2737105f6e4eda7023287da",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/binary_data.rds",
+    "fit_id": "fit_2d40a974c27444e296b3c1466ef2ab7e",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-089d54c25717433db3f55dfb5e275309/fit.rds",
+    "fit_sha256": "83dfb722f00518e67e00bdcae4cd67e8070486023bb18714d40cec4dacb7f215",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/binary_data.rds",
     "input_sha256": "c741c38b1df4d1a00656473422ce34976dde0a2450d0da43239d0465f7aa42aa",
     "seed": 1702,
     "model": "binary",
@@ -46,16 +46,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -88,6 +88,7 @@
       "Convergence issue in 'U_output'. Max R-hat > 1.1",
       "Low ESS in 'U'. Min ESS < 50",
       "Low ESS in 'L'. Min ESS < 50",
+      "Low ESS in 'sigmab'. Min ESS < 50",
       "Convergence issue in 'sigmah_output'. Max R-hat > 1.1",
       "Low ESS in 'sigmah'. Min ESS < 50",
       "Convergence issue in 'mu_b0_output'. Max R-hat > 1.1",
@@ -101,10 +102,10 @@
   "occupancy": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_db1d23d38ce54af79acb1dd088cb0acd",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-6d3c5ba1fd4d48c59898659fde380621/fit.rds",
-    "fit_sha256": "66b42bc2e2e1d453db03f096397ace7aec5a474b9321f1181f82a6f3fa60fada",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/occupancy_data.rds",
+    "fit_id": "fit_822716fef7b44390853bf389193a2d4f",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-d8a57d7c277e4457a48eca93ae26f6a8/fit.rds",
+    "fit_sha256": "598da8ba5c467f3f967f4656ef6a39401228dcd36edf9051a52b86d4709ba4ad",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/occupancy_data.rds",
     "input_sha256": "75e79af26c401380a99fb2eb64aa8039f34ffdb534b145c0e9a46b772674d30b",
     "seed": 1702,
     "model": "occupancy",
@@ -149,16 +150,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -180,6 +181,7 @@
     "warnings": [
       "Convergence issue in 'beta_theta_output'. Max R-hat > 1.1",
       "Low ESS in 'beta_theta'. Min ESS < 50",
+      "Convergence issue in 'theta0_output'. Max R-hat > 1.1",
       "Low ESS in 'theta0'. Min ESS < 50",
       "Convergence issue in 'B0_output'. Max R-hat > 1.1",
       "Low ESS in 'B0'. Min ESS < 50",
@@ -195,9 +197,8 @@
       "Low ESS in 'U'. Min ESS < 50",
       "Convergence issue in 'L_output'. Max R-hat > 1.1",
       "Low ESS in 'L'. Min ESS < 50",
-      "Low ESS in 'sigmab'. Min ESS < 50",
-      "Convergence issue in 'sigmah_output'. Max R-hat > 1.1",
-      "Low ESS in 'sigmah'. Min ESS < 50"
+      "Convergence issue in 'sigmab_output'. Max R-hat > 1.1",
+      "Low ESS in 'sigmab'. Min ESS < 50"
     ],
     "qualifications": [
       "Beta research software: faithful execution does not establish unbiased estimates or calibrated intervals.",
@@ -207,10 +208,10 @@
   "two_stage": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_1620a44bd67949b1bca5317627d31e2c",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-3df81c1cf48040678aa808cc5de7acf8/fit.rds",
-    "fit_sha256": "6f26518533fe4dae81d1d1a10e1c480e5889f9c9052ccdee257aae8b67e0ea9d",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/two_stage_data.rds",
+    "fit_id": "fit_e0b35a7acd3f46a49153f6d417e4c459",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-e4929b4dc3ee40128a223e019da7bc43/fit.rds",
+    "fit_sha256": "2ac7d5d04bdcae0171e8df144e916390f8bbac39129d0abfbcddf7630eba6385",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/two_stage_data.rds",
     "input_sha256": "fec6758a325e8e07b6cf1aff940cfc2b794468c78b98b24ade4902fafd894422",
     "seed": 1702,
     "model": "two_stage",
@@ -255,16 +256,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -313,10 +314,10 @@
   "no_traits": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_72397f56f951486781696d3c8caa6865",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-d2e4b76f5c0f4f6688d12481ca389572/fit.rds",
-    "fit_sha256": "e78569b4948a4340b7561965db007831d768e5ca9ffc2296d87b7addf566f895",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/no_traits_data.rds",
+    "fit_id": "fit_0ca851dfadcf40908591adce6ba827ef",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-dbeb96ff036242bcb68db31c292f4048/fit.rds",
+    "fit_sha256": "de0ddcf18719b4e6ff8e886987a2d172e25ff97600e8edae0f362189cdaac093",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/no_traits_data.rds",
     "input_sha256": "f204b6e98c350de51dae9e818b0343d53261f8f55389cee4cbd4f46517b83b20",
     "seed": 1702,
     "model": "two_stage",
@@ -361,16 +362,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -419,10 +420,10 @@
   "renamed_single_covariates": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_f7bbdb001e534ea5852ae98a7530f7be",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-7ded904f78cf45909584adde3088f90c/fit.rds",
-    "fit_sha256": "b6561572de7fe63b1459307bf5beb544fd5fd430cc6d686ad29884d85f67dc48",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/renamed_single_covariates_data.rds",
+    "fit_id": "fit_d45dd08139db470b9dc3a67fb30b1f5c",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-071ad13c6fe5411ead6733ca67cda26a/fit.rds",
+    "fit_sha256": "7590c37b83feea83289f4ea3bd8e279b462d2207348ce3a6ba0e312f7fb54725",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/renamed_single_covariates_data.rds",
     "input_sha256": "305b676dbc94f1acd3873f5e9221d9cc06d24482b53e91452334ef021d1fc32f",
     "seed": 1702,
     "model": "two_stage",
@@ -465,16 +466,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -523,10 +524,10 @@
   "permuted_trait_rows": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_bce126eb7e9a4c69a56a41ffcd05c001",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-f1a5298a368043c09ac00378397c57da/fit.rds",
-    "fit_sha256": "844bd4cc4fcd3b810eb3bbee30d8660893d6304e13df52ca37ef12a2516713ba",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/permuted_trait_rows_data.rds",
+    "fit_id": "fit_8aabc83236004e8894d93967d667f731",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-49ffb29d258f4311b358ca882bde8fca/fit.rds",
+    "fit_sha256": "0be417600a4856f31d020ac18b960220fb3d926a65a299cb02e9bf2b075b4511",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/permuted_trait_rows_data.rds",
     "input_sha256": "cede7d950e446845dbc8c793b0b424dc65fd86fd3adc3bfa1bbe7d068a41ee67",
     "seed": 1702,
     "model": "two_stage",
@@ -571,16 +572,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -629,10 +630,10 @@
   "categorical_traits": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_74e14057517f4306ac42f9457ebf99a8",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-1858669ac2804815a825946a319d4d39/fit.rds",
-    "fit_sha256": "cc4c1e6d3b25b0fda716befaff027dcda0fa2b8470592ed9a5c8cac04ac35bb2",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/categorical_traits_data.rds",
+    "fit_id": "fit_ae2e389e87d84c63a2805d02d108cd59",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-70780fc8167845039055881b375ec15d/fit.rds",
+    "fit_sha256": "1d20fb547e9ce109c02db30416361deb81eb266552e5f65327a1fc0bdb7f49ba",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/categorical_traits_data.rds",
     "input_sha256": "a9ba71afd41a5ce2230b44540982b5a9a4b37463dacb78a407b2824b9c43221b",
     "seed": 1702,
     "model": "two_stage",
@@ -677,16 +678,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -735,10 +736,10 @@
   "changed_seed_thinning2": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_277c7597649f4812bb1d3f93400afea3",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-8a4f83d76730438d8a380947d603f801/fit.rds",
-    "fit_sha256": "7449bddb34adbc646efdbf067c6aa651dad2d652dffb1b5b3c92f444e9afc5ac",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/changed_seed_thinning2_data.rds",
+    "fit_id": "fit_af10e0c767f04f068c448761ad4d4522",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-404fb2b1b29f42bdba892372a2c3e3d8/fit.rds",
+    "fit_sha256": "2b3c6642e2edbaacf6e74e95c686bfe38c7315898190fb334581221a6776fe9e",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/changed_seed_thinning2_data.rds",
     "input_sha256": "fec6758a325e8e07b6cf1aff940cfc2b794468c78b98b24ade4902fafd894422",
     "seed": 1703,
     "model": "two_stage",
@@ -783,16 +784,16 @@
         "nthin": 2
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -841,10 +842,10 @@
   "changed_seed_same_schedule": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_fcb18fede3ab4f82ba0c530e688f8280",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-281a62008f734886835b3c67eb0b8dce/fit.rds",
-    "fit_sha256": "a5bf12626f83bd87c27a0b938768627b5016af4715ad68b6006346e8842eb8ee",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/changed_seed_same_schedule_data.rds",
+    "fit_id": "fit_03fdd77d5cfd40b7be25dce0e93210e2",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-18195534adaf43f5b1cc66f51645e780/fit.rds",
+    "fit_sha256": "64019d46174690ee2c2ac70e75e01b7afbdb673155efebdd3b7ec94526a26c97",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/changed_seed_same_schedule_data.rds",
     "input_sha256": "fec6758a325e8e07b6cf1aff940cfc2b794468c78b98b24ade4902fafd894422",
     "seed": 1703,
     "model": "two_stage",
@@ -889,16 +890,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -947,10 +948,10 @@
   "alignment_global_ordered": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_903b5c3be31640c881ab7bd7e5ad4d3e",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-82bd62a798a64a24ae7a7c9cf5fbc2fc/fit.rds",
-    "fit_sha256": "945103e89dd23a9344639ecfa83ee1212896b46f1b4f76edb751095a43523094",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/alignment_global_ordered_data.rds",
+    "fit_id": "fit_41548f082d764de19bb57a173f9fbb95",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-e87bdf681aef447c8a3e02760cc2ac4c/fit.rds",
+    "fit_sha256": "201a3e4a70f78f30ba9e2302fc605e3632cda578b148d2767bec2ce4fde340e0",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/alignment_global_ordered_data.rds",
     "input_sha256": "0e78425b45d474aaaa22d0543d5627e754aeb814de3d8736abb6d06ba699fa53",
     "seed": 1702,
     "model": "two_stage",
@@ -991,16 +992,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -1043,10 +1044,10 @@
   "alignment_global_shuffled": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_1256d79c92234c16a47ca13d9237f1ef",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-1cb60d14197d4cc3b6dc5e052e6890b9/fit.rds",
-    "fit_sha256": "88f8102469dcb6627c01286c3f0b39881f9825d30d4bc9a8e36f6a367afab205",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/alignment_global_shuffled_data.rds",
+    "fit_id": "fit_cd724650455f44cfb3d57355dd8a3c1c",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-71c060a8b43944de8a5f9a3e90d8fc26/fit.rds",
+    "fit_sha256": "e3cdea77c6732da80cc386f989d6715eafcba76591e093d6f87104ecdb8ff261",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/alignment_global_shuffled_data.rds",
     "input_sha256": "35b0f0abda35bc7443616979ded5493bf23e65b55350a8b7a1ac55d4428f3c86",
     "seed": 1702,
     "model": "two_stage",
@@ -1087,16 +1088,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -1139,10 +1140,10 @@
   "alignment_local_ordered": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_32ead91c1ebe420c945aea6aa53e2cae",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-a5f25307d6ea4a1db9c9f06eb222591a/fit.rds",
-    "fit_sha256": "f4d439be7a01a939d6e61282047a4497d12f3453d3594ce9a1e21c99f9b869dd",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/alignment_local_ordered_data.rds",
+    "fit_id": "fit_22072272d40747bc84a9c95aff49ef55",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-f40652710fb84dc2aae11f5ea6f497a3/fit.rds",
+    "fit_sha256": "5a6f9cd9f713cb31ef0bcb53e2ea7378b7ca6d07edc511a0d0282d7705d8a9dc",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/alignment_local_ordered_data.rds",
     "input_sha256": "29d3f74b15d038a898923ab42a79cd5c58dba579036a38bae0c3ee32108d6a5f",
     "seed": 1702,
     "model": "two_stage",
@@ -1183,16 +1184,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -1235,10 +1236,10 @@
   "alignment_local_shuffled": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_134951a23e6c43fe80cf734a213c9e2d",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-04c94790e6b54bf2a516bfb53570d787/fit.rds",
-    "fit_sha256": "84c90a90b22082e4958f640a96206266c84d94eb7873fe808e09ade2e98932fb",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/alignment_local_shuffled_data.rds",
+    "fit_id": "fit_683363453793423a8092cfe33a025ab2",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-f7d0e012f5ac4ab086f905f80754dcb6/fit.rds",
+    "fit_sha256": "548b5824eac5de3170d93429a6a2b5af96da67796411413213bbc59c82cfde4d",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/alignment_local_shuffled_data.rds",
     "input_sha256": "966c512a12d789f346fd7c08ec1e8e34b8a6023ba33e08fb3584aa770a452e54",
     "seed": 1702,
     "model": "two_stage",
@@ -1279,16 +1280,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -1331,10 +1332,10 @@
   "alignment_character_ordered": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_80d46f93c9054ddc9f4baddada9c32c7",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-93683ebba29b460bbe15e0d00d24a322/fit.rds",
-    "fit_sha256": "afd96ed4070bc679e8a949f1efee0e7966b6f47c2a4408949f63c4687f18f9b6",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/alignment_character_ordered_data.rds",
+    "fit_id": "fit_e4a5076453b646e787b01038a70e2820",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-ea8fb242aa1a40bbbcb1b6e753e44705/fit.rds",
+    "fit_sha256": "a94da22f13ee9c3ac962ff7c9e0eeb681a18ff122bfe77202c9c78f27b345a6d",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/alignment_character_ordered_data.rds",
     "input_sha256": "774a47e60e33a45f528effac89ced14aa36ebe3963190e11c5e0510a6343727a",
     "seed": 1702,
     "model": "two_stage",
@@ -1375,16 +1376,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -1427,10 +1428,10 @@
   "alignment_character_shuffled": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_878ef5421ca448dc9b445beade8f2df0",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-23f9dcb697ab40afbe74b3fb2dc7bab4/fit.rds",
-    "fit_sha256": "842e82ec80e03379398b084ac4b96e874161680e3be2cc3c848c9f294345eb2b",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/alignment_character_shuffled_data.rds",
+    "fit_id": "fit_c39158fe338d4180bb91f1ab028e19df",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-732d872bddb74bf1bfc1e1252829a3d5/fit.rds",
+    "fit_sha256": "90a504c68175e7c17c765986381340eba11e7eb6fb0abb87672d3d9a07c45603",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/alignment_character_shuffled_data.rds",
     "input_sha256": "2fc555c61f7cf40c13d291e4166e5dee9b0abc2c0ef37120bab80f78817cb91d",
     "seed": 1702,
     "model": "two_stage",
@@ -1471,16 +1472,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -1523,10 +1524,10 @@
   "alignment_identifier_covariates": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_c893f58cddd74708b3bc4f57f183f778",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-4c9ef7b99381425fbbe4c4d80eb57065/fit.rds",
-    "fit_sha256": "6574540f41b0b9b59cd1bfd3543bbe8ec53fdb166a53fd60a4d9b1c2a89cdf2d",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/alignment_identifier_covariates_data.rds",
+    "fit_id": "fit_fbc7b622672741f6a49b9e8e2aef6817",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-e95edb8fd4104478ad955c2f763006e7/fit.rds",
+    "fit_sha256": "8206d7be60efafc58ece2f62d355518750a6bc915fda722e4cd0cb82ef073fd4",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/alignment_identifier_covariates_data.rds",
     "input_sha256": "966c512a12d789f346fd7c08ec1e8e34b8a6023ba33e08fb3584aa770a452e54",
     "seed": 1702,
     "model": "two_stage",
@@ -1567,16 +1568,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -1618,10 +1619,10 @@
   "alignment_occupancy_shuffled": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_545302a2d659485bbb1af68b1a602683",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-8fa31d6b513f484e9dad7007efa42dff/fit.rds",
-    "fit_sha256": "d1f36bd86377f31942b11eed7b3a8771302cf8c8183be22bc5c28dd7fe19eec9",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/alignment_occupancy_shuffled_data.rds",
+    "fit_id": "fit_ca7b82b249f24f4bb0d6062e588007ea",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-a4553ec7f4ff4e788dcbed5f4268a1b2/fit.rds",
+    "fit_sha256": "8c45e32d80fb2a85eae88431a76408b012799ba3d02a50038144781acc1b8389",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/alignment_occupancy_shuffled_data.rds",
     "input_sha256": "ff2126b20e47256a4c082e5140c6a592405fbe4a1690e106ebefbc2b9d4a34e8",
     "seed": 1702,
     "model": "occupancy",
@@ -1662,16 +1663,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -1710,10 +1711,10 @@
   "boundary_binary_unsorted_uniqueSite": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_e16e02002eee475489b691a9db1a6b4c",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-0d6f3b06d1c546bf874d683736de08c1/fit.rds",
-    "fit_sha256": "e477a59cce6b42937f3e08f7f3ceef2665384026f2313d2e920d27525f56051e",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/boundary_binary_unsorted_uniqueSite_data.rds",
+    "fit_id": "fit_395c9546b911422788530de597b59225",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-3f2fab258c5040aab1cc128308bf6ade/fit.rds",
+    "fit_sha256": "03dc89f6db5e5ba937354dd0c0531e45429e4619c3f6cf2ceaec22946046c79b",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/boundary_binary_unsorted_uniqueSite_data.rds",
     "input_sha256": "9fab90ff5c3068fa881b68498b3650f15c06d0b21b1c7c2cdcb79595b2901458",
     "seed": 1702,
     "model": "binary",
@@ -1754,16 +1755,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -1796,6 +1797,7 @@
       "Convergence issue in 'U_output'. Max R-hat > 1.1",
       "Low ESS in 'U'. Min ESS < 50",
       "Low ESS in 'L'. Min ESS < 50",
+      "Low ESS in 'sigmab'. Min ESS < 50",
       "Convergence issue in 'sigmah_output'. Max R-hat > 1.1",
       "Low ESS in 'sigmah'. Min ESS < 50",
       "Convergence issue in 'mu_b0_output'. Max R-hat > 1.1",
@@ -1809,10 +1811,10 @@
   "boundary_binary_unsorted_characterSite": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_c8c63738436e416db380478d8c7c4be2",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-e5b229b04cef4e89affe59bbbd3614c6/fit.rds",
-    "fit_sha256": "da2fceea9e431c5c6dcc729e9a0064f464341095c3e3bf926a22c13e4bef3bbb",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/boundary_binary_unsorted_characterSite_data.rds",
+    "fit_id": "fit_312e7622fead4f01a089324434c484ec",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-ce8d117956f14c2784fc5142258bccf4/fit.rds",
+    "fit_sha256": "477beb9118d7bef51d5dc72bbda356e86f3bb0c9170837bbe040a49047b29d77",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/boundary_binary_unsorted_characterSite_data.rds",
     "input_sha256": "5e54a329356519126d1c47373132a58fa81f7427fab5e09cc2e1e791bded7fa6",
     "seed": 1702,
     "model": "binary",
@@ -1853,16 +1855,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -1895,6 +1897,7 @@
       "Convergence issue in 'U_output'. Max R-hat > 1.1",
       "Low ESS in 'U'. Min ESS < 50",
       "Low ESS in 'L'. Min ESS < 50",
+      "Low ESS in 'sigmab'. Min ESS < 50",
       "Convergence issue in 'sigmah_output'. Max R-hat > 1.1",
       "Low ESS in 'sigmah'. Min ESS < 50",
       "Convergence issue in 'mu_b0_output'. Max R-hat > 1.1",
@@ -1908,10 +1911,10 @@
   "boundary_binary_shuffled_integerSite": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_ea4a6cf43191499281686bf1c0c50b7d",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-0e64f24ccff04535933ad353812ccf1a/fit.rds",
-    "fit_sha256": "4ea348dc2ad80e89fdfa1fb7426c8f9cba8b91a3f9903676251d19afc3780ad0",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/boundary_binary_shuffled_integerSite_data.rds",
+    "fit_id": "fit_53c78f1918714af08fcb63728737bbfd",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-bee739c3188c4662a64c144958b26280/fit.rds",
+    "fit_sha256": "16172e20acaca32630a0b78221d9ea96b2a3efa4b28bde3f861ef1e880055c72",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/boundary_binary_shuffled_integerSite_data.rds",
     "input_sha256": "3d65edecb4242dc747fb6d822f8fd1ee6ef5bd9cafa2ba37cb879b5b75251038",
     "seed": 1702,
     "model": "binary",
@@ -1952,16 +1955,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -1994,6 +1997,7 @@
       "Convergence issue in 'U_output'. Max R-hat > 1.1",
       "Low ESS in 'U'. Min ESS < 50",
       "Low ESS in 'L'. Min ESS < 50",
+      "Low ESS in 'sigmab'. Min ESS < 50",
       "Convergence issue in 'sigmah_output'. Max R-hat > 1.1",
       "Low ESS in 'sigmah'. Min ESS < 50",
       "Convergence issue in 'mu_b0_output'. Max R-hat > 1.1",
@@ -2007,10 +2011,10 @@
   "boundary_occupancy_localSampleIDs": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_86f08d52f7554382a1d48fd53172d29b",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-eef404486db444b2b47f646207f67263/fit.rds",
-    "fit_sha256": "08d20cd9b0f59c4d46e2d4d5c9aeaecb7f33892a048253b81d9f24a4d0b9330c",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/boundary_occupancy_localSampleIDs_data.rds",
+    "fit_id": "fit_8b18681a3b8e4d51acaee783d2e76a8d",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-11d098530a5b415fad8adea00ebf4f7e/fit.rds",
+    "fit_sha256": "ccd2a83ed58ef54c380b5644733766f72643cace41af15f02283c7f825afb6b7",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/boundary_occupancy_localSampleIDs_data.rds",
     "input_sha256": "ce6a4a7c0aaebf9141c2f81bdfbf2a5c78baad793b91e96c108bac745b9f1b39",
     "seed": 1702,
     "model": "occupancy",
@@ -2051,16 +2055,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",
@@ -2099,10 +2103,10 @@
   "boundary_two_stage_NA_OTU": {
     "schema_version": 1,
     "status": "complete",
-    "fit_id": "fit_1577dafe818d48c8b6bc87396e4e38c2",
-    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-8c522e09a62a431c9b9e3388f0c64262/fit.rds",
-    "fit_sha256": "13752f232a8a6e067488525542f2008ebf89e147c8b23793104aef65198421f7",
-    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/notebooks/quickstart/data/boundary_two_stage_NA_OTU_data.rds",
+    "fit_id": "fit_cc992df31a8f47c698a2877c82f7cfc2",
+    "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-35aa6d8fb36a45b590c57956a36fed5a/fit.rds",
+    "fit_sha256": "8f615b3cd5616a6ce35b0d10d1d8efd48d96c10bcca1749eac477afb058ace64",
+    "input_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/notebooks/quickstart/data/boundary_two_stage_NA_OTU_data.rds",
     "input_sha256": "9e5d4a75a249b2d6fcd478846c36e38d222eb445a2a988a01a916de2bf7deab4",
     "seed": 1702,
     "model": "two_stage",
@@ -2147,16 +2151,16 @@
         "nthin": 1
       }
     },
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "runtime": {
-      "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+      "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
       "R": "R version 4.6.1 (2026-06-24)",
-      "occJSDM_version": "0.3.2",
-      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+      "occJSDM_version": "0.4.1",
+      "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
       "renv_version": "1.2.3",
       "libPaths": [
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+        "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
       ],
       "thread_env": {
         "OMP_NUM_THREADS": "",

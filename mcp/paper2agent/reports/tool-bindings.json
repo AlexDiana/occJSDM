@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
-  "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+  "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
   "source_hashes": {
     "vignettes/occJSDM-00-quickstart.Rmd": "6ddb147c187cbe0884715808c476507ad945560b7b52952f72fe54912db322f0",
-    "README.md": "5af9ca0d8f00da43421db4f87467408f651898034ebb8445d229ee3452de899b",
-    "NAMESPACE": "4bf8df9253ecd7e19f99f2251cc6177d1c9fe53335a6f30f311ffd046e0405e3",
-    "DESCRIPTION": "63466c5090faee656e9ca51f5b5d403ffa4b3941ab216bc242cab98893cdcf83",
-    "R/runOccJSDM.R": "b410486b56fbd9db37fe00b5e30e1a42fd04a4857f7597c6df0a440e888e9797",
-    "R/jsdmfun.R": "5dbbc2c8433b084e8a8875d935092ee506c2de992838d18adf10e8339eabfca6",
-    "R/output.R": "c999bc862bdba404224241323a2ec5b7a1218f5e07af58dfb8e38d76937d5cb3",
-    "R/diagnostics.R": "7b9ab2ee5d89e42b35cceb0a8aeb682dd38281007972072cb7f3b97e9dff2f43",
-    "R/simulateData.R": "0fc01b003f34f1aa326c89231b333a267e9498d717488b718affafe842c13c54",
+    "README.md": "edc612c1e88a66cb6eb4aa3ef95b35d943cfa8bd00b722de720a8a172863317e",
+    "NAMESPACE": "24ffd0ce921fcdf8ed11797bf627a13e4664e4dcd19892f3ab47e0b7f2a41079",
+    "DESCRIPTION": "ee5bab50b62f4e3af97b725da7649fbd3cb3fb6f23c97355325b205ba2129cf1",
+    "R/runOccJSDM.R": "2e86aa186d13e45da9f74a9eee20e4e3f09f28841f7239c472ce53f375f0025a",
+    "R/jsdmfun.R": "857cefd4bee9f067cfcc96b58a145e6019cc718f15e57bf3da20b941266ffe0d",
+    "R/output.R": "22892dc45ddb5c2b3484eba4755b929da6f53671542b8397bb43eaa6ce248995",
+    "R/diagnostics.R": "c8009de672084b6d6159c0d1a5d3bac8780e3096a6e588d3da12219e04076239",
+    "R/simulateData.R": "ffa83471e7ab37a7890b147c1d2946abdeb621b330ae075fbce5f94b3ed5c4b5",
     "R/data.R": "8ba695cd5ae6f1cbc792420d0a22df4e3907e5b7bcc34d63ad5cab7815450a91",
-    "tests/testthat/helper-fixtures.R": "90c2ce4c81a753aeb64992b1fb7522d3825b756e68c088e264b6b8a6c3c6bd6c",
+    "tests/testthat/helper-fixtures.R": "a1610af514ad856d271ae294eb805ba42819c2ee54f6ed607e20655f4cf3d852",
     "tests/testthat/test-smoke-configs.R": "1effa305833d1a70ca8bcdc62cdb8609e982303425703d4659bbfc9ebabea99c",
     "tests/testthat/test-api-contracts.R": "391b786be54eda41555be0c4a9cd05c6a8a0fd7d8f453171b54049c9f48a48f6",
     "tests/testthat/test-collection-alignment.R": "25596911d0d33acfc83fffa26d7a7d8b433cf3123bfbbffffb171bee0cb84fa9",
@@ -44,28 +44,28 @@
           "path": "R/runOccJSDM.R",
           "symbol": "inferDataModel",
           "line_start": 153,
-          "line_end": 254,
-          "sha256": "b410486b56fbd9db37fe00b5e30e1a42fd04a4857f7597c6df0a440e888e9797",
+          "line_end": 263,
+          "sha256": "2e86aa186d13e45da9f74a9eee20e4e3f09f28841f7239c472ce53f375f0025a",
           "visibility": "internal",
-          "source_revision": "d200b768f7ebef230b657ee8af2773779059905f"
+          "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
         },
         {
           "path": "R/runOccJSDM.R",
           "symbol": "process_covariates",
           "line_start": 22,
           "line_end": 70,
-          "sha256": "b410486b56fbd9db37fe00b5e30e1a42fd04a4857f7597c6df0a440e888e9797",
+          "sha256": "2e86aa186d13e45da9f74a9eee20e4e3f09f28841f7239c472ce53f375f0025a",
           "visibility": "internal",
-          "source_revision": "d200b768f7ebef230b657ee8af2773779059905f"
+          "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
         },
         {
           "path": "R/jsdmfun.R",
           "symbol": "create_covariates_matrix",
           "line_start": 66,
           "line_end": 187,
-          "sha256": "5dbbc2c8433b084e8a8875d935092ee506c2de992838d18adf10e8339eabfca6",
+          "sha256": "857cefd4bee9f067cfcc96b58a145e6019cc718f15e57bf3da20b941266ffe0d",
           "visibility": "internal",
-          "source_revision": "d200b768f7ebef230b657ee8af2773779059905f"
+          "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
         }
       ],
       "source_section": "The example data; inferDataModel/process_covariates/create_covariates_matrix",
@@ -103,11 +103,11 @@
         {
           "path": "R/runOccJSDM.R",
           "symbol": "runOccJSDM",
-          "line_start": 636,
-          "line_end": 1466,
-          "sha256": "b410486b56fbd9db37fe00b5e30e1a42fd04a4857f7597c6df0a440e888e9797",
+          "line_start": 679,
+          "line_end": 1634,
+          "sha256": "2e86aa186d13e45da9f74a9eee20e4e3f09f28841f7239c472ce53f375f0025a",
           "visibility": "exported",
-          "source_revision": "d200b768f7ebef230b657ee8af2773779059905f"
+          "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
         }
       ],
       "source_section": "Fit the model (adapt spatial example by leaving spatCovariates empty)",
@@ -145,29 +145,29 @@
         {
           "path": "R/diagnostics.R",
           "symbol": "returnConvergenceDiagnostics",
-          "line_start": 260,
-          "line_end": 334,
-          "sha256": "7b9ab2ee5d89e42b35cceb0a8aeb682dd38281007972072cb7f3b97e9dff2f43",
+          "line_start": 262,
+          "line_end": 344,
+          "sha256": "c8009de672084b6d6159c0d1a5d3bac8780e3096a6e588d3da12219e04076239",
           "visibility": "exported",
-          "source_revision": "d200b768f7ebef230b657ee8af2773779059905f"
+          "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
         },
         {
           "path": "R/diagnostics.R",
           "symbol": "summarisePosterior",
           "line_start": 175,
           "line_end": 206,
-          "sha256": "7b9ab2ee5d89e42b35cceb0a8aeb682dd38281007972072cb7f3b97e9dff2f43",
+          "sha256": "c8009de672084b6d6159c0d1a5d3bac8780e3096a6e588d3da12219e04076239",
           "visibility": "internal",
-          "source_revision": "d200b768f7ebef230b657ee8af2773779059905f"
+          "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
         },
         {
           "path": "R/diagnostics.R",
           "symbol": "computeRhat",
           "line_start": 80,
           "line_end": 110,
-          "sha256": "7b9ab2ee5d89e42b35cceb0a8aeb682dd38281007972072cb7f3b97e9dff2f43",
+          "sha256": "c8009de672084b6d6159c0d1a5d3bac8780e3096a6e588d3da12219e04076239",
           "visibility": "internal",
-          "source_revision": "d200b768f7ebef230b657ee8af2773779059905f"
+          "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
         }
       ],
       "source_section": "Check that the chains agree",
@@ -202,20 +202,20 @@
         {
           "path": "R/output.R",
           "symbol": "returnOccupancyRates",
-          "line_start": 653,
-          "line_end": 663,
-          "sha256": "c999bc862bdba404224241323a2ec5b7a1218f5e07af58dfb8e38d76937d5cb3",
+          "line_start": 977,
+          "line_end": 989,
+          "sha256": "22892dc45ddb5c2b3484eba4755b929da6f53671542b8397bb43eaa6ce248995",
           "visibility": "exported",
-          "source_revision": "d200b768f7ebef230b657ee8af2773779059905f"
+          "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
         },
         {
           "path": "R/diagnostics.R",
           "symbol": "returnConvergenceDiagnostics",
-          "line_start": 260,
-          "line_end": 334,
-          "sha256": "7b9ab2ee5d89e42b35cceb0a8aeb682dd38281007972072cb7f3b97e9dff2f43",
+          "line_start": 262,
+          "line_end": 344,
+          "sha256": "c8009de672084b6d6159c0d1a5d3bac8780e3096a6e588d3da12219e04076239",
           "visibility": "exported",
-          "source_revision": "d200b768f7ebef230b657ee8af2773779059905f"
+          "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
         }
       ],
       "source_section": "Look at the results; plotOccupancyRates delegates to returnOccupancyRates",
@@ -318,11 +318,11 @@
       "implementation": {
         "path": "R/simulateData.R",
         "symbol": "simulateOccJSDMData",
-        "line_start": 215,
-        "line_end": 434,
-        "sha256": "0fc01b003f34f1aa326c89231b333a267e9498d717488b718affafe842c13c54",
+        "line_start": 252,
+        "line_end": 519,
+        "sha256": "ffa83471e7ab37a7890b147c1d2946abdeb621b330ae075fbce5f94b3ed5c4b5",
         "visibility": "exported",
-        "source_revision": "d200b768f7ebef230b657ee8af2773779059905f"
+        "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
       },
       "reason": "Native fixture provenance; simulator tool deferred by approved scope."
     },
@@ -333,11 +333,11 @@
       "implementation": {
         "path": "R/output.R",
         "symbol": "plotOccupancyRates",
-        "line_start": 687,
-        "line_end": 712,
-        "sha256": "c999bc862bdba404224241323a2ec5b7a1218f5e07af58dfb8e38d76937d5cb3",
+        "line_start": 1016,
+        "line_end": 1043,
+        "sha256": "22892dc45ddb5c2b3484eba4755b929da6f53671542b8397bb43eaa6ce248995",
         "visibility": "exported",
-        "source_revision": "d200b768f7ebef230b657ee8af2773779059905f"
+        "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
       },
       "reason": "Numeric baseline operation reused through returnOccupancyRates. No plot output selected."
     },
@@ -347,11 +347,11 @@
       "implementation": {
         "path": "R/diagnostics.R",
         "symbol": "computeDiagnostics",
-        "line_start": 481,
-        "line_end": 571,
-        "sha256": "7b9ab2ee5d89e42b35cceb0a8aeb682dd38281007972072cb7f3b97e9dff2f43",
+        "line_start": 516,
+        "line_end": 682,
+        "sha256": "c8009de672084b6d6159c0d1a5d3bac8780e3096a6e588d3da12219e04076239",
         "visibility": "exported",
-        "source_revision": "d200b768f7ebef230b657ee8af2773779059905f"
+        "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf"
       },
       "reason": "runOccJSDM already invokes it. Preserve emitted warnings; do not add a fifth diagnostic tool or substitute console thresholds for approved screens."
     },
@@ -372,5 +372,5 @@
     }
   ],
   "execution_verified": false,
-  "source_revision_note": "Rebound to v0.3.2-beta on 16 Nov 2026 (previously v0.3.0-beta, 5 Nov 2026). Line citations prefixed b7b7001: refer to the Quickstart as it was at that commit; the current Quickstart was rewritten and uses quickstartdata."
+  "source_revision_note": "Rebound to v0.4.1-beta on 23 Dec 2026 (previously v0.3.2-beta, 16 Nov 2026, and v0.3.0-beta, 5 Nov 2026). Line citations prefixed b7b7001: refer to the Quickstart as it was at that commit; the current Quickstart was rewritten and uses quickstartdata."
 }

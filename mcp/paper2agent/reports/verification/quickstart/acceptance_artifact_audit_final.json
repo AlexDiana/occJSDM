@@ -1,67 +1,67 @@
 {
   "success": true,
   "tolerance": 0,
-  "cutoff": 1794825692.791,
-  "R_project": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime",
+  "cutoff": 1798064205.1402,
+  "R_project": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime",
   "fits": {
-    "fit_8a8626d2c11b4b5d99478ffd2c7f8d15": {
+    "fit_6cd4a91801d24f25be2218affec6406f": {
       "case": "binary_single",
-      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-44352d91d6dd45bdb16b0f27e1d18036/fit.rds",
+      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-7ff7e5de278a465286e68158ab839908/fit.rds",
       "full_native_match": true
     },
-    "fit_d2ad5e008fa749dfb30b358635c708ba": {
+    "fit_09cf5f531f954eb2b5e5033ddbbe62d5": {
       "case": "two_stage_changed",
-      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-68c4fc1ed6eb44b9ba9921e1e9098170/fit.rds",
+      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-a9bb2b5709e24cbda5d68e8aed84b0c1/fit.rds",
       "full_native_match": true
     },
-    "fit_26a48213989e495bbec5331786e028cf": {
+    "fit_6556f87b8b9d419a87748725ec1776f9": {
       "case": "binary_single",
-      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-6bc3b3039351485fbe369129d440b516/fit.rds",
+      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-c11a13acd5cd4a4bafb4b59697c168e1/fit.rds",
       "full_native_match": true
     },
-    "fit_1d99aff18c75460aa45b26a23e65c038": {
+    "fit_af5163d6926f40ee97a7227ac4cbfa2f": {
       "case": "two_stage_single",
-      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-d9de39d277e34b1bb212ace6e03ca634/fit.rds",
+      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-df0b4777ddb44bf9aa48440ebdef1dd5/fit.rds",
       "full_native_match": true
     },
-    "fit_d0050cd0692e421ba933d01ed01aef07": {
+    "fit_b36bf6dd1968479ab2b8d611be379587": {
       "case": "occupancy_changed",
-      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-fde4269746b949f18217571b03ec2dd6/fit.rds",
+      "fit_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-ea72d7a1d21a4e7f99a5f26e09cb45f8/fit.rds",
       "full_native_match": true
     }
   },
   "tables": {
-    "diagnostics-1b841764f02e423b8866de64d20c7505": {
+    "diagnostics-00a94571a2e9432c8ecc1c04b395c7e6": {
       "case": "constant_species",
       "operation": "diagnostics",
       "full_native_match": true
     },
-    "diagnostics-6ba258b2906c49cc9c92fcd8c1eabb99": {
+    "diagnostics-a5cc8b2862bb4dfab6388bb51d4467e8": {
       "case": "binary_single",
       "operation": "diagnostics",
       "full_native_match": true
     },
-    "diagnostics-ad52c09823e14e9c856f2a60810a7f0c": {
+    "diagnostics-ae3e7ec368f44b0192b2ba5219880f65": {
       "case": "binary_single",
       "operation": "diagnostics",
       "full_native_match": true
     },
-    "summarise_fit-478cfd304926465ab7e2a3128a37c8dc": {
+    "summarise_fit-b8252a089fe3493489f73ab71da88f9d": {
       "case": "binary_single",
       "operation": "summarise_fit",
       "full_native_match": true
     },
-    "summarise_fit-c9333f2472b043a388326dffdb1b5032": {
+    "summarise_fit-d3e483cc4c1f4605891901aa82764218": {
       "case": "binary_single",
       "operation": "summarise_fit",
       "full_native_match": true
     }
   },
   "publication_hash_checks": [
-    "fit_26a48213989e495bbec5331786e028cf",
-    "fit_d2ad5e008fa749dfb30b358635c708ba",
-    "fit_1d99aff18c75460aa45b26a23e65c038",
-    "fit_d0050cd0692e421ba933d01ed01aef07",
-    "fit_8a8626d2c11b4b5d99478ffd2c7f8d15"
+    "fit_6556f87b8b9d419a87748725ec1776f9",
+    "fit_6cd4a91801d24f25be2218affec6406f",
+    "fit_b36bf6dd1968479ab2b8d611be379587",
+    "fit_af5163d6926f40ee97a7227ac4cbfa2f",
+    "fit_09cf5f531f954eb2b5e5033ddbbe62d5"
   ]
 }

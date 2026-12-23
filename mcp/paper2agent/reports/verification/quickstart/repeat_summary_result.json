@@ -6,8 +6,8 @@
       "species": "verifier_species_1",
       "mean": 0.7394955535353187,
       "median": 0.7565339903626443,
-      "q2.5": 0.5361105249104942,
-      "q97.5": 0.8615794955712104
+      "q2.5": 0.536110524910494,
+      "q97.5": 0.8615794955712105
     }
   ],
   "total_rows": 1,
@@ -39,34 +39,34 @@
   "warning_count": 0,
   "schema_version": 1,
   "message": "Baseline occupancy summarizes intercept-based draws; inspect diagnostic qualifications.",
-  "reference": "https://github.com/AlexDiana/occJSDM/blob/d200b768f7ebef230b657ee8af2773779059905f/vignettes/occJSDM-00-quickstart.Rmd",
+  "reference": "https://github.com/AlexDiana/occJSDM/blob/603b35e8420efc1b6bb2c16df45aeab3e76a5fdf/vignettes/occJSDM-00-quickstart.Rmd",
   "artifacts": [
     {
       "kind": "log",
       "description": "Captured native R console output",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/summarise_fit-bf7f37fa64484c65b63b850a127b04bb/stdout.log",
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-1b554bd9d34e46fb9a8452aff289419a/stdout.log",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "kind": "log",
       "description": "Captured native R startup diagnostics",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/summarise_fit-bf7f37fa64484c65b63b850a127b04bb/stderr.log",
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-1b554bd9d34e46fb9a8452aff289419a/stderr.log",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "kind": "summary",
       "description": "Full per-species baseline occupancy summary",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/summarise_fit-bf7f37fa64484c65b63b850a127b04bb/summary.csv",
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-1b554bd9d34e46fb9a8452aff289419a/summary.csv",
       "sha256": "61051b88d0da560e73886d52b772ee6885c08d1d045a0e0e83ca4785cc4aa781"
     },
     {
       "kind": "diagnostics",
       "description": "Full native diagnostic qualifications",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/summarise_fit-bf7f37fa64484c65b63b850a127b04bb/diagnostics.csv",
-      "sha256": "4edd96b1b7b24b0d32670b435c879aab3b9cbfc3ae90918d590ebc6d67fe475c"
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/summarise_fit-1b554bd9d34e46fb9a8452aff289419a/diagnostics.csv",
+      "sha256": "579dba3a902cd2b055dd9f06773a7d256dc44d6bb49651d19a60c2989e8e6a6e"
     }
   ],
-  "fit_id": "fit_68dd371f8cd24e67b35ef11a34d7c417",
+  "fit_id": "fit_51e5c6ed381a401f8ec03a9d04b786d7",
   "model": "binary",
   "settings": {
     "occCovariates": [
