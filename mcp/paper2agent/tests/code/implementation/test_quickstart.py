@@ -67,7 +67,7 @@ def test_native_fit_and_postprocessing_agreement(name):
         json.dumps(result,allow_nan=False)
     manifest=json.loads(Path(next(a['path'] for a in fit['artifacts'] if a['kind']=='manifest')).read_text())
     assert manifest['seed']==c['seed'] and manifest['effective_settings']['spatCovariates']==[]
-    assert manifest['source_revision']=='d200b768f7ebef230b657ee8af2773779059905f'
+    assert manifest['source_revision']=='603b35e8420efc1b6bb2c16df45aeab3e76a5fdf'
     assert manifest['runtime']['occJSDM_path'].startswith(str(ROOT/'r-runtime'))
 
 @pytest.mark.parametrize('name',['wrong_dimensions','missing_covariate','missing_trait_species','missing_Primer','NA_site_ID','duplicated_species','within_site_covariate_conflict','within_sample_covariate_conflict','infinite_OTU','binary_NA_OTU','occupancy_NA_OTU','NA_occupancy_covariate','Inf_occupancy_covariate','NaN_occupancy_covariate','no_stage_count_response'])
@@ -129,7 +129,7 @@ def test_effective_factor_cap_and_pinned_runtime_identity():
     manifest=json.loads(Path(next(a['path'] for a in fit['artifacts'] if a['kind']=='manifest')).read_text())
     assert manifest['effective_settings']['listParams']['n_factors']==4
     assert manifest['requested_settings']['listParams']['n_factors']==99
-    assert manifest['runtime']['source_revision']=='d200b768f7ebef230b657ee8af2773779059905f'
+    assert manifest['runtime']['source_revision']=='603b35e8420efc1b6bb2c16df45aeab3e76a5fdf'
 
 
 def register_reference_for_test(path):

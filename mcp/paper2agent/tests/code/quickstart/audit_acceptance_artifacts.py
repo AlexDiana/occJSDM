@@ -18,7 +18,7 @@ checks=[]
 for p in selected:
     if not (p/'manifest.json').is_file():continue
     m=json.loads((p/'manifest.json').read_text())
-    assert m['source_revision']==m['runtime']['source_revision']=='d200b768f7ebef230b657ee8af2773779059905f'
+    assert m['source_revision']==m['runtime']['source_revision']=='603b35e8420efc1b6bb2c16df45aeab3e76a5fdf'
     assert Path(m['runtime']['occJSDM_path']).resolve().is_relative_to(runtime)
     assert sha(m['fit_path'])==m['fit_sha256']
     assert sha(m['input_path'])==m['input_sha256']==sha(p/'input.rds')

@@ -8,7 +8,7 @@ project <- normalizePath(Sys.getenv('P2A_R_PROJECT'),mustWork=TRUE)
 if(!startsWith(normalizePath(find.package('occJSDM')),paste0(project,'/'))) stop('occJSDM resolved outside isolated P2A_R_PROJECT')
 if(!startsWith(normalizePath(find.package('jsonlite')),paste0(project,'/'))) stop('jsonlite resolved outside isolated P2A_R_PROJECT')
 source_revision <- unique(as.character(stats::na.omit(read.dcf(file.path(find.package('occJSDM'),'DESCRIPTION'),fields='RemoteSha')[,'RemoteSha'])))
-if(!identical(source_revision,'d200b768f7ebef230b657ee8af2773779059905f')) stop('Isolated occJSDM source revision differs from pinned source; restore the recorded runtime')
+if(!identical(source_revision,'603b35e8420efc1b6bb2c16df45aeab3e76a5fdf')) stop('Isolated occJSDM source revision differs from pinned source; restore the recorded runtime')
 req <- read_json(args[2],simplifyVector=FALSE)
 out <- req$output_dir
 warns <- character()

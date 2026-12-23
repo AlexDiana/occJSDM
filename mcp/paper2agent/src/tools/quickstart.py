@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .runtime import (artifact, confined_path, digest, fresh_output,
                       resolve_fit, run_r, write_json_atomic)
 
-SOURCE_REVISION = 'd200b768f7ebef230b657ee8af2773779059905f'
+SOURCE_REVISION = '603b35e8420efc1b6bb2c16df45aeab3e76a5fdf'
 REFERENCE = f'https://github.com/AlexDiana/occJSDM/blob/{SOURCE_REVISION}/vignettes/occJSDM-00-quickstart.Rmd'
 quickstart_mcp = FastMCP(name='quickstart', strict_input_validation=True)
 
