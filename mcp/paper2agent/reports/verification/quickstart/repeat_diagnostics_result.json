@@ -26,10 +26,10 @@
       "idx2": 1,
       "label1": "verifier_species_1",
       "label2": "1",
-      "mean": 1.107805049406476,
-      "sd": 0.5354863182292386,
-      "q2.5": 0.1447043954184618,
-      "q97.5": 1.8293409338111095,
+      "mean": 1.1078050494064762,
+      "sd": 0.5354863182292388,
+      "q2.5": 0.14470439541846158,
+      "q97.5": 1.8293409338111104,
       "rhat": 1.0401577790936098,
       "ess": 40
     },
@@ -39,12 +39,12 @@
       "idx2": 1,
       "label1": "habitat_changed",
       "label2": "verifier_species_1",
-      "mean": 3.213113808556079,
-      "sd": 0.7748086398002979,
-      "q2.5": 1.6924501032203085,
-      "q97.5": 4.760807628995319,
-      "rhat": 1.0040471505796962,
-      "ess": 9.080368723036315
+      "mean": 3.21311380855608,
+      "sd": 0.7748086398002981,
+      "q2.5": 1.692450103220309,
+      "q97.5": 4.7608076289953205,
+      "rhat": 1.0040471505796957,
+      "ess": 9.080368723036308
     }
   ],
   "total_rows": 2,
@@ -52,28 +52,28 @@
   "warning_count": 0,
   "schema_version": 1,
   "message": "Screening covers selected coefficient blocks; unavailable diagnostics are inconclusive.",
-  "reference": "https://github.com/AlexDiana/occJSDM/blob/d200b768f7ebef230b657ee8af2773779059905f/vignettes/occJSDM-00-quickstart.Rmd",
+  "reference": "https://github.com/AlexDiana/occJSDM/blob/603b35e8420efc1b6bb2c16df45aeab3e76a5fdf/vignettes/occJSDM-00-quickstart.Rmd",
   "artifacts": [
     {
       "kind": "log",
       "description": "Captured native R console output",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/diagnostics-5424dbc879e64ccf9ff3596da828ec05/stdout.log",
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-b716130d781d4643bbeb032c7d0c3fbb/stdout.log",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "kind": "log",
       "description": "Captured native R startup diagnostics",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/diagnostics-5424dbc879e64ccf9ff3596da828ec05/stderr.log",
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-b716130d781d4643bbeb032c7d0c3fbb/stderr.log",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "kind": "diagnostics",
       "description": "Complete native convergence diagnostic table",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/diagnostics-5424dbc879e64ccf9ff3596da828ec05/diagnostics.csv",
-      "sha256": "4edd96b1b7b24b0d32670b435c879aab3b9cbfc3ae90918d590ebc6d67fe475c"
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/diagnostics-b716130d781d4643bbeb032c7d0c3fbb/diagnostics.csv",
+      "sha256": "579dba3a902cd2b055dd9f06773a7d256dc44d6bb49651d19a60c2989e8e6a6e"
     }
   ],
-  "fit_id": "fit_68dd371f8cd24e67b35ef11a34d7c417",
+  "fit_id": "fit_5dc3be6c099143a08da83335e10a7354",
   "model": "binary",
   "settings": {
     "occCovariates": [

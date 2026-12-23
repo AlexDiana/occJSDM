@@ -23,14 +23,14 @@
     "observations": 40
   },
   "runtime": {
-    "source_revision": "d200b768f7ebef230b657ee8af2773779059905f",
+    "source_revision": "603b35e8420efc1b6bb2c16df45aeab3e76a5fdf",
     "R": "R version 4.6.1 (2026-06-24)",
-    "occJSDM_version": "0.3.2",
-    "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
+    "occJSDM_version": "0.4.1",
+    "occJSDM_path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23/occJSDM",
     "renv_version": "1.2.3",
     "libPaths": [
-      "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
-      "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
+      "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/library/macos/R-4.6/aarch64-apple-darwin23",
+      "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/r-runtime/sandbox/macos/R-4.6/aarch64-apple-darwin23/46003b10"
     ],
     "thread_env": {
       "OMP_NUM_THREADS": "",
@@ -56,34 +56,34 @@
   "warning_count": 7,
   "schema_version": 1,
   "message": "Native non-spatial fit saved; inspect convergence before interpretation.",
-  "reference": "https://github.com/AlexDiana/occJSDM/blob/d200b768f7ebef230b657ee8af2773779059905f/vignettes/occJSDM-00-quickstart.Rmd",
+  "reference": "https://github.com/AlexDiana/occJSDM/blob/603b35e8420efc1b6bb2c16df45aeab3e76a5fdf/vignettes/occJSDM-00-quickstart.Rmd",
   "artifacts": [
     {
       "kind": "log",
       "description": "Captured native R console output",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-c18df6b323b74bbb91b2905030433115/stdout.log",
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-3b2e7635017c4f91ad4619bfd97603e2/stdout.log",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "kind": "log",
       "description": "Captured native R startup diagnostics",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-c18df6b323b74bbb91b2905030433115/stderr.log",
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-3b2e7635017c4f91ad4619bfd97603e2/stderr.log",
       "sha256": "28959c06c715342327d26ffc7a2622e90d09a8846229c16887bd19e3b807cb42"
     },
     {
       "kind": "fit",
       "description": "Native occJSDM fit, reload with readRDS",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-c18df6b323b74bbb91b2905030433115/fit.rds",
-      "sha256": "6a211d1289342755bd940838f181fcec3332decd7cebd36abeee6ff0d14665ab"
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-3b2e7635017c4f91ad4619bfd97603e2/fit.rds",
+      "sha256": "c8e73a2afc17f0df24746abe260e61de5fec59fddbead92c41be56b05d13f27e"
     },
     {
       "kind": "manifest",
       "description": "Fit provenance and effective settings",
-      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.3.2/mcp/paper2agent/artifacts/calls/fit_model-c18df6b323b74bbb91b2905030433115/manifest.json",
-      "sha256": "eae166c027f9f03f4727a93eaa3c1426c594f17dae3ec8b1e5cb8c8f8cce5e10"
+      "path": "/Users/douglasyu/src/occJSDM/.worktrees/mcp-repin-v0.4.1/mcp/paper2agent/artifacts/calls/fit_model-3b2e7635017c4f91ad4619bfd97603e2/manifest.json",
+      "sha256": "16245ca6871e87bf682f5a83ff4703314774252c6e31f1a3088759fa5771a41a"
     }
   ],
-  "fit_id": "fit_4d659649dc8f4d7e8e997c602c00aa56",
+  "fit_id": "fit_7efe2210f5a44be5a10b685bdd8d5239",
   "settings": {
     "occCovariates": [
       "habitat_changed"

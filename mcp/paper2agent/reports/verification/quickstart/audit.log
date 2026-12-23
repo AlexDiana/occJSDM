@@ -9,28 +9,28 @@ Chain 2 finished in 0.0 s
 
 Parameter Set: B0 (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    1.398 | Mean:   1.178
-  ESS   | Min:     17.5 | Mean:    28.8
+  R-hat | Max:    1.136 | Mean:   1.068
+  ESS   | Min:     15.6 | Mean:    24.7
 
 Parameter Set: B (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    2.102 | Mean:   1.304
-  ESS   | Min:      7.2 | Mean:    20.3
+  R-hat | Max:    2.308 | Mean:   1.408
+  ESS   | Min:      6.2 | Mean:    15.9
 
 Parameter Set: G (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.506 | Mean:   2.049
-  ESS   | Min:      7.2 | Mean:    17.2
+  R-hat | Max:    2.834 | Mean:   2.376
+  ESS   | Min:      4.8 | Mean:    15.1
 
 Parameter Set: A (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.931 | Mean:   2.226
-  ESS   | Min:      5.9 | Mean:    13.2
+  R-hat | Max:    2.826 | Mean:   1.958
+  ESS   | Min:      5.0 | Mean:    12.0
 
 Parameter Set: C (Flattened N = 2)
 --------------------------------------------------
-  R-hat | Max:    1.161 | Mean:   1.109
-  ESS   | Min:      6.2 | Mean:    14.2
+  R-hat | Max:    2.648 | Mean:   1.837
+  ESS   | Min:      6.4 | Mean:     7.1
 
 Parameter Set: As_output
 --------------------------------------------------
@@ -38,18 +38,18 @@ Parameter Set: As_output
 
 Parameter Set: U (Flattened N = 80)
 --------------------------------------------------
-  R-hat | Max:    1.559 | Mean:   1.072
-  ESS   | Min:     25.5 | Mean:    54.4
+  R-hat | Max:    1.456 | Mean:   1.073
+  ESS   | Min:     18.7 | Mean:    65.1
 
 Parameter Set: L (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    1.085 | Mean:   1.020
-  ESS   | Min:     28.6 | Mean:    73.5
+  R-hat | Max:    1.097 | Mean:   1.033
+  ESS   | Min:     29.0 | Mean:    55.0
 
 Parameter Set: sigmab (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.003 | Mean:   1.003
-  ESS   | Min:     75.3 | Mean:    75.3
+  R-hat | Max:    0.999 | Mean:   0.999
+  ESS   | Min:     26.5 | Mean:    26.5
 
 Parameter Set: sigmabs_output
 --------------------------------------------------
@@ -57,13 +57,13 @@ Parameter Set: sigmabs_output
 
 Parameter Set: sigmah (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.388 | Mean:   1.388
-  ESS   | Min:     22.6 | Mean:    22.6
+  R-hat | Max:    1.247 | Mean:   1.247
+  ESS   | Min:     13.2 | Mean:    13.2
 
 Parameter Set: mu_b0 (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.331 | Mean:   1.331
-  ESS   | Min:     36.9 | Mean:    36.9
+  R-hat | Max:    1.108 | Mean:   1.108
+  ESS   | Min:     40.0 | Mean:    40.0
 
 ==================================================
 Sample column missing, but detected repeated observations for some sites
@@ -71,43 +71,43 @@ Only 0 and 1 detected
 occJSDM has inferred occupancy data
 Check your data if this is not what you were expecting!
 Running MCMC
-Chain 1 finished in 0.0 s
+Chain 1 finished in 0.1 s
 Chain 2 finished in 0.0 s
 
 Parameter Set: beta_theta (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    1.707 | Mean:   1.320
-  ESS   | Min:     15.4 | Mean:    36.7
+  R-hat | Max:    1.435 | Mean:   1.131
+  ESS   | Min:      9.4 | Mean:    26.3
 
 Parameter Set: theta0 (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    1.075 | Mean:   1.030
-  ESS   | Min:     13.6 | Mean:    21.6
+  R-hat | Max:    1.518 | Mean:   1.253
+  ESS   | Min:     21.2 | Mean:    56.2
 
 Parameter Set: B0 (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    1.795 | Mean:   1.359
-  ESS   | Min:     12.5 | Mean:    22.8
+  R-hat | Max:    1.201 | Mean:   1.113
+  ESS   | Min:      7.4 | Mean:    22.5
 
 Parameter Set: B (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    4.551 | Mean:   2.230
-  ESS   | Min:      5.6 | Mean:    10.1
+  R-hat | Max:    3.728 | Mean:   2.131
+  ESS   | Min:      5.8 | Mean:    11.6
 
 Parameter Set: G (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.758 | Mean:   1.646
-  ESS   | Min:      7.1 | Mean:    29.6
+  R-hat | Max:    2.281 | Mean:   1.528
+  ESS   | Min:     15.9 | Mean:    23.0
 
 Parameter Set: A (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    1.884 | Mean:   1.586
-  ESS   | Min:      7.5 | Mean:    16.7
+  R-hat | Max:    3.005 | Mean:   1.563
+  ESS   | Min:      7.5 | Mean:    13.0
 
 Parameter Set: C (Flattened N = 2)
 --------------------------------------------------
-  R-hat | Max:    2.206 | Mean:   1.963
-  ESS   | Min:     10.4 | Mean:    16.1
+  R-hat | Max:    2.905 | Mean:   2.820
+  ESS   | Min:     16.1 | Mean:    16.8
 
 Parameter Set: As_output
 --------------------------------------------------
@@ -115,18 +115,18 @@ Parameter Set: As_output
 
 Parameter Set: U (Flattened N = 80)
 --------------------------------------------------
-  R-hat | Max:    1.472 | Mean:   1.063
-  ESS   | Min:     16.2 | Mean:    60.1
+  R-hat | Max:    1.592 | Mean:   1.051
+  ESS   | Min:     27.3 | Mean:    48.3
 
 Parameter Set: L (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    1.307 | Mean:   1.076
-  ESS   | Min:     14.6 | Mean:    34.0
+  R-hat | Max:    1.934 | Mean:   1.182
+  ESS   | Min:     37.7 | Mean:    53.1
 
 Parameter Set: sigmab (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.024 | Mean:   1.024
-  ESS   | Min:     18.0 | Mean:    18.0
+  R-hat | Max:    1.184 | Mean:   1.184
+  ESS   | Min:     25.1 | Mean:    25.1
 
 Parameter Set: sigmabs_output
 --------------------------------------------------
@@ -134,13 +134,13 @@ Parameter Set: sigmabs_output
 
 Parameter Set: sigmah (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.576 | Mean:   1.576
-  ESS   | Min:     10.3 | Mean:    10.3
+  R-hat | Max:    1.342 | Mean:   1.342
+  ESS   | Min:     12.7 | Mean:    12.7
 
 Parameter Set: mu_b0 (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.575 | Mean:   1.575
-  ESS   | Min:     49.6 | Mean:    49.6
+  R-hat | Max:    1.341 | Mean:   1.341
+  ESS   | Min:     16.6 | Mean:    16.6
 
 ==================================================
 Detected repeated observation for some sample
@@ -148,8 +148,8 @@ Count data detected
 occJSDM has inferred two stage (eDNA style) data
 Check your data if this is not what you were expecting!
 Running MCMC
-Chain 1 finished in 0.0 s
-Chain 2 finished in 0.0 s
+Chain 1 finished in 0.1 s
+Chain 2 finished in 0.1 s
 
 Parameter Set: beta_theta (Flattened N = 8)
 --------------------------------------------------
@@ -235,7 +235,7 @@ Count data detected
 occJSDM has inferred two stage (eDNA style) data
 Check your data if this is not what you were expecting!
 Running MCMC
-Chain 1 finished in 0.0 s
+Chain 1 finished in 0.1 s
 Chain 2 finished in 0.1 s
 
 Parameter Set: beta_theta (Flattened N = 8)
@@ -317,8 +317,8 @@ Count data detected
 occJSDM has inferred two stage (eDNA style) data
 Check your data if this is not what you were expecting!
 Running MCMC
-Chain 1 finished in 0.0 s
-Chain 2 finished in 0.0 s
+Chain 1 finished in 0.1 s
+Chain 2 finished in 0.1 s
 
 Parameter Set: beta_theta (Flattened N = 8)
 --------------------------------------------------
@@ -404,8 +404,8 @@ Count data detected
 occJSDM has inferred two stage (eDNA style) data
 Check your data if this is not what you were expecting!
 Running MCMC
-Chain 1 finished in 0.0 s
-Chain 2 finished in 0.0 s
+Chain 1 finished in 0.1 s
+Chain 2 finished in 0.1 s
 
 Parameter Set: beta_theta (Flattened N = 8)
 --------------------------------------------------
@@ -491,8 +491,8 @@ Count data detected
 occJSDM has inferred two stage (eDNA style) data
 Check your data if this is not what you were expecting!
 Running MCMC
-Chain 1 finished in 0.0 s
-Chain 2 finished in 0.0 s
+Chain 1 finished in 0.1 s
+Chain 2 finished in 0.1 s
 
 Parameter Set: beta_theta (Flattened N = 8)
 --------------------------------------------------
@@ -578,53 +578,53 @@ Count data detected
 occJSDM has inferred two stage (eDNA style) data
 Check your data if this is not what you were expecting!
 Running MCMC
-Chain 1 finished in 0.0 s
+Chain 1 finished in 0.1 s
 Chain 2 finished in 0.0 s
 
 Parameter Set: beta_theta (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    1.605 | Mean:   1.179
-  ESS   | Min:     12.8 | Mean:    19.1
+  R-hat | Max:    1.835 | Mean:   1.173
+  ESS   | Min:     12.9 | Mean:    18.3
 
 Parameter Set: p (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    4.449 | Mean:   2.761
-  ESS   | Min:     20.0 | Mean:    24.9
+  R-hat | Max:    4.689 | Mean:   2.922
+  ESS   | Min:     20.0 | Mean:    23.1
 
 Parameter Set: q (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.667 | Mean:   1.576
-  ESS   | Min:      4.1 | Mean:    39.4
+  R-hat | Max:    3.084 | Mean:   2.131
+  ESS   | Min:     12.4 | Mean:    43.1
 
 Parameter Set: theta0 (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    1.320 | Mean:   1.151
-  ESS   | Min:     13.4 | Mean:    18.0
+  R-hat | Max:    1.762 | Mean:   1.350
+  ESS   | Min:     12.6 | Mean:    15.8
 
 Parameter Set: B0 (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    4.706 | Mean:   3.465
-  ESS   | Min:      4.8 | Mean:    14.2
+  R-hat | Max:    3.714 | Mean:   3.064
+  ESS   | Min:      7.4 | Mean:    11.4
 
 Parameter Set: B (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    7.696 | Mean:   2.108
-  ESS   | Min:     12.1 | Mean:    18.7
+  R-hat | Max:    5.056 | Mean:   2.063
+  ESS   | Min:     12.3 | Mean:    14.9
 
 Parameter Set: G (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    3.517 | Mean:   2.547
-  ESS   | Min:     13.2 | Mean:    15.0
+  R-hat | Max:    2.821 | Mean:   2.386
+  ESS   | Min:     13.2 | Mean:    18.5
 
 Parameter Set: A (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.460 | Mean:   1.956
-  ESS   | Min:     13.1 | Mean:    18.7
+  R-hat | Max:    4.105 | Mean:   2.530
+  ESS   | Min:     12.8 | Mean:    18.9
 
 Parameter Set: C (Flattened N = 2)
 --------------------------------------------------
-  R-hat | Max:    1.488 | Mean:   1.442
-  ESS   | Min:     12.6 | Mean:    38.4
+  R-hat | Max:    2.437 | Mean:   1.911
+  ESS   | Min:     12.6 | Mean:    12.6
 
 Parameter Set: As_output
 --------------------------------------------------
@@ -632,17 +632,17 @@ Parameter Set: As_output
 
 Parameter Set: U (Flattened N = 80)
 --------------------------------------------------
-  R-hat | Max:    1.617 | Mean:   1.075
-  ESS   | Min:     20.0 | Mean:    31.5
+  R-hat | Max:    2.050 | Mean:   1.087
+  ESS   | Min:     20.0 | Mean:    35.8
 
 Parameter Set: L (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    1.196 | Mean:   1.059
-  ESS   | Min:     20.0 | Mean:    21.9
+  R-hat | Max:    1.145 | Mean:   1.039
+  ESS   | Min:     20.0 | Mean:    20.1
 
 Parameter Set: sigmab (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.085 | Mean:   1.085
+  R-hat | Max:    1.497 | Mean:   1.497
   ESS   | Min:     20.0 | Mean:    20.0
 
 Parameter Set: sigmabs_output
@@ -651,13 +651,13 @@ Parameter Set: sigmabs_output
 
 Parameter Set: sigmah (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.428 | Mean:   1.428
-  ESS   | Min:     20.0 | Mean:    20.0
+  R-hat | Max:    1.207 | Mean:   1.207
+  ESS   | Min:     13.3 | Mean:    13.3
 
 Parameter Set: mu_b0 (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    3.277 | Mean:   3.277
-  ESS   | Min:     20.0 | Mean:    20.0
+  R-hat | Max:    2.663 | Mean:   2.663
+  ESS   | Min:     19.4 | Mean:    19.4
 
 ==================================================
 Detected repeated observation for some sample
@@ -670,48 +670,48 @@ Chain 2 finished in 0.0 s
 
 Parameter Set: beta_theta (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    1.743 | Mean:   1.234
-  ESS   | Min:     17.9 | Mean:    31.9
+  R-hat | Max:    1.834 | Mean:   1.203
+  ESS   | Min:     16.5 | Mean:    26.7
 
 Parameter Set: p (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    3.926 | Mean:   2.647
-  ESS   | Min:     26.7 | Mean:    27.5
+  R-hat | Max:    4.296 | Mean:   2.904
+  ESS   | Min:     26.7 | Mean:    28.3
 
 Parameter Set: q (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.811 | Mean:   1.604
-  ESS   | Min:      6.7 | Mean:    23.7
+  R-hat | Max:    3.049 | Mean:   2.031
+  ESS   | Min:     24.3 | Mean:    38.5
 
 Parameter Set: theta0 (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    1.308 | Mean:   1.154
-  ESS   | Min:     24.3 | Mean:    25.9
+  R-hat | Max:    1.368 | Mean:   1.268
+  ESS   | Min:     13.8 | Mean:    21.0
 
 Parameter Set: B0 (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    4.884 | Mean:   3.509
-  ESS   | Min:      6.8 | Mean:     9.3
+  R-hat | Max:    4.006 | Mean:   3.397
+  ESS   | Min:      6.3 | Mean:     9.1
 
 Parameter Set: B (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    7.933 | Mean:   2.165
-  ESS   | Min:      6.5 | Mean:    14.5
+  R-hat | Max:    5.605 | Mean:   2.069
+  ESS   | Min:      6.2 | Mean:    12.7
 
 Parameter Set: G (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    3.533 | Mean:   2.791
-  ESS   | Min:      7.2 | Mean:    14.7
+  R-hat | Max:    2.578 | Mean:   2.407
+  ESS   | Min:      6.2 | Mean:    23.9
 
 Parameter Set: A (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    3.122 | Mean:   2.422
-  ESS   | Min:     14.5 | Mean:    25.0
+  R-hat | Max:    4.155 | Mean:   2.827
+  ESS   | Min:     12.4 | Mean:    27.6
 
 Parameter Set: C (Flattened N = 2)
 --------------------------------------------------
-  R-hat | Max:    2.085 | Mean:   1.731
-  ESS   | Min:     11.3 | Mean:   171.1
+  R-hat | Max:    2.894 | Mean:   2.065
+  ESS   | Min:     15.4 | Mean:    19.6
 
 Parameter Set: As_output
 --------------------------------------------------
@@ -719,18 +719,18 @@ Parameter Set: As_output
 
 Parameter Set: U (Flattened N = 80)
 --------------------------------------------------
-  R-hat | Max:    1.384 | Mean:   1.049
-  ESS   | Min:     27.2 | Mean:    66.0
+  R-hat | Max:    1.391 | Mean:   1.051
+  ESS   | Min:     22.8 | Mean:    55.8
 
 Parameter Set: L (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    1.051 | Mean:   1.023
-  ESS   | Min:     28.1 | Mean:    40.2
+  R-hat | Max:    1.039 | Mean:   1.012
+  ESS   | Min:     27.1 | Mean:    38.0
 
 Parameter Set: sigmab (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.044 | Mean:   1.044
-  ESS   | Min:     13.1 | Mean:    13.1
+  R-hat | Max:    1.476 | Mean:   1.476
+  ESS   | Min:     17.5 | Mean:    17.5
 
 Parameter Set: sigmabs_output
 --------------------------------------------------
@@ -738,13 +738,13 @@ Parameter Set: sigmabs_output
 
 Parameter Set: sigmah (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.507 | Mean:   1.507
-  ESS   | Min:     27.4 | Mean:    27.4
+  R-hat | Max:    1.242 | Mean:   1.242
+  ESS   | Min:     13.8 | Mean:    13.8
 
 Parameter Set: mu_b0 (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    3.458 | Mean:   3.458
-  ESS   | Min:     25.2 | Mean:    25.2
+  R-hat | Max:    3.099 | Mean:   3.099
+  ESS   | Min:     21.9 | Mean:    21.9
 
 ==================================================
 Detected repeated observation for some sample
@@ -754,195 +754,6 @@ Check your data if this is not what you were expecting!
 Running MCMC
 Chain 1 finished in 0.0 s
 Chain 2 finished in 0.0 s
-
-Parameter Set: beta_theta (Flattened N = 6)
---------------------------------------------------
-  R-hat | Max:    1.114 | Mean:   1.036
-  ESS   | Min:     27.9 | Mean:    76.1
-
-Parameter Set: p (Flattened N = 4)
---------------------------------------------------
-  R-hat | Max:    1.595 | Mean:   1.177
-  ESS   | Min:     32.7 | Mean:    54.9
-
-Parameter Set: q (Flattened N = 4)
---------------------------------------------------
-  R-hat | Max:    1.169 | Mean:   1.071
-  ESS   | Min:     28.5 | Mean:    37.1
-
-Parameter Set: theta0 (Flattened N = 2)
---------------------------------------------------
-  R-hat | Max:    1.215 | Mean:   1.130
-  ESS   | Min:     40.0 | Mean:    40.0
-
-Parameter Set: B0 (Flattened N = 2)
---------------------------------------------------
-  R-hat | Max:    1.004 | Mean:   0.999
-  ESS   | Min:     86.7 | Mean:   158.1
-
-Parameter Set: U (Flattened N = 6)
---------------------------------------------------
-  R-hat | Max:    1.331 | Mean:   1.108
-  ESS   | Min:     40.0 | Mean:    51.6
-
-Parameter Set: L (Flattened N = 4)
---------------------------------------------------
-  R-hat | Max:    1.550 | Mean:   1.193
-  ESS   | Min:     40.0 | Mean:    40.0
-
-Parameter Set: sigmab (Flattened N = 1)
---------------------------------------------------
-  R-hat | Max:    0.998 | Mean:   0.998
-  ESS   | Min:     76.7 | Mean:    76.7
-
-Parameter Set: sigmabs_output
---------------------------------------------------
-  [Skipped: All parameters in this set are fixed/constant]
-
-Parameter Set: sigmah (Flattened N = 1)
---------------------------------------------------
-  R-hat | Max:    1.031 | Mean:   1.031
-  ESS   | Min:     36.9 | Mean:    36.9
-
-Parameter Set: mu_b0 (Flattened N = 1)
---------------------------------------------------
-  R-hat | Max:    0.976 | Mean:   0.976
-  ESS   | Min:     40.0 | Mean:    40.0
-
-==================================================
-Detected repeated observation for some sample
-Count data detected
-occJSDM has inferred two stage (eDNA style) data
-Check your data if this is not what you were expecting!
-Running MCMC
-Chain 1 finished in 0.0 s
-Chain 2 finished in 0.0 s
-
-Parameter Set: beta_theta (Flattened N = 6)
---------------------------------------------------
-  R-hat | Max:    1.114 | Mean:   1.036
-  ESS   | Min:     27.9 | Mean:    76.1
-
-Parameter Set: p (Flattened N = 4)
---------------------------------------------------
-  R-hat | Max:    1.595 | Mean:   1.177
-  ESS   | Min:     32.7 | Mean:    54.9
-
-Parameter Set: q (Flattened N = 4)
---------------------------------------------------
-  R-hat | Max:    1.169 | Mean:   1.071
-  ESS   | Min:     28.5 | Mean:    37.1
-
-Parameter Set: theta0 (Flattened N = 2)
---------------------------------------------------
-  R-hat | Max:    1.215 | Mean:   1.130
-  ESS   | Min:     40.0 | Mean:    40.0
-
-Parameter Set: B0 (Flattened N = 2)
---------------------------------------------------
-  R-hat | Max:    1.004 | Mean:   0.999
-  ESS   | Min:     86.7 | Mean:   158.1
-
-Parameter Set: U (Flattened N = 6)
---------------------------------------------------
-  R-hat | Max:    1.331 | Mean:   1.108
-  ESS   | Min:     40.0 | Mean:    51.6
-
-Parameter Set: L (Flattened N = 4)
---------------------------------------------------
-  R-hat | Max:    1.550 | Mean:   1.193
-  ESS   | Min:     40.0 | Mean:    40.0
-
-Parameter Set: sigmab (Flattened N = 1)
---------------------------------------------------
-  R-hat | Max:    0.998 | Mean:   0.998
-  ESS   | Min:     76.7 | Mean:    76.7
-
-Parameter Set: sigmabs_output
---------------------------------------------------
-  [Skipped: All parameters in this set are fixed/constant]
-
-Parameter Set: sigmah (Flattened N = 1)
---------------------------------------------------
-  R-hat | Max:    1.031 | Mean:   1.031
-  ESS   | Min:     36.9 | Mean:    36.9
-
-Parameter Set: mu_b0 (Flattened N = 1)
---------------------------------------------------
-  R-hat | Max:    0.976 | Mean:   0.976
-  ESS   | Min:     40.0 | Mean:    40.0
-
-==================================================
-Detected repeated observation for some sample
-Count data detected
-occJSDM has inferred two stage (eDNA style) data
-Check your data if this is not what you were expecting!
-Running MCMC
-Chain 1 finished in 0.0 s
-Chain 2 finished in 0.1 s
-
-Parameter Set: beta_theta (Flattened N = 6)
---------------------------------------------------
-  R-hat | Max:    1.114 | Mean:   1.036
-  ESS   | Min:     27.9 | Mean:    76.1
-
-Parameter Set: p (Flattened N = 4)
---------------------------------------------------
-  R-hat | Max:    1.595 | Mean:   1.177
-  ESS   | Min:     32.7 | Mean:    54.9
-
-Parameter Set: q (Flattened N = 4)
---------------------------------------------------
-  R-hat | Max:    1.169 | Mean:   1.071
-  ESS   | Min:     28.5 | Mean:    37.1
-
-Parameter Set: theta0 (Flattened N = 2)
---------------------------------------------------
-  R-hat | Max:    1.215 | Mean:   1.130
-  ESS   | Min:     40.0 | Mean:    40.0
-
-Parameter Set: B0 (Flattened N = 2)
---------------------------------------------------
-  R-hat | Max:    1.004 | Mean:   0.999
-  ESS   | Min:     86.7 | Mean:   158.1
-
-Parameter Set: U (Flattened N = 6)
---------------------------------------------------
-  R-hat | Max:    1.331 | Mean:   1.108
-  ESS   | Min:     40.0 | Mean:    51.6
-
-Parameter Set: L (Flattened N = 4)
---------------------------------------------------
-  R-hat | Max:    1.550 | Mean:   1.193
-  ESS   | Min:     40.0 | Mean:    40.0
-
-Parameter Set: sigmab (Flattened N = 1)
---------------------------------------------------
-  R-hat | Max:    0.998 | Mean:   0.998
-  ESS   | Min:     76.7 | Mean:    76.7
-
-Parameter Set: sigmabs_output
---------------------------------------------------
-  [Skipped: All parameters in this set are fixed/constant]
-
-Parameter Set: sigmah (Flattened N = 1)
---------------------------------------------------
-  R-hat | Max:    1.031 | Mean:   1.031
-  ESS   | Min:     36.9 | Mean:    36.9
-
-Parameter Set: mu_b0 (Flattened N = 1)
---------------------------------------------------
-  R-hat | Max:    0.976 | Mean:   0.976
-  ESS   | Min:     40.0 | Mean:    40.0
-
-==================================================
-Detected repeated observation for some sample
-Count data detected
-occJSDM has inferred two stage (eDNA style) data
-Check your data if this is not what you were expecting!
-Running MCMC
-Chain 1 finished in 0.1 s
-Chain 2 finished in 0.1 s
 
 Parameter Set: beta_theta (Flattened N = 6)
 --------------------------------------------------
@@ -1130,7 +941,196 @@ Count data detected
 occJSDM has inferred two stage (eDNA style) data
 Check your data if this is not what you were expecting!
 Running MCMC
-Chain 1 finished in 0.1 s
+Chain 1 finished in 0.0 s
+Chain 2 finished in 0.0 s
+
+Parameter Set: beta_theta (Flattened N = 6)
+--------------------------------------------------
+  R-hat | Max:    1.114 | Mean:   1.036
+  ESS   | Min:     27.9 | Mean:    76.1
+
+Parameter Set: p (Flattened N = 4)
+--------------------------------------------------
+  R-hat | Max:    1.595 | Mean:   1.177
+  ESS   | Min:     32.7 | Mean:    54.9
+
+Parameter Set: q (Flattened N = 4)
+--------------------------------------------------
+  R-hat | Max:    1.169 | Mean:   1.071
+  ESS   | Min:     28.5 | Mean:    37.1
+
+Parameter Set: theta0 (Flattened N = 2)
+--------------------------------------------------
+  R-hat | Max:    1.215 | Mean:   1.130
+  ESS   | Min:     40.0 | Mean:    40.0
+
+Parameter Set: B0 (Flattened N = 2)
+--------------------------------------------------
+  R-hat | Max:    1.004 | Mean:   0.999
+  ESS   | Min:     86.7 | Mean:   158.1
+
+Parameter Set: U (Flattened N = 6)
+--------------------------------------------------
+  R-hat | Max:    1.331 | Mean:   1.108
+  ESS   | Min:     40.0 | Mean:    51.6
+
+Parameter Set: L (Flattened N = 4)
+--------------------------------------------------
+  R-hat | Max:    1.550 | Mean:   1.193
+  ESS   | Min:     40.0 | Mean:    40.0
+
+Parameter Set: sigmab (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    0.998 | Mean:   0.998
+  ESS   | Min:     76.7 | Mean:    76.7
+
+Parameter Set: sigmabs_output
+--------------------------------------------------
+  [Skipped: All parameters in this set are fixed/constant]
+
+Parameter Set: sigmah (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.031 | Mean:   1.031
+  ESS   | Min:     36.9 | Mean:    36.9
+
+Parameter Set: mu_b0 (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    0.976 | Mean:   0.976
+  ESS   | Min:     40.0 | Mean:    40.0
+
+==================================================
+Detected repeated observation for some sample
+Count data detected
+occJSDM has inferred two stage (eDNA style) data
+Check your data if this is not what you were expecting!
+Running MCMC
+Chain 1 finished in 0.0 s
+Chain 2 finished in 0.0 s
+
+Parameter Set: beta_theta (Flattened N = 6)
+--------------------------------------------------
+  R-hat | Max:    1.114 | Mean:   1.036
+  ESS   | Min:     27.9 | Mean:    76.1
+
+Parameter Set: p (Flattened N = 4)
+--------------------------------------------------
+  R-hat | Max:    1.595 | Mean:   1.177
+  ESS   | Min:     32.7 | Mean:    54.9
+
+Parameter Set: q (Flattened N = 4)
+--------------------------------------------------
+  R-hat | Max:    1.169 | Mean:   1.071
+  ESS   | Min:     28.5 | Mean:    37.1
+
+Parameter Set: theta0 (Flattened N = 2)
+--------------------------------------------------
+  R-hat | Max:    1.215 | Mean:   1.130
+  ESS   | Min:     40.0 | Mean:    40.0
+
+Parameter Set: B0 (Flattened N = 2)
+--------------------------------------------------
+  R-hat | Max:    1.004 | Mean:   0.999
+  ESS   | Min:     86.7 | Mean:   158.1
+
+Parameter Set: U (Flattened N = 6)
+--------------------------------------------------
+  R-hat | Max:    1.331 | Mean:   1.108
+  ESS   | Min:     40.0 | Mean:    51.6
+
+Parameter Set: L (Flattened N = 4)
+--------------------------------------------------
+  R-hat | Max:    1.550 | Mean:   1.193
+  ESS   | Min:     40.0 | Mean:    40.0
+
+Parameter Set: sigmab (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    0.998 | Mean:   0.998
+  ESS   | Min:     76.7 | Mean:    76.7
+
+Parameter Set: sigmabs_output
+--------------------------------------------------
+  [Skipped: All parameters in this set are fixed/constant]
+
+Parameter Set: sigmah (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.031 | Mean:   1.031
+  ESS   | Min:     36.9 | Mean:    36.9
+
+Parameter Set: mu_b0 (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    0.976 | Mean:   0.976
+  ESS   | Min:     40.0 | Mean:    40.0
+
+==================================================
+Detected repeated observation for some sample
+Count data detected
+occJSDM has inferred two stage (eDNA style) data
+Check your data if this is not what you were expecting!
+Running MCMC
+Chain 1 finished in 0.0 s
+Chain 2 finished in 0.0 s
+
+Parameter Set: beta_theta (Flattened N = 6)
+--------------------------------------------------
+  R-hat | Max:    1.114 | Mean:   1.036
+  ESS   | Min:     27.9 | Mean:    76.1
+
+Parameter Set: p (Flattened N = 4)
+--------------------------------------------------
+  R-hat | Max:    1.595 | Mean:   1.177
+  ESS   | Min:     32.7 | Mean:    54.9
+
+Parameter Set: q (Flattened N = 4)
+--------------------------------------------------
+  R-hat | Max:    1.169 | Mean:   1.071
+  ESS   | Min:     28.5 | Mean:    37.1
+
+Parameter Set: theta0 (Flattened N = 2)
+--------------------------------------------------
+  R-hat | Max:    1.215 | Mean:   1.130
+  ESS   | Min:     40.0 | Mean:    40.0
+
+Parameter Set: B0 (Flattened N = 2)
+--------------------------------------------------
+  R-hat | Max:    1.004 | Mean:   0.999
+  ESS   | Min:     86.7 | Mean:   158.1
+
+Parameter Set: U (Flattened N = 6)
+--------------------------------------------------
+  R-hat | Max:    1.331 | Mean:   1.108
+  ESS   | Min:     40.0 | Mean:    51.6
+
+Parameter Set: L (Flattened N = 4)
+--------------------------------------------------
+  R-hat | Max:    1.550 | Mean:   1.193
+  ESS   | Min:     40.0 | Mean:    40.0
+
+Parameter Set: sigmab (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    0.998 | Mean:   0.998
+  ESS   | Min:     76.7 | Mean:    76.7
+
+Parameter Set: sigmabs_output
+--------------------------------------------------
+  [Skipped: All parameters in this set are fixed/constant]
+
+Parameter Set: sigmah (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    1.031 | Mean:   1.031
+  ESS   | Min:     36.9 | Mean:    36.9
+
+Parameter Set: mu_b0 (Flattened N = 1)
+--------------------------------------------------
+  R-hat | Max:    0.976 | Mean:   0.976
+  ESS   | Min:     40.0 | Mean:    40.0
+
+==================================================
+Detected repeated observation for some sample
+Count data detected
+occJSDM has inferred two stage (eDNA style) data
+Check your data if this is not what you were expecting!
+Running MCMC
+Chain 1 finished in 0.0 s
 Chain 2 finished in 0.0 s
 
 Parameter Set: beta_theta (Flattened N = 6)
@@ -1193,7 +1193,7 @@ Count data detected
 occJSDM has inferred occupancy data
 Check your data if this is not what you were expecting!
 Running MCMC
-Chain 1 finished in 0.1 s
+Chain 1 finished in 0.0 s
 Chain 2 finished in 0.0 s
 
 Parameter Set: beta_theta (Flattened N = 6)
@@ -1251,28 +1251,28 @@ Chain 2 finished in 0.0 s
 
 Parameter Set: B0 (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    1.398 | Mean:   1.178
-  ESS   | Min:     17.5 | Mean:    28.8
+  R-hat | Max:    1.136 | Mean:   1.068
+  ESS   | Min:     15.6 | Mean:    24.7
 
 Parameter Set: B (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    2.102 | Mean:   1.304
-  ESS   | Min:      7.2 | Mean:    20.3
+  R-hat | Max:    2.308 | Mean:   1.408
+  ESS   | Min:      6.2 | Mean:    15.9
 
 Parameter Set: G (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.506 | Mean:   2.049
-  ESS   | Min:      7.2 | Mean:    17.2
+  R-hat | Max:    2.834 | Mean:   2.376
+  ESS   | Min:      4.8 | Mean:    15.1
 
 Parameter Set: A (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.931 | Mean:   2.226
-  ESS   | Min:      5.9 | Mean:    13.2
+  R-hat | Max:    2.826 | Mean:   1.958
+  ESS   | Min:      5.0 | Mean:    12.0
 
 Parameter Set: C (Flattened N = 2)
 --------------------------------------------------
-  R-hat | Max:    1.161 | Mean:   1.109
-  ESS   | Min:      6.2 | Mean:    14.2
+  R-hat | Max:    2.648 | Mean:   1.837
+  ESS   | Min:      6.4 | Mean:     7.1
 
 Parameter Set: As_output
 --------------------------------------------------
@@ -1280,18 +1280,18 @@ Parameter Set: As_output
 
 Parameter Set: U (Flattened N = 80)
 --------------------------------------------------
-  R-hat | Max:    1.559 | Mean:   1.072
-  ESS   | Min:     25.5 | Mean:    54.4
+  R-hat | Max:    1.456 | Mean:   1.073
+  ESS   | Min:     18.7 | Mean:    65.1
 
 Parameter Set: L (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    1.085 | Mean:   1.020
-  ESS   | Min:     28.6 | Mean:    73.5
+  R-hat | Max:    1.097 | Mean:   1.033
+  ESS   | Min:     29.0 | Mean:    55.0
 
 Parameter Set: sigmab (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.003 | Mean:   1.003
-  ESS   | Min:     75.3 | Mean:    75.3
+  R-hat | Max:    0.999 | Mean:   0.999
+  ESS   | Min:     26.5 | Mean:    26.5
 
 Parameter Set: sigmabs_output
 --------------------------------------------------
@@ -1299,13 +1299,13 @@ Parameter Set: sigmabs_output
 
 Parameter Set: sigmah (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.388 | Mean:   1.388
-  ESS   | Min:     22.6 | Mean:    22.6
+  R-hat | Max:    1.247 | Mean:   1.247
+  ESS   | Min:     13.2 | Mean:    13.2
 
 Parameter Set: mu_b0 (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.331 | Mean:   1.331
-  ESS   | Min:     36.9 | Mean:    36.9
+  R-hat | Max:    1.108 | Mean:   1.108
+  ESS   | Min:     40.0 | Mean:    40.0
 
 ==================================================
 No repeated observation for any site
@@ -1318,28 +1318,28 @@ Chain 2 finished in 0.0 s
 
 Parameter Set: B0 (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    1.398 | Mean:   1.178
-  ESS   | Min:     17.5 | Mean:    28.8
+  R-hat | Max:    1.136 | Mean:   1.068
+  ESS   | Min:     15.6 | Mean:    24.7
 
 Parameter Set: B (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    2.102 | Mean:   1.304
-  ESS   | Min:      7.2 | Mean:    20.3
+  R-hat | Max:    2.308 | Mean:   1.408
+  ESS   | Min:      6.2 | Mean:    15.9
 
 Parameter Set: G (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.506 | Mean:   2.049
-  ESS   | Min:      7.2 | Mean:    17.2
+  R-hat | Max:    2.834 | Mean:   2.376
+  ESS   | Min:      4.8 | Mean:    15.1
 
 Parameter Set: A (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.931 | Mean:   2.226
-  ESS   | Min:      5.9 | Mean:    13.2
+  R-hat | Max:    2.826 | Mean:   1.958
+  ESS   | Min:      5.0 | Mean:    12.0
 
 Parameter Set: C (Flattened N = 2)
 --------------------------------------------------
-  R-hat | Max:    1.161 | Mean:   1.109
-  ESS   | Min:      6.2 | Mean:    14.2
+  R-hat | Max:    2.648 | Mean:   1.837
+  ESS   | Min:      6.4 | Mean:     7.1
 
 Parameter Set: As_output
 --------------------------------------------------
@@ -1347,18 +1347,18 @@ Parameter Set: As_output
 
 Parameter Set: U (Flattened N = 80)
 --------------------------------------------------
-  R-hat | Max:    1.559 | Mean:   1.072
-  ESS   | Min:     25.5 | Mean:    54.4
+  R-hat | Max:    1.456 | Mean:   1.073
+  ESS   | Min:     18.7 | Mean:    65.1
 
 Parameter Set: L (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    1.085 | Mean:   1.020
-  ESS   | Min:     28.6 | Mean:    73.5
+  R-hat | Max:    1.097 | Mean:   1.033
+  ESS   | Min:     29.0 | Mean:    55.0
 
 Parameter Set: sigmab (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.003 | Mean:   1.003
-  ESS   | Min:     75.3 | Mean:    75.3
+  R-hat | Max:    0.999 | Mean:   0.999
+  ESS   | Min:     26.5 | Mean:    26.5
 
 Parameter Set: sigmabs_output
 --------------------------------------------------
@@ -1366,13 +1366,13 @@ Parameter Set: sigmabs_output
 
 Parameter Set: sigmah (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.388 | Mean:   1.388
-  ESS   | Min:     22.6 | Mean:    22.6
+  R-hat | Max:    1.247 | Mean:   1.247
+  ESS   | Min:     13.2 | Mean:    13.2
 
 Parameter Set: mu_b0 (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.331 | Mean:   1.331
-  ESS   | Min:     36.9 | Mean:    36.9
+  R-hat | Max:    1.108 | Mean:   1.108
+  ESS   | Min:     40.0 | Mean:    40.0
 
 ==================================================
 No repeated observation for any site
@@ -1385,28 +1385,28 @@ Chain 2 finished in 0.0 s
 
 Parameter Set: B0 (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    1.398 | Mean:   1.178
-  ESS   | Min:     17.5 | Mean:    28.8
+  R-hat | Max:    1.136 | Mean:   1.068
+  ESS   | Min:     15.6 | Mean:    24.7
 
 Parameter Set: B (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    2.102 | Mean:   1.304
-  ESS   | Min:      7.2 | Mean:    20.3
+  R-hat | Max:    2.308 | Mean:   1.408
+  ESS   | Min:      6.2 | Mean:    15.9
 
 Parameter Set: G (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.506 | Mean:   2.049
-  ESS   | Min:      7.2 | Mean:    17.2
+  R-hat | Max:    2.834 | Mean:   2.376
+  ESS   | Min:      4.8 | Mean:    15.1
 
 Parameter Set: A (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.931 | Mean:   2.226
-  ESS   | Min:      5.9 | Mean:    13.2
+  R-hat | Max:    2.826 | Mean:   1.958
+  ESS   | Min:      5.0 | Mean:    12.0
 
 Parameter Set: C (Flattened N = 2)
 --------------------------------------------------
-  R-hat | Max:    1.161 | Mean:   1.109
-  ESS   | Min:      6.2 | Mean:    14.2
+  R-hat | Max:    2.648 | Mean:   1.837
+  ESS   | Min:      6.4 | Mean:     7.1
 
 Parameter Set: As_output
 --------------------------------------------------
@@ -1414,18 +1414,18 @@ Parameter Set: As_output
 
 Parameter Set: U (Flattened N = 80)
 --------------------------------------------------
-  R-hat | Max:    1.559 | Mean:   1.072
-  ESS   | Min:     25.5 | Mean:    54.4
+  R-hat | Max:    1.456 | Mean:   1.073
+  ESS   | Min:     18.7 | Mean:    65.1
 
 Parameter Set: L (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    1.085 | Mean:   1.020
-  ESS   | Min:     28.6 | Mean:    73.5
+  R-hat | Max:    1.097 | Mean:   1.033
+  ESS   | Min:     29.0 | Mean:    55.0
 
 Parameter Set: sigmab (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.003 | Mean:   1.003
-  ESS   | Min:     75.3 | Mean:    75.3
+  R-hat | Max:    0.999 | Mean:   0.999
+  ESS   | Min:     26.5 | Mean:    26.5
 
 Parameter Set: sigmabs_output
 --------------------------------------------------
@@ -1433,13 +1433,13 @@ Parameter Set: sigmabs_output
 
 Parameter Set: sigmah (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.388 | Mean:   1.388
-  ESS   | Min:     22.6 | Mean:    22.6
+  R-hat | Max:    1.247 | Mean:   1.247
+  ESS   | Min:     13.2 | Mean:    13.2
 
 Parameter Set: mu_b0 (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.331 | Mean:   1.331
-  ESS   | Min:     36.9 | Mean:    36.9
+  R-hat | Max:    1.108 | Mean:   1.108
+  ESS   | Min:     40.0 | Mean:    40.0
 
 ==================================================
 No repeated observation for any sample
@@ -1505,48 +1505,48 @@ Chain 2 finished in 0.1 s
 
 Parameter Set: beta_theta (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    1.991 | Mean:   1.340
-  ESS   | Min:      6.7 | Mean:    52.5
+  R-hat | Max:    2.971 | Mean:   1.452
+  ESS   | Min:      6.4 | Mean:    18.0
 
 Parameter Set: p (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.549 | Mean:   1.386
-  ESS   | Min:      4.7 | Mean:    21.5
+  R-hat | Max:    3.846 | Mean:   1.719
+  ESS   | Min:     10.8 | Mean:    18.7
 
 Parameter Set: q (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    1.307 | Mean:   1.092
-  ESS   | Min:      8.0 | Mean:    27.6
+  R-hat | Max:    1.493 | Mean:   1.166
+  ESS   | Min:     24.8 | Mean:    36.7
 
 Parameter Set: theta0 (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    1.843 | Mean:   1.258
-  ESS   | Min:      9.0 | Mean:    20.5
+  R-hat | Max:    2.456 | Mean:   1.683
+  ESS   | Min:     10.1 | Mean:    22.0
 
 Parameter Set: B0 (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.951 | Mean:   2.156
-  ESS   | Min:      7.3 | Mean:    13.2
+  R-hat | Max:    3.241 | Mean:   2.159
+  ESS   | Min:      5.5 | Mean:    11.6
 
 Parameter Set: B (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    3.958 | Mean:   1.892
-  ESS   | Min:      9.4 | Mean:    19.6
+  R-hat | Max:    7.798 | Mean:   2.368
+  ESS   | Min:      3.5 | Mean:    16.7
 
 Parameter Set: G (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    2.826 | Mean:   2.080
-  ESS   | Min:      6.1 | Mean:    11.1
+  R-hat | Max:    2.436 | Mean:   1.629
+  ESS   | Min:      8.1 | Mean:     9.2
 
 Parameter Set: A (Flattened N = 4)
 --------------------------------------------------
-  R-hat | Max:    1.678 | Mean:   1.526
-  ESS   | Min:     12.3 | Mean:    36.7
+  R-hat | Max:    2.640 | Mean:   1.476
+  ESS   | Min:      6.9 | Mean:    28.8
 
 Parameter Set: C (Flattened N = 2)
 --------------------------------------------------
-  R-hat | Max:    2.162 | Mean:   1.690
-  ESS   | Min:     22.1 | Mean:    24.6
+  R-hat | Max:    2.990 | Mean:   2.120
+  ESS   | Min:     13.5 | Mean:    18.8
 
 Parameter Set: As_output
 --------------------------------------------------
@@ -1554,17 +1554,17 @@ Parameter Set: As_output
 
 Parameter Set: U (Flattened N = 80)
 --------------------------------------------------
-  R-hat | Max:    1.511 | Mean:   1.059
-  ESS   | Min:     29.0 | Mean:    52.9
+  R-hat | Max:    1.388 | Mean:   1.057
+  ESS   | Min:     24.0 | Mean:    58.0
 
 Parameter Set: L (Flattened N = 8)
 --------------------------------------------------
-  R-hat | Max:    1.245 | Mean:   1.092
-  ESS   | Min:     40.0 | Mean:    63.3
+  R-hat | Max:    1.521 | Mean:   1.082
+  ESS   | Min:     26.8 | Mean:    61.1
 
 Parameter Set: sigmab (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    1.014 | Mean:   1.014
+  R-hat | Max:    1.031 | Mean:   1.031
   ESS   | Min:     40.0 | Mean:    40.0
 
 Parameter Set: sigmabs_output
@@ -1573,13 +1573,13 @@ Parameter Set: sigmabs_output
 
 Parameter Set: sigmah (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    0.997 | Mean:   0.997
-  ESS   | Min:      8.0 | Mean:     8.0
+  R-hat | Max:    1.094 | Mean:   1.094
+  ESS   | Min:     11.8 | Mean:    11.8
 
 Parameter Set: mu_b0 (Flattened N = 1)
 --------------------------------------------------
-  R-hat | Max:    2.129 | Mean:   2.129
-  ESS   | Min:      9.6 | Mean:     9.6
+  R-hat | Max:    2.306 | Mean:   2.306
+  ESS   | Min:      7.9 | Mean:     7.9
 
 ==================================================
 There were 50 or more warnings (use warnings() to see the first 50)

@@ -18,7 +18,7 @@ def test_provenance_effective_settings_qualifications(specs,exercised,name):
     assert m['requested_settings']==c['options'] and m['seed']==c['seed']
     assert m['input_sha256']==sha(c['data_path'])==r['input_sha256']
     assert m['effective_settings']['listParams']==c['options']['listParams']
-    assert m['runtime']['source_revision']==m['source_revision']=='d200b768f7ebef230b657ee8af2773779059905f'
+    assert m['runtime']['source_revision']==m['source_revision']=='603b35e8420efc1b6bb2c16df45aeab3e76a5fdf'
     assert m['runtime']['occJSDM_path'].startswith(str(ROOT/'r-runtime'))
     assert r['kept_draws_per_chain']==20 and r['total_iterations_per_chain']==20+20*c['options']['MCMCparams']['nthin']
     assert any('unsuitable for scientific interpretation' in q for q in m['qualifications'])
