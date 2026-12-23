@@ -20,8 +20,14 @@ runtime <- function() list(source_revision=source_revision,R=R.version.string,oc
 
 native_try <- function(expr) tryCatch(list(ok=TRUE,value=expr),error=function(e)list(ok=FALSE,error=conditionMessage(e)))
 
+# What a reader of a fit with embedding columns must know; see ?"grouped-prior" in occJSDM.
+embedding_notes <- function(model,mcmc=NULL) c(
+  'Embedding columns are fitted under the experimental grouped prior, which has not been through its validation study. Never interpret a single embedding column.',
+  if(!identical(model,'binary')) paste0('The sampler steps that help the grouped prior mix exist only for binary data. In this ',model,' fit the scales mix slowly and the species leftovers can take up the responses to the embedding; check the grouped convergence state.'),
+  if(!is.null(mcmc) && (mcmc$nburn<5000 || mcmc$niter<5000 || mcmc$nchain<4)) 'The package advises at least 5,000 burn-in iterations, 5,000 kept iterations and four chains for a fit with embeddingVars; this fit has fewer.')
+
 # Only metadata, counts and design labels leave this function, never OTU values.
-preflight <- function(dat,oc,cc) {
+preflight <- function(dat,oc,cc,emb=character()) {
   issues <- character(); notes <- character(); model <- NULL; design <- list()
   add <- function(x) issues <<- c(issues,x)
   done <- function() list(eligible=length(issues)==0L,model=model,issues=as.list(issues),notes=as.list(notes),
@@ -48,6 +54,13 @@ preflight <- function(dat,oc,cc) {
   selected <- unique(c(oc,cc))
   missing <- setdiff(selected,names(inf))
   if(length(missing)) add(paste('Selected covariate names not in info:',paste(missing,collapse=', ')))
+  if(length(emb)) {
+    outside <- setdiff(emb,oc)
+    if(length(outside)) add(paste('embeddingVars must also be listed in occCovariates; not listed there:',paste(outside,collapse=', ')))
+    nonnumeric <- Filter(function(nm)!is.numeric(inf[[nm]]),intersect(emb,names(inf)))
+    if(length(nonnumeric)) add(paste('embeddingVars must be numeric columns; not numeric:',paste(nonnumeric,collapse=', ')))
+    if(ncol(y)<2L) add('A fit with embeddingVars needs more than one species')
+  }
   for(nm in intersect(selected,names(inf))) {
     x <- inf[[nm]]
     if(anyNA(x)) add(paste('NA in selected covariate',nm))
@@ -88,6 +101,11 @@ preflight <- function(dat,oc,cc) {
   if(model %in% c('occupancy','two_stage')) invariant(cc,c('Site','Sample'),'Site/Sample')
   else if(length(cc)) notes <- c(notes,'Binary fits skip collection detection; selected collection covariates are checked for existence but unused by the native sampler.')
   if(length(issues)) return(done())
+  if(length(emb)) {
+    varies <- native_try(occJSDM:::check_embedding_varies(inf,oc,list(embeddingVars=emb),group_by_col=site_group))
+    if(!varies$ok) {add(varies$error);return(done())}
+    notes <- c(notes,embedding_notes(model))
+  }
   prepared <- native_try({
     xp <- occJSDM:::process_covariates(inf,oc,site_group,n,remove_intercept=TRUE,spline_vars=FALSE)$df
     if(nrow(xp)!=n || any(!is.finite(xp))) stop('Occupancy covariate preparation produced missing/nonfinite design rows; check constant covariates')
@@ -103,9 +121,10 @@ preflight <- function(dat,oc,cc) {
       traits <- occJSDM:::create_covariates_matrix(tr[match(sp,rownames(tr)),,drop=FALSE],spline_vars=FALSE,remove_intercept=TRUE)$X
       if(nrow(traits)!=length(sp) || any(!is.finite(traits))) stop('Trait preparation produced missing/nonfinite rows; check constant traits')
     }
-    list(occupancy_columns=as.list(colnames(xp)),collection_columns=as.list(colnames(xt)),trait_columns=as.list(colnames(traits)),
+    c(if(length(emb)) list(embedding_columns=as.list(emb),measured_covariates=as.list(setdiff(oc,emb))),
+      list(occupancy_columns=as.list(colnames(xp)),collection_columns=as.list(colnames(xt)),trait_columns=as.list(colnames(traits)),
       n_sites=n,n_samples=ns,n_primers=if(model=='two_stage')length(unique(inf$Primer))else NULL,
-      missing_observations=sum(is.na(y)),species_count=ncol(y),observations=nrow(y))
+      missing_observations=sum(is.na(y)),species_count=ncol(y),observations=nrow(y)))
   })
   if(prepared$ok) design <- prepared$value else add(paste('Native covariate preparation:',prepared$error))
   done()
@@ -129,20 +148,47 @@ screen <- function(tab) {
     unavailable_reason='Rhat is unavailable for constant chains or insufficient chains; unavailable or nonfinite statistics are inconclusive.')
 }
 
+is_embedding_fit <- function(fit) any(as.logical(fit$infos$coef_prior$is_emb))
+
+# R-hat and ESS of single embedding coefficients are no test of convergence under
+# the grouped prior, so those rows are counted apart from the screen and the
+# package's own checks for such fits are reported beside it.
+screen_fit <- function(fit,tab) {
+  if(!is_embedding_fit(fit)) return(list(screening=screen(tab),preview=tab))
+  emb <- colnames(fit$X_psi)[as.logical(fit$infos$coef_prior$is_emb)]
+  single <- tab$param=='beta_psi' & tab$label1 %in% emb
+  screening <- screen(tab[!single,])
+  screening$scope <- paste0(screening$scope,'. Coefficients of the embedding columns are left out of these counts')
+  screening$embedding_rows_left_out <- sum(single)
+  g <- native_try(occJSDM::returnGroupedConvergence(fit))
+  if(!g$ok) return(list(screening=screening,preview=tab[!single,],
+    grouped=list(verdict='not computed',error=g$error)))
+  g <- g$value
+  write.csv(g$checks,file.path(out,'grouped_convergence.csv'),row.names=FALSE,na='NA')
+  list(screening=screening,preview=tab[!single,],
+    grouped=list(verdict=g$verdict,checks=g$checks,chains=g$chains,n_gradients=g$effect$n_gradients,
+      meaning='review means that a check is flagged and the fit needs a person to look at it, not that it failed; ok covers the fitted sites only.'))
+}
+
 run <- function() {
   if(req$operation=='validate_data') {
     d <- native_try(readRDS(req$data_path))
     if(!d$ok) return(list(status='ok',eligible=FALSE,model=NULL,issues=list('RDS could not be read as a native input object'),notes=list()))
-    return(c(list(status='ok'),preflight(d$value,unlist(req$occCovariates,use.names=FALSE),unlist(req$collCovariates,use.names=FALSE))))
+    return(c(list(status='ok'),preflight(d$value,unlist(req$occCovariates,use.names=FALSE),unlist(req$collCovariates,use.names=FALSE),as.character(unlist(req$embeddingVars,use.names=FALSE)))))
   }
   if(req$operation=='fit_model') {
     d <- readRDS(req$data_path);o <- req$options
     oc <- as.character(unlist(o$occCovariates,use.names=FALSE));cc <- as.character(unlist(o$collCovariates,use.names=FALSE))
-    checked <- preflight(d,oc,cc)
+    emb <- as.character(unlist(o$listParams$embeddingVars,use.names=FALSE))
+    lp <- list(n_factors=o$listParams$n_factors)
+    if(length(emb)) lp$embeddingVars <- emb
+    mcmc <- o$MCMCparams
+    if(identical(as.integer(mcmc$ncores),1L)) mcmc$ncores <- NULL # the package default
+    checked <- preflight(d,oc,cc,emb)
     if(!checked$eligible) stop(paste(unlist(checked$issues),collapse='; '))
     set.seed(as.integer(req$seed))
-    fit <- occJSDM::runOccJSDM(data=d,listParams=o$listParams,threshold=o$threshold,
-      occCovariates=oc,collCovariates=cc,spatCovariates=character(),MCMCparams=o$MCMCparams,
+    fit <- occJSDM::runOccJSDM(data=d,listParams=lp,threshold=o$threshold,
+      occCovariates=oc,collCovariates=cc,spatCovariates=character(),MCMCparams=mcmc,
       summarisedLatentPresences=TRUE)
     validate_fit(fit,o$MCMCparams)
     pending <- file.path(out,'fit.rds.pending')
@@ -150,6 +196,10 @@ run <- function() {
     valid <- validate_fit(readRDS(pending),o$MCMCparams)
     notes <- list('Beta research software: faithful execution does not establish unbiased estimates or calibrated intervals.')
     if(o$MCMCparams$niter<400 || o$MCMCparams$nburn<400) notes <- c(notes,'Short fits are transport/teaching checks and are unsuitable for scientific interpretation; inspect convergence before extending sampling.')
+    if(length(emb)) {
+      if(!is_embedding_fit(fit)) stop('Native fit did not use the embedding columns')
+      notes <- c(notes,as.list(embedding_notes(fit$infos$model,o$MCMCparams)))
+    }
     return(list(status='ok',model=fit$infos$model,readback_valid=valid,
       effective_n_factors=fit$infos$n_factors,kept_draws_per_chain=o$MCMCparams$niter,total_iterations_per_chain=o$MCMCparams$nburn+o$MCMCparams$niter*o$MCMCparams$nthin,
       dimensions=checked$dimensions,design=checked$design,runtime=runtime(),qualifications=notes))
@@ -158,20 +208,27 @@ run <- function() {
   fit <- readRDS(req$fit_path);validate_fit(fit)
   tab <- occJSDM::returnConvergenceDiagnostics(fit)
   write.csv(tab,file.path(out,'diagnostics.csv'),row.names=FALSE,na='NA')
-  screening <- screen(tab)
-  if(req$operation=='diagnostics') return(list(status='ok',screening=screening,
-    rows=utils::head(tab,as.integer(req$max_rows)),total_rows=nrow(tab)))
+  screened <- screen_fit(fit,tab);screening <- screened$screening
+  if(req$operation=='diagnostics') return(c(list(status='ok',screening=screening,
+    rows=utils::head(screened$preview,as.integer(req$max_rows)),total_rows=nrow(tab)),
+    if(!is.null(screened$grouped)) list(grouped_convergence=screened$grouped)))
   rates <- occJSDM::returnOccupancyRates(fit)
   if(!is.matrix(rates) || ncol(rates)!=length(fit$infos$speciesNames) || !identical(colnames(rates),fit$infos$speciesNames)) stop('Unexpected native occupancy draws orientation')
   summary <- data.frame(species=colnames(rates),mean=apply(rates,2,mean),
     median=apply(rates,2,stats::quantile,probs=.5),q2.5=apply(rates,2,stats::quantile,probs=.025),
     q97.5=apply(rates,2,stats::quantile,probs=.975),row.names=NULL)
   write.csv(summary,file.path(out,'summary.csv'),row.names=FALSE,na='NA')
-  list(status='ok',estimand='Baseline occupancy: inverse-logit species intercept, pooled across chains and retained draws',
+  embedding <- if(is_embedding_fit(fit)) {
+    share <- occJSDM::returnEmbeddingShare(fit)
+    write.csv(share,file.path(out,'embedding_share.csv'),row.names=FALSE,na='NA')
+    list(embedding_share=list(meaning='For each species, the share of the variation across sites in the occupancy covariates\' contribution that comes from the embedding columns, with a 95 percent interval; not a share of all variation in occupancy.',
+      rows=utils::head(share,as.integer(req$max_rows)),total_rows=nrow(share)),grouped_convergence=screened$grouped)
+  }
+  c(list(status='ok',estimand='Baseline occupancy: inverse-logit species intercept, pooled across chains and retained draws',
     rows=utils::head(summary,as.integer(req$max_rows)),total_rows=nrow(summary),screening=screening,
     qualifications=list('Baseline occupancy is not occupancy at a particular site or observed detections.',
       'Beta research software: wrapper agreement does not establish unbiased estimates or calibrated intervals.',
-      'Flagged or unavailable diagnostics require investigation before interpretation.'))
+      'Flagged or unavailable diagnostics require investigation before interpretation.')),embedding)
 }
 
 result <- tryCatch(withCallingHandlers(run(),warning=function(w){

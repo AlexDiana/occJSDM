@@ -7,7 +7,7 @@ The local implementation passed independent verification and real stdio calls on
 ## What students can request
 
 - Check whether an RDS file contains eligible `info`, `OTU` and optional `traits` components, using specified occupancy and collection covariates.
-- Fit a non-spatial binary, occupancy or two-stage model with explicit settings and an R seed.
+- Fit a non-spatial binary, occupancy or two-stage model with explicit settings and an R seed, optionally with satellite embedding columns as occupancy covariates (experimental).
 - Inspect convergence screening for a completed `fit_id`, with a complete diagnostic CSV saved locally.
 - Summarise baseline occupancy draws for that fit, with diagnostic qualifications and a complete summary CSV.
 
@@ -33,7 +33,7 @@ Input RDS files hold the native list accepted by occJSDM. `info` has one row per
 
 The server checks identifiers, dimensions, selected covariates and conflicts within a site/sample. It reports problems rather than repairing the data. Missing observations are supported only where the pinned native two-stage route supports them. Binary data, with one row per site, may list the sites in any order: since occJSDM 0.3.1 every per-site result of such a fit follows the row order of `info`, and the fit names its sites by `Site`. Pins before v0.3.2 rejected binary data whose `Site` column was not in sorted order, because the package then attached covariates to the wrong sites. Single-species binary and two-stage data both fit. Continuous-response JSDMs, spatial fitting, predictions, plots and simulation are outside these four tools.
 
-The pinned occJSDM 0.4.1 has options that these tools do not offer: smooth curves for chosen occupancy covariates (`splineVars`), and two experimental features, satellite embeddings as occupancy covariates under a grouped prior (`embeddingVars`, see `?"grouped-prior"`) and a model for counts of organisms (see `?countModel`). `fit_model` accepts only `n_factors` in `listParams` and rejects any other entry, so use these options from R. Do not pass embedding columns to `fit_model` as ordinary `occCovariates`: they would be fitted under the default prior, not the grouped one.
+The pinned occJSDM 0.4.1 has two options that these tools do not offer: smooth curves for chosen occupancy covariates (`splineVars`) and the experimental model for counts of organisms (see `?countModel`). `fit_model` accepts only `n_factors` and `embeddingVars` in `listParams` and rejects any other entry, so use those options from R.
 
 A fit made with this pin does not reproduce, from the same seed, a fit made with an earlier one. occJSDM 0.4.0 corrected the Polya-Gamma draw in cells where a species is almost certainly absent or present, a defect in every earlier beta, and 0.4.1 made non-spatial fits about 2.5 times faster per iteration in a benchmark with 829 species, with draws that differ at round-off. In the package's own example the correction moved no estimate by more than two seeds differ. The model and default priors are unchanged.
 
@@ -43,11 +43,31 @@ A fit made with this pin does not reproduce, from the same seed, a fit made with
 
 Each call writes fresh files below the configured project's `artifacts/calls/`. A fit is published only after native RDS read-back succeeds. Its manifest records input/artifact hashes, source revision, seed, requested/effective settings and runtime information. `input_path` identifies the original file; `input_sha256` hashes the preserved bytes passed to R. The immutable copy is `input.rds` beside the returned fit RDS. Preserve it if the original may change. Later calls use the server-owned `fit_id`. Preserve that identifier and the returned RDS path. Reload the native fit in R with `readRDS()` on that path.
 
+## Fits with a satellite embedding (experimental)
+
+`fit_model` can use a satellite embedding, a block of numeric columns with one row of values per site, as occupancy covariates. Put the embedding columns in `info`, name them in `listParams$embeddingVars`, and name them again in `occCovariates` beside any measured covariates, as `runOccJSDM()` itself requires. The package then fits them under its grouped prior; a column named only in `occCovariates` is treated as an ordinary measured covariate. Pass the same `embeddingVars` to `validate_data`, which checks that the columns are numeric and vary across sites and that there is more than one species. The prior's own settings keep their defaults. Read `?"grouped-prior"` before using the results: the prior is experimental and has not been through its validation study.
+
+```json
+{
+  "occCovariates": ["elevation", "emb_01", "emb_02", "emb_03"],
+  "collCovariates": [],
+  "threshold": 1,
+  "listParams": {"n_factors": 2, "embeddingVars": ["emb_01", "emb_02", "emb_03"]},
+  "MCMCparams": {"nchain": 4, "nburn": 5000, "niter": 5000, "nthin": 1, "ncores": 4}
+}
+```
+
+- **Schedule and time.** The package advises at least four chains of 5,000 + 5,000 iterations. A binary fit of 48 species at 256 sites with 64 embedding columns took about 0.05 seconds per iteration per chain on a cloud machine, so that schedule needs about 8 minutes on four cores and over half an hour on one. The server's default deadline is 600 seconds. Raise `P2A_TIMEOUT_SECONDS` in the settings entry, for example to `7200`, and restart Assistant before a full-length fit. `ncores` in `MCMCparams` runs the chains at the same time and does not change the fit.
+- **Memory.** Every draw of every coefficient is kept. The fit above would hold about 0.9 GB, and size grows with species times embedding columns times kept draws. Use R directly for many species.
+- **Diagnostics.** R-hat and ESS of single embedding coefficients do not test convergence under this prior, so `diagnostics` leaves them out of its counts and preview (they stay in the CSV) and adds `grouped_convergence`, the result of `returnGroupedConvergence()`. Its verdict `review` means that a person should look at the flagged checks, not that the fit failed.
+- **Summary.** `summarise_fit` adds `embedding_share`, from `returnEmbeddingShare()`: for each species, the share of the occupancy covariates' contribution that comes from the embedding. For the gradients, community responses and maps, load the saved fit in R.
+- **Model type.** The sampler steps that help this prior mix exist only for binary data. The tools accept occupancy and two-stage data as the package does, with a warning.
+
 ## Runtime and startup
 
 The tested build host uses macOS arm64, R 4.6.1, renv 1.2.3, Python 3.12.13 and FastMCP 4.0.3. Doug's earlier Cloud checks used Linux, R 4.6.1 and Python 3.12.11. This wrapper needs Python 3.11 or later because its hashing uses `hashlib.file_digest`; FastMCP's own metadata requires 3.10 or later. The pinned Python runtime closure is `src/requirements.txt`; the dedicated R lock is `r-runtime/renv.lock`. The lock records R 4.6.1. Its recommended packages (boot, cluster, foreign, Matrix, mgcv, nlme, rpart, survival) are pinned to the versions R 4.6.1 ships with, because the older Matrix does not compile against R 4.6; all other dependency pins are unchanged from the October pilot.
 
-The scientific source is occJSDM [v0.4.1-beta](https://github.com/AlexDiana/occJSDM/releases/tag/v0.4.1-beta), commit `603b35e8420efc1b6bb2c16df45aeab3e76a5fdf`. The source archive and dependency caches are local build payloads, excluded from Git. A copied source folder alone is not an installed runtime. See `r-runtime/README.md` for the retained source archive, its hash and restoration requirements. A fresh checkout must supply the source payload before restoring; `reports/cloud-transfer/build_bundle.py` packs it into `dist/occJSDM-cloud-pilot-v0.4.1.zip`. Changing the scientific revision requires rebuilding and comparing the native references, as recorded in `reports/repin-v0.4.1.json` and, for earlier pins, `reports/repin-v0.3.2.json` and `reports/repin-v0.3.0.json`. `fit_model` has no `ncores` setting, so its chains run one after the other; a fit is the same whatever `ncores` says, so this changes only the time taken. The workshop's dhole fit (one species, 101 sites, 5,000 + 5,000 iterations, two chains) took about 10 seconds on the build host at the v0.3.0 pin, 13 to 24 seconds at the v0.3.2 pin on a host busy with other work, and about 21 seconds at the v0.4.1 pin on the same host in Low Power Mode.
+The scientific source is occJSDM [v0.4.1-beta](https://github.com/AlexDiana/occJSDM/releases/tag/v0.4.1-beta), commit `603b35e8420efc1b6bb2c16df45aeab3e76a5fdf`. The source archive and dependency caches are local build payloads, excluded from Git. A copied source folder alone is not an installed runtime. See `r-runtime/README.md` for the retained source archive, its hash and restoration requirements. A fresh checkout must supply the source payload before restoring; `reports/cloud-transfer/build_bundle.py` packs it into `dist/occJSDM-cloud-pilot-v0.4.1.zip`. Changing the scientific revision requires rebuilding and comparing the native references, as recorded in `reports/repin-v0.4.1.json` and, for earlier pins, `reports/repin-v0.3.2.json` and `reports/repin-v0.3.0.json`. Chains run one after the other unless `ncores` in `MCMCparams` says otherwise; a fit is the same whatever `ncores` says, so this changes only the time taken. The workshop's dhole fit (one species, 101 sites, 5,000 + 5,000 iterations, two chains) took about 10 seconds on the build host at the v0.3.0 pin, 13 to 24 seconds at the v0.3.2 pin on a host busy with other work, and about 21 seconds at the v0.4.1 pin on the same host in Low Power Mode.
 
 From this `paper2agent/` directory, after restoring the selected R runtime and installing Python dependencies, the launcher uses:
 
