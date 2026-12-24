@@ -4,7 +4,7 @@ This page gets the optional occJSDM MCP server running under Posit Assistant, ei
 
 Cloning this repository does not install the server. The server needs a Python environment and its own R runtime, built from the occJSDM 0.4.1 source tarball, and Git carries neither. Everything is in one download, `occJSDM-cloud-pilot-v0.4.1.zip`, attached to the [v0.4.1-beta release](https://github.com/AlexDiana/occJSDM/releases/tag/v0.4.1-beta).
 
-To update an earlier installation, such as the 0.3.2 one, install the new version in place of the old one rather than over it: the server refuses a runtime built from any other occJSDM version, and the restore needs a new runtime folder. Rename the old folder first, for example `mv ~/occJSDM-mcp ~/occJSDM-mcp-0.3.2` on a Mac or `mv mcp/paper2agent mcp/paper2agent-0.3.2` in the Cloud project, then follow the steps below. The new folder has the same paths as the old one, so the projects' settings entries keep working once Assistant is restarted. Delete the renamed folder after the check at the end passes.
+To update an earlier installation, such as the 0.3.2 one, install the new version in place of the old one rather than over it: the server refuses a runtime built from any other occJSDM version, and the restore needs a new runtime folder. Rename the old folder first, for example `mv ~/occJSDM-mcp ~/occJSDM-mcp-0.3.2` on a Mac or `mv mcp/paper2agent mcp/paper2agent-0.3.2` in the Cloud project, then follow the steps below. The new folder has the same paths as the old one, so the projects' settings entries keep working once Assistant is restarted. That holds only if the new folder ends up exactly where the old one was, so if you installed the old one somewhere else, such as `~/src/occJSDM-mcp`, rename it there and unpack the new one there too. You can then skip the steps that edit the settings file. Delete the renamed folder after the check at the end passes.
 
 ## On your own Mac
 
@@ -69,7 +69,50 @@ These steps follow the restore recorded on macOS 27 (arm64) with R 4.6.1. The re
     EOF
     ```
 
-6.  Merge the printed `occJSDM` entry into `PROJECT/.posit/assistant/settings.json`, creating the file if it does not exist and keeping any keys already there. Both the occJSDM and occJSDM-workshop repositories already tell Git to ignore that file and the `artifacts` folder. In any other project, check that Git ignores them before you commit. To use the server from a second project, change `PROJECT` and repeat steps 5 and 6. Do not install again.
+6.  Put the printed entry into the project's settings file. Posit Assistant reads `.posit/assistant/settings.json` inside the project folder to find its MCP servers. Folders whose names start with a dot are hidden in Finder, so open the file from the R console in RStudio. Use the same folder as `PROJECT` in step 5.
+
+    ``` r
+    settings <- "~/src/occJSDM/.posit/assistant/settings.json"
+    dir.create(dirname(settings), recursive = TRUE, showWarnings = FALSE)
+    file.edit(settings)
+    ```
+
+    What to do next depends on what the file holds.
+
+    -   **It is new or empty.** Paste everything that step 5 printed, from the first `{` to the last `}`, and save.
+
+    -   **It already has an `occJSDM` entry**, from an earlier installation. Compare the paths with the ones step 5 printed. If they are the same, change nothing. If they differ, replace the old paths with the printed ones and save.
+
+    -   **It has other settings but no `occJSDM` entry.** Keep those settings and add the new entry beside them. If the file has no `mcpServers` section, copy the printed `"mcpServers": { ... }` section in after the last existing setting, and put a comma between the two. For example, if the file was
+
+        ``` json
+        {
+          "permission": { "existing": "settings" }
+        }
+        ```
+
+        it becomes the following, where `...` stands for the lines step 5 printed.
+
+        ``` json
+        {
+          "permission": { "existing": "settings" },
+          "mcpServers": {
+            "occJSDM": { ... }
+          }
+        }
+        ```
+
+        If the file already has an `mcpServers` section for another server, add only the `"occJSDM": { ... }` part inside that section, again with a comma between the two servers.
+
+    Then check that the file is valid. This should print `TRUE`; if it does not, the usual cause is a missing or extra comma.
+
+    ``` r
+    jsonlite::validate(paste(readLines(settings, warn = FALSE), collapse = "\n"))
+    ```
+
+    **Do not commit this file.** It holds paths that exist only on your computer. The occJSDM and occJSDM-workshop repositories already tell Git to ignore it, along with the `artifacts` folder where the server saves its results. If your project is another Git repository, add the lines `.posit/assistant/` and `artifacts/` to its `.gitignore`.
+
+    **Using the server in another project.** Each project has its own settings file, but they can all share this one installation. For each further project, set `PROJECT` to its folder and repeat steps 5 and 6. Do not repeat steps 1 to 4.
 
 7.  Restart the Posit Assistant session, trust the workspace when asked, and enter your model provider's key in Assistant's own credential settings, never in the project. Then follow the check at the end of this page.
 
@@ -93,7 +136,7 @@ Posit Cloud is Linux, so nothing needs the Mac workarounds. The restore took abo
     cd /cloud/project/mcp/paper2agent && Rscript --vanilla r-runtime/restore-runtime.R "$PWD/cloud-r-runtime" 2>&1 | tee restore.log
     ```
 
-3.  Register the server. If the project has no `.posit/assistant/settings.json` yet, copy the template. Otherwise add its `occJSDM` entry to the existing `mcpServers` section.
+3.  Register the server. If the project has no `.posit/assistant/settings.json` yet, copy the template. Otherwise keep the file and add the template's `occJSDM` entry to it, as step 6 for the Mac shows.
 
     ``` sh
     mkdir -p /cloud/project/.posit/assistant && cp /cloud/project/mcp/paper2agent/class/posit-assistant-settings.template.json /cloud/project/.posit/assistant/settings.json
